@@ -1,0 +1,21 @@
+[data-dal-theme-toggle]{background:#233c32;border:1px solid #6e9781;color:#eef8ef;line-height:1.2;border-radius:9px;padding:6px 10px;display:inline-flex;align-items:center;gap:6px;justify-content:center;min-height:36px;white-space:nowrap;font:700 .775rem/1.15 system-ui,sans-serif;cursor:pointer}
+[data-dal-theme-toggle] svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;flex:none}
+[data-dal-theme-toggle]:focus-visible{outline:2px solid #f3d282;outline-offset:2px}
+.top-tools{display:flex;align-items:center;gap:7px}
+@media(max-width:570px){.header-tools>[data-dal-theme-toggle] span{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px;white-space:nowrap}}
+:root[data-dal-theme=dark]{color-scheme:dark;--forest:#16241e;--dark:#12211b;--ink:#e9f4ec;--muted:#b4cbbd;--canvas:#14201b;--paper:#1b2b23;--card:#23352b;--line:#486053;--leaf:#8ad2a1;--accent:#f9d17b;--gold:#ffce69;--focus:#9ce9af}
+[data-dal-theme=dark] :is(body,.dashboard,.sign-in,.online-forms,.wrap,#infectivas-sketch,.infectivas-sketch-bar,.full-view){background:var(--canvas)!important;color:var(--ink)}
+[data-dal-theme=dark] :is(.masthead,.top,.hero,.chooser,.tiles,.tile,.row,.sign-card:not(.sign-photo),.online-strip,.online-forms form,.dal-trials,.dal-choice,.dal-team,.dal-team-self,.dal-team-person,.dal-live-dialog,.dal-live-body,.gps-panel,.gps-fields,.gps-points,.online-card,.page-records,.stage-card,.side-card,.materials,.maize-guide,.maize-reference-grid figure,#plant-observation,#plant-bulk,.field-panel,.field-card,.field-history,.field-row,.field-table-wrap,.dal-admin,.dal-activate main,dialog,.dalbu-chat-form,.dalbu-chat-list li){background:var(--card)!important;color:var(--ink)!important;border-color:var(--line)!important;box-shadow:none}
+[data-dal-theme=dark] :is(.sign-photo,.hero-art){color:#fff}
+[data-dal-theme=dark] :is(.dal-choice-key,.dal-choice-label,.dalbu-chat-meta,.dal-live-hint,.dal-live-scope,.dal-team-name,.dal-team-status,.eyebrow,.subtitle,.muted,.field-hint,.field-note,.sign-intro,.sign-caption,.sign-kicker,.sign-fields label,.dal-login-note,.dal-remember,.site-credit,.footer,.maize-guide summary span,.maize-reference figcaption,.maize-reference figcaption span,.online-strip small,.fields label,#online-status,.gps-bottom){color:var(--muted)!important}
+[data-dal-theme=dark] :is(.sign-wordmark,.full-status,.caption,.gps-status,.field-card strong,.dal-live-identity,.dal-activate label,.dal-activate p,#plant-observation p,#plant-bulk label,.field-form label){color:var(--ink)!important}
+[data-dal-theme=dark] :is(input:not([type=checkbox]):not([type=radio]),select,textarea,.position,.facts dl div,.note-badge,.stage){background:var(--paper)!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-dal-theme=dark] option{background:var(--paper);color:var(--ink)}
+[data-dal-theme=dark] :is(label,th,td,summary,caption,.field-tabs,.field-bar,.maize-reference){border-color:var(--line)!important}
+[data-dal-theme=dark] :is(.stage-actions button,.zoom button,.gps-actions button,.field-button,.dal-team-launch,.dal-live-open,.dal-team-close,.dal-auth-secondary,.dal-sketch-actions button,.infectivas-sketch-bar button,.maize-guide summary:hover,.field-tabs button,.dal-team-person button,#plant-bulk button:not([type=submit]),#plant-observation header button){background:#1b2b23!important;color:var(--ink)!important;border-color:var(--line)!important}
+[data-dal-theme=dark] :is(.stage-actions button[aria-pressed=true],.field-tabs button[aria-pressed=true],.dal-choice:hover,button[data-dal-theme-toggle],.dalbu-chat-list .dalbu-chat-mine){background:#324b3b!important;color:#f1fff2!important;border-color:#87ae94!important}
+[data-dal-theme=dark] :is(.sign-submit,.field-primary,.gps-save,.dalbu-chat-send,#plant-observation button[type=submit],#plant-bulk button[type=submit]){background:#b0e4b6!important;color:#14291d!important;border-color:#b0e4b6!important}
+[data-dal-theme=dark] :is(.maize-reference a,.dal-activate a,.online-strip a){color:#a5e3b2}
+[data-dal-theme=dark] :is(.sign-photo-art,.gps-map,.map,canvas,.dal-team-avatar img){filter:none}
+
+body:not(.croquis-embedded) .stage-theme{display:none}

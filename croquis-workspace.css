@@ -1,0 +1,55 @@
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+html,body{height:100%;overflow:hidden}
+body{display:grid;grid-template-rows:auto minmax(0,1fr)}
+body.croquis-embedded{grid-template-rows:minmax(0,1fr)}
+body>main.container{width:min(1600px,100%);height:100%;min-height:0;padding:7px 8px}
+.intro,.materials,.footer{display:none}
+.layout{height:100%;min-height:0;display:block}
+.stage-card{height:100%;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;border-radius:12px}
+.stage-top{display:flex;flex-direction:row;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px}
+.stage-top h2{white-space:nowrap;font-size:.9rem}
+.stage-actions{justify-content:flex-end;gap:4px}
+.stage-actions button,.camera-choice select,.site-blocks button{font-size:.74rem;min-height:32px;padding-inline:7px}
+.stage{position:relative;border-top:1px solid var(--line);min-height:0;overflow:hidden}
+.stage #scene{height:100%;width:100%}
+.stage-bottom{position:absolute;top:7px;left:7px;right:7px;pointer-events:none;padding:0}
+.stage-bottom .navigation-help,.stage-bottom .zoom{pointer-events:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:3px;gap:4px;box-shadow:0 4px 14px #19382820}
+.stage-bottom .nav-modes{gap:3px}
+.stage-bottom button{min-height:32px}
+#view-solar,#solar-badge{position:absolute;bottom:7px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 8px;font:700 .75rem system-ui}
+#view-solar{left:7px;cursor:pointer;min-height:32px}
+#solar-badge{right:7px;pointer-events:none}
+.site-legend{padding:3px 8px}
+.plant-dock{min-height:35px;padding:3px 8px}
+.croquis-plant-tip,.plant-touch-copy{gap:0}
+#plant-touch-info button{min-height:34px}
+.record-panel{padding:4px 7px}
+.record-panel p{margin:0}
+.record-panel #record-entry p{display:none}
+.record-actions-buttons{gap:3px}
+.record-actions-buttons button{min-height:32px;padding:4px 7px;font-size:.74rem}
+.workspace-dialog{width:min(94vw,720px);max-height:88dvh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink)}
+.workspace-dialog::backdrop{background:#0a2a22aa}
+.dialog-bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;background:var(--card);border-bottom:1px solid var(--line)}
+.dialog-bar button,.solar-actions button{font:700 .82rem system-ui;padding:8px 10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;cursor:pointer}
+.workspace-dialog .inspector{padding:10px}
+.workspace-dialog .maize-guide{margin:8px;background:var(--card);color:var(--ink)}
+.solar-controls{padding:13px;display:grid;gap:12px}
+.solar-controls label{display:block;font-size:.88rem}
+.solar-controls input[type=range]{width:100%;accent-color:#208259}
+.solar-controls p{margin:0;font-size:.79rem;color:var(--muted)}
+.solar-controls a{color:var(--leaf)}
+.solar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;font-size:.83rem}
+@media(max-width:900px){.stage-top h2,.stage-actions .stage-theme{display:none}.stage-actions{justify-content:flex-start}.croquis-embedded .stage-actions .stage-theme{display:inline-block}}
+@media(max-width:550px){body>main.container{padding:3px}.stage-top{padding:4px}.stage-actions{gap:3px}.stage-actions button,.camera-choice select{font-size:.7rem;min-height:33px;padding-inline:5px}.site-legend #site-context-key,.site-legend #site-path-key{display:none}.site-legend{padding-block:2px}.stage-bottom .zoom output{min-width:35px}.stage-bottom{left:4px;right:4px;top:4px}.record-actions-buttons button{font-size:.7rem}.top-inner{min-height:40px}.top .brand{font-size:1rem}.top .mark{width:26px;height:26px}}
+.stage-top{grid-row:1}.stage{grid-row:2}.site-legend{grid-row:3}.plant-dock{grid-row:4}.record-panel{grid-row:5}
+.record-actions-buttons>.field-button{margin:0;background:var(--card);color:var(--ink)}
+.record-actions-buttons>.bulk-actions{display:contents}
+.record-actions-buttons>.bulk-actions button{min-height:32px;padding:4px 7px;font-size:.74rem}
+@media(max-width:550px){.record-actions-buttons>.bulk-actions button{font-size:.7rem}.record-actions-buttons{gap:3px}.site-legend{font-size:.66rem}}
+#view-fullscreen{background:#1e634c;color:#fff;border-color:#1e634c;white-space:nowrap}
+#view-fullscreen:hover,#view-fullscreen[aria-pressed=true]{background:#114532;color:#fff;border-color:#2f745e}
+body.viewer-only>.top{display:none}
+body.viewer-only{grid-template-rows:minmax(0,1fr)}
+body.viewer-only>main.container,:fullscreen>body>main.container{width:100%;padding:3px}
+#solar-dialog .solar-controls p{max-width:62ch}

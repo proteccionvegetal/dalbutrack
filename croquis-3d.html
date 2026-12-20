@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Croquis 3D orientativo del diseño de ensayo.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'">
+<title>Croquis 3D · DalbuTrack</title>
+<link rel="stylesheet" href="croquis-3d.css?v=10"><link rel="stylesheet" href="croquis-workspace.css?v=2">
+<script defer src="fenologia.js?v=1"></script>
+<script defer src="croquis-3d-materiales.js?v=7"></script>
+<script defer src="croquis-solar.js?v=2"></script><script defer src="croquis-3d.js?v=16"></script>
+<link rel="stylesheet" href="plant-observation.css?v=1">
+<script defer src="plant-observation.js?v=7"></script>
+<link rel="stylesheet" href="plant-bulk.css?v=1">
+<script defer src="plant-bulk.js?v=5"></script>
+<link rel="stylesheet" href="field-monitor.css?v=1">
+<script defer src="field-stats.js?v=1"></script>
+<script defer src="field-monitor.js?v=3"></script>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script></head>
+<body>
+<header class="top"><div class="container top-inner">
+<a class="brand" href="./" aria-label="Volver a DalbuTrack"><span class="mark" aria-hidden="true">D</span> DalbuTrack</a>
+<div class="top-tools"><button type="button" data-dal-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.9A9 9 0 0 1 9.1 3.1 9 9 0 1 0 20.9 14.9Z"></path></svg><span>Modo oscuro</span></button><a class="back" href="./">‹ Ensayos</a></div>
+</div></header>
+<main class="container">
+<section class="intro" aria-labelledby="title">
+<div><p class="eyebrow">INFECTIVAS · DISEÑO DEL ENSAYO</p><h1 id="title">Croquis 3D</h1><p>Recorré el predio completo o elegí uno de los cuatro invernaderos delanteros para ubicar cada hilera, grupo y planta.</p></div>
+<span class="note-badge">Cuatro del frente · ubicación provisoria</span>
+</section>
+<dialog class="workspace-dialog" id="guide-dialog" aria-label="Guía visual del maíz"><div class="dialog-bar"><strong>Guía visual del maíz</strong><button type="button" data-close-workspace>Cerrar</button></div><details class="maize-guide" id="maize-guide">
+<summary><strong>Guía visual del maíz</strong><span>Vista superior · de emergencia a madurez (R6)</span></summary>
+<div class="maize-reference">
+<p><strong>Cómo leer los estadios.</strong> V2, V4, V6, V8, V10 y V12 indican 2, 4, 6, 8, 10 y 12 hojas con collar visible. El collar es la unión de la lámina con la vaina, junto al tallo. Si el collar no se ve, esa hoja no cuenta. <a href="https://crops.extension.iastate.edu/encyclopedia/corn-growth-stages" target="_blank" rel="noopener noreferrer">Referencia: Iowa State University</a> · <a href="https://crops.extension.iastate.edu/files/inline-files/corn-field-guide.pdf#page=5" target="_blank" rel="noopener noreferrer">Ilustraciones de VT, R1 y R6</a>.</p>
+<p>Desde VT se dibuja la panoja. En R1 aparecen las sedas y luego avanza el desarrollo de la espiga. R2 (ampolla), R3 (lechoso), R4 (pastoso), R5 (dentado) y R6 (madurez fisiológica) se confirman mirando el grano; el color exterior de la planta no alcanza. <a href="https://extension.umn.edu/agriculture/crop-production/corn/growth-and-development" target="_blank" rel="noopener noreferrer">Fotos y guía de la Universidad de Minnesota</a>.</p>
+<section class="gallery-plant" aria-labelledby="guide-gallery-title">
+<h2 id="guide-gallery-title">Muestrario visual de estadios</h2>
+<p>No hace falta cargar una observación para ver los dibujos. Elegí un estadio y compará: esto no asigna estados a las plantas del ensayo.</p>
+<div class="gallery-layout"><figure><canvas id="gallery-portrait" width="320" height="320" aria-label="Ilustración de maíz"></canvas><figcaption id="gallery-caption" aria-live="polite"></figcaption></figure>
+<div class="gallery-controls"><label for="gallery-stage">Estadio de referencia</label><select id="gallery-stage"></select>
+<div id="gallery-shortcuts" aria-label="Accesos rápidos a estadios">
+<button type="button" data-stage="SEMILLA">Semilla</button><button type="button" data-stage="VE">VE</button><button type="button" data-stage="V6">V6</button><button type="button" data-stage="VT">VT</button><button type="button" data-stage="R1">R1</button><button type="button" data-stage="R2">R2</button><button type="button" data-stage="R3">R3</button><button type="button" data-stage="R4">R4</button><button type="button" data-stage="R5">R5</button><button type="button" data-stage="R6">R6</button></div></div></div>
+</section>
+<div class="maize-reference-grid">
+<figure class="maize-reference-top"><img id="maize-reference-overhead" data-src="./referencias/maiz-vista-superior.png" width="1254" height="1254" loading="lazy" decoding="async" alt="Ilustración vista desde arriba de una planta de maíz, con hojas largas y un cogollo central.">
+<figcaption><strong>Vista superior</strong><span>Forma orientativa; no representa un estadio específico.</span><a href="./referencias/maiz-vista-superior.png" target="_blank" rel="noopener">Abrir ilustración</a></figcaption></figure>
+<figure class="maize-reference-stages"><img id="maize-reference-stages" data-src="./referencias/maiz-estados-v2-v12.png" width="1440" height="1050" loading="lazy" decoding="async" alt="Lámina ilustrada con maíz V2, V4, V6, V8, V10 y V12; cada estadio muestra sus hojas con collar señalado.">
+<figcaption><strong>Estadios vegetativos</strong><span>Los puntos indican el collar de cada hoja; los dibujos no asignan estados al croquis.</span><a href="./referencias/maiz-estados-v2-v12.png" target="_blank" rel="noopener">Abrir lámina</a></figcaption></figure>
+</div>
+</div>
+</details></dialog>
+<div class="layout">
+<section class="stage-card" aria-label="Modelo 3D">
+<div class="stage-top"><h2 id="stage-title">Predio completo</h2><div class="stage-actions">
+<button type="button" class="stage-theme" data-dal-theme-toggle aria-pressed="false"><span>Modo oscuro</span></button>
+<button type="button" id="view-overall" aria-pressed="true">Predio</button>
+<button type="button" id="view-four" aria-pressed="false">Solo 4</button>
+<label class="camera-choice" for="site-camera"><span>Ángulo</span><select id="site-camera" aria-label="Ángulo de cámara"><option value="perspective">Perspectiva</option><option value="iso">Oblicua sin perspectiva</option><option value="front">Frente</option><option value="rear">Posterior</option><option value="left">Lateral izquierdo</option><option value="right">Lateral derecho</option><option value="top">Desde arriba</option><option value="custom" disabled>Giro libre</option></select></label>
+<button type="button" id="view-top" aria-pressed="false" hidden>Superior</button>
+<button type="button" id="view-cover" hidden aria-pressed="true" title="Mostrar u ocultar la cubierta translúcida">Cubierta</button>
+<button type="button" id="view-gallery">Estadios</button><button type="button" id="view-locate">Ubicar planta</button>
+<button type="button" id="reset">Centrar</button><button type="button" id="view-fullscreen" aria-pressed="false">⛶ <span>Pantalla completa</span></button>
+</div></div>
+<div class="stage"><canvas id="scene" tabindex="0" aria-label="Croquis interactivo" aria-describedby="scene-help"><p>Tu navegador no puede dibujar el croquis. Podés recorrer sus posiciones usando los selectores.</p></canvas><div class="stage-bottom"><div class="navigation-help"><div class="nav-modes" aria-label="Acciones de navegación"><button type="button" id="nav-pan" aria-pressed="false">Mover</button><button type="button" id="nav-rotate" aria-pressed="true">Girar</button></div><p id="scene-help" class="sr-only">Zoom con rueda o dos dedos. Usá Mover para desplazar el croquis o Girar para cambiar el ángulo.</p></div>
+<div class="zoom" aria-label="Zoom del modelo"><button type="button" id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100 %</output><button type="button" id="zoom-in" aria-label="Acercar">+</button></div>
+</div>
+<button type="button" id="view-solar" aria-pressed="false">Sol y sombras</button><output id="solar-badge" hidden></output></div>
+<div class="site-legend" id="site-legend"><span class="site-blocks"><i></i><span>Bloques provisorios:</span> <button type="button" data-site-block="1">B1</button> <button type="button" data-site-block="2">B2</button> <button type="button" data-site-block="3">B3</button> <button type="button" data-site-block="4">B4</button></span><span id="site-context-key"><i></i>Resto del predio · referencia</span><span id="site-path-key"><i></i>Camino</span></div>
+<div class="plant-dock" id="plant-dock" aria-label="Información de planta"><p id="plant-dock-hint">Pasá el mouse o tocá una planta para ver sus datos acá.</p></div>
+<section id="record-panel" class="record-panel" aria-labelledby="record-panel-heading">
+<h3 id="record-panel-heading" class="sr-only">Registrar fenología</h3><p id="sync-status" role="status" hidden>No se pudo actualizar el historial del visor. Los cambios confirmados siguen visibles.</p>
+<div id="record-entry"><p>Este enlace muestra el croquis. Los registros se cargan en tu sesión de DalbuTrack.</p><a href="./">Entrar a DalbuTrack para cargar registros</a></div>
+<div id="record-actions" hidden><p id="record-selection" aria-live="polite" class="sr-only"></p><div class="record-actions-buttons" id="record-buttons"><button type="button" id="record-individual">Cargar estado</button></div></div>
+</section>
+</section>
+<dialog class="workspace-dialog" id="locate-dialog" aria-label="Ubicar posición"><div class="dialog-bar"><strong>Ubicar planta</strong><button type="button" data-close-workspace>Cerrar</button></div><aside class="inspector" aria-label="Posición y referencias">
+<section class="side-card">
+<p class="eyebrow">EXPLORAR</p><h2>Ubicar posición</h2>
+<div class="fields">
+<label for="block">Bloque<select id="block"><option value="0">Todos los bloques</option></select></label>
+<label for="row">Hilera<select id="row" disabled><option value="0">Todas las hileras</option></select></label>
+<label for="group">Grupo<select id="group" disabled><option value="0">Todos los grupos</option></select></label>
+<label for="plant">Planta<select id="plant" disabled><option value="0">Todas las plantas</option></select></label>
+</div>
+<div class="position" id="position" aria-live="polite" aria-atomic="true">
+<strong id="position-key">B1–B4</strong><span id="position-info">4 bloques · 784 posiciones</span>
+</div>
+</section>
+<section class="side-card facts" aria-labelledby="fact-title">
+<p class="eyebrow">REFERENCIAS</p><h2 id="fact-title">Por bloque</h2>
+<dl><div><dt>4,20 × 8 m</dt><dd>Dimensiones del túnel</dd></div><div><dt>7 × 28</dt><dd>Hileras × posiciones</dd></div><div><dt>0,50 / 0,25 m</dt><dd>Entre hileras / entre plantas</dd></div><div><dt>196</dt><dd>Posiciones por bloque</dd></div></dl>
+<p>Altura del techo y separación entre túneles ilustrativas. El dibujo aplica el mismo límite de altura en todas las hileras, sin cambiar los centímetros registrados.</p>
+</section>
+</aside></dialog>
+</div>
+<section class="materials" aria-label="Materiales previstos">
+<div><p class="eyebrow">MATERIALES PREVISTOS</p><h2>5 híbridos + testigo</h2></div>
+<p>Los grupos de cuatro son referencias de ubicación. Hay siete grupos por hilera: seis corresponden a los materiales previstos y queda un grupo por definir. El croquis no asigna materiales a posiciones.</p>
+</section>
+<dialog class="workspace-dialog" id="solar-dialog" aria-label="Simular el recorrido del sol">
+ <div class="dialog-bar"><strong>Recorrido solar · Corrientes</strong><button type="button" data-close-workspace>Cerrar</button></div>
+ <div class="solar-controls"><label><input type="checkbox" id="solar-enabled" checked> Mostrar sombras y datos del sol</label>
+ <label>Fecha <input type="date" id="solar-date"></label>
+ <label>Hora local <output id="solar-time"></output><input type="range" id="solar-hour" min="0" max="1430" step="10" value="600"></label>
+ <div class="solar-actions"><button type="button" id="solar-play">Reproducir día</button><output id="solar-reading"></output></div>
+ <p>Durante la reproducción cambian las sombras; no se dibuja el sol sobre el cultivo. Edificios y orientación aproximados a partir de la vista satelital. Sombras geométricas orientativas, no incluyen árboles ni nubosidad. <a href="https://gml.noaa.gov/grad/solcalc/solareqns.PDF" target="_blank" rel="noopener">Método solar NOAA</a></p></div>
+ </dialog><noscript><p>Activá JavaScript para explorar el croquis. Hay 4 bloques de 7 hileras × 28 posiciones, con 7 grupos de 4 por hilera.</p></noscript>
+</main>
+<footer class="footer"><div class="container">DalbuTrack · Protección Vegetal · FCA UNNE</div></footer>
+</body></html>
