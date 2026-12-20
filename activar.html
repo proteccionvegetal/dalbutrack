@@ -1,11 +1,13 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self'; connect-src https://bazvxqrhyerqvpkdsutk.supabase.co">
-<title>Activar perfil | DalbuTrack</title><link rel="stylesheet" href="./team-admin.css?v=1">
-<script defer src="./online-config.js"></script><script defer src="./vendor/supabase.js"></script><script defer src="./activar.js?v=3"></script><link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script></head>
-<body class="dal-activate"><main><button type="button" data-dal-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.9A9 9 0 0 1 9.1 3.1 9 9 0 1 0 20.9 14.9Z"></path></svg><span>Modo oscuro</span></button><p class="dal-brand">DALBUTRACK · EQUIPO</p><h1>Creá tu contraseña</h1>
-<p>Después vas a entrar eligiendo tu ensayo y tu perfil.</p>
-<form id="set-pass" hidden><label>Nueva contraseña<input id="new-pass" type="password" minlength="12" maxlength="64" required autocomplete="new-password"></label>
-<label>Repetí la contraseña<input id="confirm-pass" type="password" minlength="12" maxlength="64" required autocomplete="new-password"></label>
-<p>Usá al menos 12 caracteres.</p><button>Activar mi cuenta</button></form>
-<p id="activation-status" role="status"></p><a id="entry" hidden>Entrar a DalbuTrack</a></main></body></html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b100e">
+<title>DalbuTrack · Acceso en pausa</title>
+
+<style>
+:root{color-scheme:dark;--fondo:#0b100e;--panel:#122018;--texto:#eef4e7;--suave:#c2d8b8;--acento:#b6f469}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4rem;background:radial-gradient(ellipse at top,#1c2e22,var(--fondo) 60%);color:var(--texto);font:1rem/1.55 system-ui,sans-serif}
+main{width:min(100%,34rem);padding:clamp(1.3rem,6vw,2.3rem);background:var(--panel);border:1px solid #87a77388;border-radius:1rem;box-shadow:0 12px 48px #0007}
+.tag{margin:0;color:var(--acento);font-size:.82rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}h1{line-height:1.12;margin:.45rem 0 .9rem;font-size:clamp(1.65rem,6vw,2.55rem);letter-spacing:-.035em}.note{color:var(--suave);margin:0 0 1.25rem}
+a.action{display:inline-flex;align-items:center;min-height:44px;padding:.58rem .95rem;border-radius:.5rem;background:var(--acento);color:#142115;font-weight:750;text-decoration:none}a.action:hover{text-decoration:underline}a.action:focus-visible{outline:2px solid white;outline-offset:4px}
+</style></head>
+<body><main><p class="tag">DalbuTrack · Ensayo real</p><h1>El acceso al ensayo está en pausa</h1><p class="note">Por ahora no está disponible el ingreso al ensayo ni la activación de cuentas. El croquis 3D se puede seguir consultando.</p><a class="action" href="./croquis-3d.html">Abrir croquis 3D</a></main></body></html>
