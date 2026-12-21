@@ -1,0 +1,22 @@
+/* Keep the credit line in the document flow and at the viewport edge when content is short. */
+html { min-block-size: 100%; }
+body { display: flex; flex-direction: column; block-size: auto; min-block-size: 100vh; min-block-size: 100dvh; overflow-x: clip; overflow-y: auto !important; }
+body > #conexion { flex: none; }
+body > #programa:not([hidden]) { display: flex; flex: 1 0 auto; flex-direction: column; min-inline-size: 0; }
+#programa > #work { display: flex; flex: 1 0 auto; flex-direction: column; min-inline-size: 0; min-block-size: 0; padding-block-end: 0; overflow: visible; }
+#programa > #work > main { flex: 1 0 auto; block-size: auto; min-block-size: 0; overflow: visible; }
+#programa > #work > .mam-credit { position: static; inset: auto; flex: none; block-size: auto; min-block-size: 1.65rem; margin-block-start: auto; padding-block-end: max(.2rem, env(safe-area-inset-bottom)); }
+#mam-intro.cidex-intro { --mi-duration: 2800ms; }
+.cidex-intro .mi-depth { background: radial-gradient(ellipse at 50% 46%, #354f24 0%, #132016 38%, #080e0a 72%); }
+.cidex-intro .mi-stage { gap: clamp(.4rem, 2vmin, 1rem); }
+.cidex-intro .cidex-intro-mark { inline-size: clamp(5rem, 26vmin, 10.75rem); block-size: auto; overflow: visible; }
+.cidex-intro .cidex-intro-name {
+ margin: 0; color: #eef5e9; font: 850 clamp(1.75rem, 9.5vmin, 4.05rem)/1.05 Inter, "Segoe UI", system-ui, sans-serif;
+ letter-spacing: -.055em; animation: cidex-intro-name var(--mi-duration) both;
+}
+.cidex-intro .cidex-intro-name > span { color: #b6f469; }
+@keyframes cidex-intro-name {
+ 0%, 31% { opacity: 0; transform: translateY(.35em); filter: blur(2px); }
+ 55%, 84% { opacity: 1; transform: none; filter: none; }
+ 100% { opacity: 0; transform: translateY(-.12em); }
+}

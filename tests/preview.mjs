@@ -85,7 +85,41 @@ async function login(role,mobile=false,module='dalbucidex'){
 }
 
 try{
-if(process.argv.includes('--catalogo')){
+if(process.argv.includes('--visual')){
+ for(const mobile of [false,true]){
+   const {f,p}=await login('operador',mobile);
+   const intro=f.locator('#mam-intro[open]');
+   await intro.waitFor({timeout:4000});
+   assert.equal(await intro.getByText('DalbuCidex',{exact:true}).count(),1);
+   await f.locator('#mam-intro').waitFor({state:'detached',timeout:4800});
+   if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/cidex-pie-'+(mobile?'cel':'pc')+'.png'});
+   const outcome=await f.locator('.mam-credit').evaluate(footer=>{
+     const initial=footer.getBoundingClientRect();
+     const old={bottom:initial.bottom,top:initial.top,viewport:innerHeight,position:getComputedStyle(footer).position};
+     const block=document.createElement('div');block.style.height='1250px';
+     document.querySelector('#start').append(block);
+     return {...old,afterTop:footer.getBoundingClientRect().top,contentBottom:block.getBoundingClientRect().bottom};
+   });
+   assert.equal(outcome.position,'static');
+   assert.ok(outcome.bottom>=outcome.viewport-4,JSON.stringify(outcome));
+   assert.ok(outcome.afterTop>=outcome.contentBottom-2,JSON.stringify(outcome));
+   console.log('Intro y pie',mobile?'celular':'PC',JSON.stringify(outcome));
+ }
+ const {p}=await isolated('operador',true);
+ await p.emulateMedia({reducedMotion:'reduce'});
+ await p.goto(origin);
+ await p.fill('#hub-email','operador@example.test');await p.fill('#hub-password','ficticia');
+ await p.press('#hub-password','Enter');
+ await p.click('a[href="#dalbucidex"]');
+ const f=p.frameLocator('iframe:visible');
+ await f.locator('#programa').waitFor();
+ assert.equal(await f.locator('#mam-intro').count(),0);
+ const {p:direct}=await isolated('sin',true);
+ await direct.goto(origin+'cidex/index.html');
+ await direct.getByText(/Entrá desde DalbuTrack/).waitFor();
+ assert.equal(await direct.locator('#mam-intro').count(),0);
+ assert.deepEqual(errors,[]);
+}else if(process.argv.includes('--catalogo')){
  const pc=await login('admin');
  const cel=await login('admin',true);
  for(const [device,nombre] of [[pc,'Producto ficticio A'],[cel,'Producto ficticio B']]){
