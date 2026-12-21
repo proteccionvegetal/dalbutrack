@@ -7,7 +7,7 @@
 <title>Recuperar contraseña · DalbuTrack</title>
 <link rel="icon" href="./dalbutrack-192.png"><link rel="stylesheet" href="./recuperar.css?v=1">
 <script defer src="./vendor/supabase.js"></script><script defer src="./online-config.js"></script><script defer src="./recuperar.js?v=1"></script>
-</head><body><main>
+<link rel="stylesheet" href="./ver-clave.css?v=1"><script defer src="./ver-clave.js?v=1"></script></head><body><main>
 <p class="brand">DalbuTrack</p><h1>Recuperar contraseña</h1>
 <p id="estado" role="status" aria-live="polite">Preparando la recuperación…</p>
 <form id="solicitar" hidden>
@@ -17,9 +17,9 @@
 </form>
 <form id="cambiar" hidden>
 <label for="nueva">Nueva contraseña</label>
-<input id="nueva" type="password" autocomplete="new-password" required minlength="12" maxlength="72">
+<div class="clave-campo"><input id="nueva" type="password" autocomplete="new-password" required minlength="12" maxlength="72"><button type="button" aria-label="Mostrar contraseña" title="Mostrar contraseña" aria-pressed="false" aria-controls="nueva" data-ver-clave><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="ojo-tacha" d="M4 4l16 16"/></svg></button></div>
 <label for="repetir">Repetí la contraseña</label>
-<input id="repetir" type="password" autocomplete="new-password" required minlength="12" maxlength="72">
+<div class="clave-campo"><input id="repetir" type="password" autocomplete="new-password" required minlength="12" maxlength="72"><button type="button" aria-label="Mostrar contraseña repetida" title="Mostrar contraseña" aria-pressed="false" aria-controls="repetir" data-ver-clave><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.6"/><path class="ojo-tacha" d="M4 4l16 16"/></svg></button></div>
 <p>Usá al menos 12 caracteres y elegí una contraseña que no uses en otro servicio.</p>
 <button type="submit">Guardar contraseña</button>
 </form>

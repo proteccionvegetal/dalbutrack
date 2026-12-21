@@ -1,0 +1,8 @@
+.clave-campo{position:relative;display:grid;min-width:0}
+.clave-campo input{width:100%;padding-inline-end:3.1rem!important}
+.clave-campo button[data-ver-clave]{position:absolute;inset-block:0;inset-inline-end:.1rem;margin:auto 0;width:2.8rem;min-height:0;height:100%;display:grid;place-items:center;border:0;border-radius:.45rem;background:transparent;color:currentColor;padding:0;cursor:pointer}
+.clave-campo button[data-ver-clave]:hover{background:rgb(128 128 128 / .18)}
+.clave-campo button[data-ver-clave]:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.clave-campo svg{display:block;width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.clave-campo .ojo-tacha{display:none}
+.clave-campo button[aria-pressed=true] .ojo-tacha{display:block}

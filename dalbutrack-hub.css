@@ -20,3 +20,7 @@
 .hub-gestion-acceso{margin:.7rem 0 0;padding:.53rem .68rem;border:1px solid var(--line);border-radius:.48rem;background:var(--panel)}
 .hub-gestion-acceso a{display:inline-flex;align-items:center;min-height:32px;color:var(--mint);font-size:.88rem;font-weight:760;text-decoration:none}
 .hub-gestion-acceso a:hover{text-decoration:underline}
+
+#hub-login-form #hub-keep-hint{font-size:.82rem;margin:-.25rem 0 .3rem}
+#hub-login-form .clave-campo button[data-ver-clave]{color:var(--text);background:transparent;min-height:0}
+#hub-login-form .clave-campo button[data-ver-clave]:hover{background:rgb(128 128 128 / .18)}
