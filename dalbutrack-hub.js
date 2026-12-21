@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=11',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=11&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=solo-real',name:'DalbuSeed'},dalbucidex:{url:'./cidex-estado.html',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=12',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=12&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=solo-real',name:'DalbuSeed'},dalbucidex:{url:'./registro-real.html?ensayo=cidex&v=1',name:'DalbuCidex'},infectivas:{url:'./registro-real.html?ensayo=bacter&v=1',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;
@@ -11,6 +11,8 @@
  const admin=$('hub-admin'),gestionAcceso=$('hub-gestion-acceso');
  const cabecera=$('hub-trial-header'),volverEnsayo=$('hub-trial-back'),mast=document.querySelector('.mast');
  const ensayos=new Set(['dalbuseed','dalbucidex','infectivas']);
+ const ensayoIdReal=Object.freeze({dalbucidex:'7a27b03a-ef3c-4dc9-a55e-fca8693d5541',infectivas:'37a34d12-fb56-437d-a3d8-ff394791bd0f'});
+ let habilitadosReales=new Set();
  const movil=matchMedia('(hover: none) and (pointer: coarse)');
  function pantallaCompletaMovil(){
   if(!movil.matches||document.fullscreenElement||navigator.standalone===true||matchMedia('(display-mode: fullscreen)').matches)return;
@@ -25,14 +27,14 @@
   ['./dalbuseed/index.html', ['.brand-row','']],
   ['./ensayo-real.html', ['.ensayo-encabezado','']],
   ['./croquis-3d.html', ['.top-inner','.top-inner .brand,.top-tools a.back']],
-  ['./cidex-estado.html', ['.ensayo-encabezado','']]
+  ['./registro-real.html', ['.ensayo-encabezado','']]
  ].map(([url,selectores])=>[new URL(url,location.href).pathname,selectores]));
  const confirmar=$('hub-exit-trial'),notaSalida=$('hub-exit-note');
  let destinoSalida='',controlSalida=null;
  function solicitarVolver(hash='',control=volverEnsayo){
   if(!ensayoActivo||confirmar.open)return;
   let pendiente=false;
-  try{pendiente=frames.get(ensayoActivo)?.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false;}catch{}
+  try{pendiente=frames.get(ensayoActivo)?.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false||frames.get(ensayoActivo)?.contentWindow?.dalbuRealSinGuardar?.()===true;}catch{}
   destinoSalida=hash;controlSalida=control;confirmar.returnValue='';
   notaSalida.textContent=pendiente?'Hay cambios sin guardar en este ensayo.':'Vas a volver a Inicio de DalbuTrack.';
   confirmar.showModal();
@@ -96,7 +98,11 @@
    if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
   }
   if(!privado){mast.hidden=false;cabecera.hidden=true;gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
-  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
+  const id=location.hash.slice(1),exigeReal=Object.hasOwn(ensayoIdReal,id);
+  const autorizado=!exigeReal||habilitadosReales.has(ensayoIdReal[id]);
+  const actual=Object.hasOwn(mod,id)&&autorizado&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
+  $('hub-acceso-real').textContent=exigeReal&&!autorizado?'Tu cuenta no tiene acceso a este ensayo. Pedile al administrador que revise tus permisos.':'';
+  for(const [ruta,llave] of Object.entries(ensayoIdReal))home.querySelector('a[href="#'+ruta+'"]').hidden=!habilitadosReales.has(llave);
   ensayoActivo=actual&&ensayos.has(id)?id:null;
   mast.hidden=!!ensayoActivo;
   cabecera.hidden=!ensayoActivo;
@@ -115,13 +121,15 @@
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
-  privado=false;administrador=false;preseleccionEnsayo=null;usuarioActivo=null;window.removeEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.borrar();
+  privado=false;administrador=false;preseleccionEnsayo=null;usuarioActivo=null;habilitadosReales.clear();window.removeEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.borrar();
   ensayoActivo=null;if(confirmar.open)confirmar.close();for(const limpiar of limpiarVolver.values())limpiar();limpiarVolver.clear();
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
  }
  Object.defineProperty(window,'dalbuSesionParaModulo',{value:(solicitante)=>
-   privado&&(solicitante===frames.get('dalbuseed')?.contentWindow||(administrador&&['administracion','gestion-ensayos'].some(r=>solicitante===frames.get(r)?.contentWindow)))?client:null});
+   privado&&(solicitante===frames.get('dalbuseed')?.contentWindow||
+    Object.entries(ensayoIdReal).some(([ruta,id])=>habilitadosReales.has(id)&&solicitante===frames.get(ruta)?.contentWindow)||
+    (administrador&&['administracion','gestion-ensayos'].some(r=>solicitante===frames.get(r)?.contentWindow)))?client:null});
  const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
  Object.defineProperty(window,'dalbuAbrirGestionEnsayos',{value:(solicitante,datos)=>{
   if(!privado||!administrador||solicitante!==frames.get('administracion')?.contentWindow||
@@ -137,17 +145,19 @@
  }});
  const config=window.DALBUTRACK_CONFIG;
  async function permisosComprobados(user){
-  const [a,m]=await Promise.all([client.rpc('dalbuseed_es_admin'),client.from('dalbuseed_integrantes').select('ensayo_id').eq('usuario_id',user.id).limit(1)]);
+  const [a,m,n]=await Promise.all([client.rpc('dalbuseed_es_admin'),client.from('dalbuseed_integrantes').select('ensayo_id').eq('usuario_id',user.id).limit(1),client.rpc('dalbu_real_acceso')]);
   if(a.error||m.error)return null;
-  return {admin:a.data===true,autoriza:a.data===true||!!m.data?.length};
+  const ids=Object.values(ensayoIdReal);
+  const reales=new Set((!n.error&&Array.isArray(n.data)?n.data:[]).filter(x=>x?.ver===true&&ids.includes(x.ensayo_id)).map(x=>x.ensayo_id));
+  return {admin:a.data===true,autoriza:a.data===true||!!m.data?.length||reales.size>0,reales};
  }
  async function salirAuth(){
   dispositivo.dejarMemoria();
   try{await client.auth.signOut({scope:'local'});}catch{}
   finally{dispositivo.olvidar();}
  }
- function mostrarSesion(user,admin){
-  usuarioActivo=user.id;administrador=admin;privado=true;
+ function mostrarSesion(user,{admin,reales}){
+  usuarioActivo=user.id;administrador=admin;habilitadosReales=reales;privado=true;
   window.addEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.conectar(client);mensaje('');
   if(administrador&&!location.hash)history.replaceState(null,'','#administracion');
   route();
@@ -168,7 +178,7 @@
    if(!roles.autoriza){await salirAuth();mensaje('Esta cuenta todavía no tiene acceso a los ensayos.');return;}
    // Sign-out from another tab, or storage blocked, during either request.
    if(!dispositivo.guardada()||!dispositivo.conservar()){mensaje('Volvé a entrar para confirmar la sesión.');return;}
-   mantener.checked=true;mostrarSesion(user,roles.admin);
+   mantener.checked=true;mostrarSesion(user,roles);
   }catch{mensaje('No pude comprobar la sesión guardada. Volvé a entrar o probá recargar.');}
   finally{ocupado=false;submit.disabled=false;}
  }
@@ -217,13 +227,13 @@
    }
    try{if(remember.checked)localStorage.setItem(remembered,mail);else localStorage.removeItem(remembered);}catch{}
    if(conservar&&!dispositivo.conservar())mantener.checked=false;
-   mostrarSesion(user,roles.admin);
+   mostrarSesion(user,roles);
   }catch{await salirAuth();mensaje('No se pudo verificar el acceso. Probá de nuevo.');}
   finally{pass.value='';ocupado=false;submit.disabled=false;}
  });
  logout.onclick=async()=>{
   if(!privado||ocupado)return;
-  const pendientes=[...frames.values()].some(f=>{try{return f.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false||f.contentWindow?.dalbuPerfilSinGuardar?.()===true;}catch{return false;}});
+  const pendientes=[...frames.values()].some(f=>{try{return f.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false||f.contentWindow?.dalbuPerfilSinGuardar?.()===true||f.contentWindow?.dalbuRealSinGuardar?.()===true;}catch{return false;}});
   if(!window.confirm(pendientes?'Hay datos sin guardar. ¿Cerrar sesión igual?':'¿Querés cerrar sesión en este dispositivo?'))return;
   ocupado=true;submit.disabled=true;cerrar();mantener.checked=false;
   try{await salirAuth();mensaje('Sesión cerrada.');correo.focus();}

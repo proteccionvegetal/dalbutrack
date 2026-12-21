@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1713">
+<title>Registro privado</title>
+<link rel="stylesheet" href="./registro-real.css?v=1"><script src="./registro-real.js?v=1" defer></script>
+</head>
+<body>
+<header><div class="wrap ensayo-encabezado"><div><p class="eyebrow">Registro privado</p><h1 id="titulo">Ensayo</h1></div></div></header>
+<main class="wrap">
+<p id="estado" class="notice" role="status" aria-live="polite">Comprobando el acceso…</p>
+<section id="cuaderno" class="panel" aria-labelledby="lista-titulo" hidden>
+<div class="toolbar"><div><h2 id="lista-titulo">Registros de esta edición</h2><p id="rol"></p></div><button type="button" id="nuevo" hidden>Nuevo registro</button></div>
+<p id="vacio">Todavía no hay registros en esta edición.</p>
+<ul id="lista" class="lista" aria-label="Registros"></ul>
+</section>
+<section id="captura" class="panel" aria-labelledby="form-titulo" hidden>
+<h2 id="form-titulo">Nuevo registro</h2>
+<form id="registro">
+<label for="fecha">Fecha</label><input id="fecha" type="date" required>
+<label for="referencia">Referencia</label><input id="referencia" maxlength="120" required>
+<label for="observacion">Observación</label><textarea id="observacion" rows="4" maxlength="2000"></textarea>
+<div class="actions"><button type="submit" id="guardar">Guardar registro</button><button type="button" id="cancelar">Cancelar</button></div>
+</form></section>
+</main>
+<dialog id="confirmar" aria-labelledby="confirmar-titulo">
+<h2 id="confirmar-titulo">¿Archivar este registro?</h2><p>Dejará de aparecer en esta planilla. No se borra del historial.</p>
+<form method="dialog" class="actions"><button value="cancelar" autofocus>Cancelar</button><button value="archivar">Archivar</button></form>
+</dialog>
+</body>
+</html>

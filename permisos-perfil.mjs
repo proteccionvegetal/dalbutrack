@@ -34,14 +34,15 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   for(const input of controles){
    if(rows?.length){const estados=rows.map(r=>!!valores(r)[input.name]);input.checked=estados.every(Boolean);input.indeterminate=!input.checked&&estados.some(Boolean);input.removeAttribute('role');}
    else{input.checked=!!vals?.[input.name];input.indeterminate=false;input.setAttribute('role','switch');}
-   input.disabled=ocupado||(!rows&&(!row||(input.name!=='ver'&&!vals.ver)));
+   input.disabled=ocupado||(!rows&&(!row||(input.name!=='ver'&&!vals.ver)))||
+    (input.name==='calendario'&&(rows||[row]).every(r=>r&&!r.producto)&&!vals?.calendario&&!(rows||[]).some(r=>valores(r).calendario));
   }
   field.disabled=(!row&&!rows)||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
   aplicar.hidden=!!row?.pausado||!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
   aplicar.disabled=ocupado;
-  usarCorreo.hidden=!row||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
+  usarCorreo.hidden=!row||!row.producto||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
   usarCorreo.disabled=ocupado||!abrirConCorreo;
-  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'Borrador: no habilita acceso.';
+  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?(row.producto?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'La cuenta debe estar vinculada al perfil antes de aplicar acceso.'):'Borrador: no habilita acceso.';
  }
  async function abrir(){
   if(!perfil||ocupado||cargado)return;
@@ -61,7 +62,7 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   for(const r of rows){
    const v={ensayo_id:r.ensayo_id},antes=valores(r);
    for(const k of claves)v[k]=!!antes[k];
-   v[control.name]=control.checked;
+   if(!(control.name==='calendario'&&!r.producto&&control.checked))v[control.name]=control.checked;
    if(control.name!=='ver'&&control.checked)v.ver=true;
    if(!v.ver)for(const k of claves.slice(1))v[k]=false;
    if(r.guardado&&claves.every(k=>r[k]===v[k]))modificados.delete(r.ensayo_id);else modificados.set(r.ensayo_id,v);
@@ -87,7 +88,7 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  };
  aplicar.onclick=()=>{
   const row=seleccionado();if(ocupado||aplicar.hidden||!row||!perfil?.correo)return;
-  aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq};
+  aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq,real:!row.producto};
   $('perm-confirmar-texto').textContent='Aplicar los permisos guardados para '+perfil.correo+' en '+row.nombre+'. No modifica otros ensayos.';
   modal.showModal();
  };
@@ -96,9 +97,9 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   if(modal.returnValue!=='apply'||!a||a.seq!==seq||ocupado)return;
   ocupado=true;pintar();
   try{
-   const r=await client.rpc('dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
+   const r=await client.rpc(a.real?'dalbu_real_aplicar_permiso':'dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
    if(a.seq!==seq)return;
-   if(r.error){texto('No se aplicó el permiso. Verificá que la cuenta siga vinculada y activa.');return;}
+   if(r.error){texto(a.real&&r.error.code==='22023'?'No se aplicó el permiso. Desactivá Calendario para este registro y volvé a guardar.':'No se aplicó el permiso. Verificá que la cuenta siga vinculada y activa.');return;}
    const row=base.find(x=>x.ensayo_id===a.ensayo);if(row)row.aplicado=true;texto('Permisos aplicados a ese ensayo.');
   }catch{if(a.seq===seq)texto('No se pudo confirmar el acceso. Volvé a revisar el ensayo.');}
   finally{if(a.seq===seq){ocupado=false;pintar();}}
