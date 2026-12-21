@@ -1,5 +1,5 @@
 import {prepararPermisos} from './admin.mjs?v=sub1';
-import {conectarEnsayo} from './comun.mjs?v=2';
+import {conectarEnsayo} from './comun.mjs?v=reconexion1';
 let clienteDelPortal;
 try{clienteDelPortal=window.parent!==window?window.parent.dalbuSesionParaModulo?.(window):null;}catch{}
 const createClient=window.supabase?.createClient;
