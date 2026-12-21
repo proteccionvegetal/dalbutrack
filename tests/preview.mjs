@@ -1,0 +1,170 @@
+import {fixture,uid,cid,bac} from './fixture.mjs';
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+const {chromium}=createRequire(import.meta.url)('playwright');
+const {rpc,db}=await fixture();
+const check=async(...args)=>{const r=await rpc(...args);assert.ok(!r.error,JSON.stringify(r));return r.data};
+const deny=async(...args)=>assert.equal((await rpc(...args)).error?.code,'42501');
+const grant={p_ensayo:cid,p_perfil:uid('operador'),p_correo_confirmado:'operador@example.test'};
+const date={p_ensayo:cid,p_fecha:new Date().toISOString().slice(0,10),p_revision:0};
+await deny('sin','dalbu_cidex_lecturas');
+await deny('otro','dalbu_cidex_lecturas');
+await deny('operador','dalbu_real_autorizar_inicio',grant);
+await deny('operador','dalbu_real_fijar_inicio',date);
+for(const p_ensayo of [cid,bac]){
+ await check('admin','dalbu_real_autorizar_inicio',{...grant,p_ensayo});
+ await check('operador','dalbu_real_fijar_inicio',{...date,p_ensayo});
+}
+assert.equal((await check('operador','dalbu_real_inicio',{p_ensayo:cid}))[0].puede_fijar,false);
+assert.ok((await rpc('operador','dalbu_real_fijar_inicio',{...date,p_fecha:'2025-01-01',p_revision:1})).error);
+const row={p_id:null,p_revision:null,p_dia:1,p_hora:'09:00',p_tratamiento:'Prueba A',p_maceta:5,p_vivos:3,p_en_planta:2,p_muertos:2,p_no_encontrados:0,p_nota:'Muestra ficticia'};
+for(const role of ['lector','edicion','archivo'])await deny(role,'dalbu_cidex_guardar',row);
+const added=await check('carga','dalbu_cidex_guardar',row);
+const edit={...row,p_id:added.id,p_revision:1,p_nota:'Revisión ficticia'};
+for(const role of ['lector','carga','archivo'])await deny(role,'dalbu_cidex_guardar',edit);
+await check('edicion','dalbu_cidex_guardar',edit);
+assert.ok((await rpc('edicion','dalbu_cidex_guardar',edit)).error);
+assert.ok((await rpc('carga','dalbu_cidex_guardar',row)).error);
+const archive={p_id:added.id,p_revision:2};
+for(const role of ['lector','carga','edicion'])await deny(role,'dalbu_cidex_archivar',archive);
+await check('archivo','dalbu_cidex_archivar',archive);
+assert.deepEqual(await check('lector','dalbu_cidex_lecturas'),[]);
+assert.deepEqual((await db.query('select actor from dalbutrack_private.dalbu_cidex_captura_audit order by revision')).rows.map(x=>x.actor),['carga','edicion','archivo'].map(uid));
+await check('carga','dalbu_cidex_guardar',row);
+console.log('SQL OK');
+const browser=await chromium.launch({channel:'chrome',headless:!process.argv.includes('--interactivo'),args:['--disable-gpu','--no-proxy-server','--disable-background-networking']});
+const origin='http://127.0.0.1:43572/';
+const errors=[];let confirmed;
+async function isolated(role,mobile=false){
+ const ctx=await browser.newContext({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1366,height:900},isMobile:mobile,hasTouch:mobile});
+ const p=await ctx.newPage();p.setDefaultTimeout(18000);
+ p.on('pageerror',e=>{console.log(e.stack);errors.push(e.message)});
+ p.on('dialog',d=>d.accept());
+ const calls=[];
+ await p.exposeFunction('queryTest',async(name,args)=>{
+   calls.push(name);
+   const r=await rpc(role,name,args);if(name==="dalbu_cidex_guardar"&&r.data)confirmed=Date.now();
+   if(name==='dalbu_bacter_plantas'&&r.data?.length)console.log('Ficha',r.data[0].fecha);
+   return r;
+ });
+ await ctx.route('**/*',async route=>{
+   const url=route.request().url();if(!url.startsWith(origin))return route.abort();
+   const path=new URL(url).pathname.slice(1)||'index.html';
+   if(path==='vendor/supabase.js')return route.fulfill({contentType:'application/javascript',body:
+    "const user={id:'"+uid(role)+"',email:'"+role+"@example.test'};window.supabase={createClient:()=>({auth:{onAuthStateChange(){},getUser:async()=>({data:{user}}),signInWithPassword:async()=>({data:{user}}),signOut(){}},rpc:(...args)=>navigator.onLine?queryTest(...args):Promise.reject(Error()),from:()=>({select(){return this},eq(){return this},limit:()=>({data:[]})})})}"});
+   if(path==='perfil-hub.js')return route.fulfill({body:'',contentType:'application/javascript'});
+   if(!/^[A-Za-z0-9_.\/-]+$/.test(path)||path.includes('..')||!fs.existsSync(path)||!fs.statSync(path).isFile()){console.log('missing',path);return route.abort()}
+   return route.fulfill({path});
+ });
+ return {p,ctx,calls};
+}
+async function login(role,mobile=false,module='dalbucidex'){
+ const {p,ctx}=await isolated(role,mobile);
+ await p.goto(origin,{waitUntil:'domcontentloaded'});
+ await p.fill('#hub-email',role+'@example.test');await p.fill('#hub-password','ficticia');
+ await p.press('#hub-password','Enter');
+ await p.click('a[href="#'+module+'"]');
+ const f=p.frameLocator('iframe:visible');
+ await p.waitForTimeout(550);
+ console.log((await f.locator('body').innerText()).slice(0,450));
+ return {p,f,ctx};
+}
+
+try{
+if(process.argv.includes('--interactivo')){
+ const {p}=await login('operador',false,process.argv.includes('--croquis')?'infectivas':'dalbucidex');
+ console.log('Vista con datos ficticios. Cerrá la pestaña para finalizar.');
+ await p.waitForEvent('close',{timeout:0});
+}else if(process.argv.includes('--croquis')){
+ const {p,f}=await login('operador',false,'infectivas');
+ const click=s=>f.locator(s).click();
+ await click('#view-locate');
+ for(const sel of ['block','row','group','plant'])await f.locator('#'+sel).selectOption('1');
+ await click('#record-individual');
+ await click('#bacter-nuevo');
+ await f.locator('#bacter-condicion').selectOption('sin_observaciones');
+ await f.locator('#bacter-nota').fill('Prueba de ficha');
+ await f.locator('#bacter-fecha').fill(date.p_fecha);await click('#bacter-guardar');await p.waitForTimeout(750);console.log(await f.locator('#bacter-estado').innerText());
+ await f.locator('#bacter-lista').getByText('Prueba de ficha').waitFor({timeout:6000});
+ if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/ficha.png'});
+ await f.locator('#view-locate').scrollIntoViewIfNeeded();
+ if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/croquis.png'});
+ // Sin sesión previa ni datos de otro contexto. La entrada superior vuelve al gestor.
+ const direct=await isolated('sin');
+ const page=direct.p;
+ await page.goto(origin+'dalbuseed/index.html',{waitUntil:'commit'});
+ await page.waitForURL(origin+'#dalbuseed');
+ await page.locator('#hub-login').waitFor({state:'visible'});
+ assert.equal(await page.locator('#hub-module iframe').count(),0);
+ // Dentro de un marco ajeno al gestor debe fallar la solicitud del cliente.
+ await page.evaluate(()=>{
+   const frame=document.createElement('iframe');
+   frame.src='./dalbuseed/index.html';
+   document.body.appendChild(frame);
+ });
+ await page.frameLocator('iframe').locator('#tagoseed-estado')
+   .filter({hasText:'Ingresá desde DalbuTrack'}).waitFor({state:'attached'});
+ for(const path of ['croquis-3d.html','cidex/index.html']){
+   await page.goto(origin+path);
+   await page.getByText(/Entrá desde DalbuTrack/).waitFor();
+   assert.equal(await page.locator('#programa').isVisible(),false);
+ }
+ assert.deepEqual(direct.calls,[]);
+ await page.goto(origin+'#dalbucidex');
+ await page.fill('#hub-email','sin@example.test');
+ await page.fill('#hub-password','ficticia');
+ await page.press('#hub-password','Enter');
+ await page.getByText(/todavía no tiene acceso/).waitFor();
+ assert.equal(await page.locator('#hub-module iframe').count(),0);
+ assert.ok(direct.calls.every(x=>['dalbuseed_es_admin','dalbu_real_acceso'].includes(x)));
+ console.log('Croquis y accesos directos OK');assert.deepEqual(errors,[]);
+}else{
+ await check('admin','dalbu_real_autorizar_inicio',grant);
+ const [{p,f},mobile]=await Promise.all([login('operador'),login('lector',true)]);
+ const click=s=>f.locator(s).first().click({timeout:4500});
+ const shot=async(page,name)=>{if(process.env.PREVIEW_DIR)await page.screenshot({path:process.env.PREVIEW_DIR+'/'+name+'.png'})};
+ await mobile.f.locator('#start-table').click();
+ assert.equal(await mobile.f.locator('#start-data').isDisabled(),true);
+ await f.locator('#fecha-inicio').fill('2025-01-01');
+ await click('#fijar-fecha');
+ await f.locator('#fijar-fecha').waitFor({state:'hidden'});
+ assert.equal((await check('operador','dalbu_real_inicio',{p_ensayo:cid}))[0].puede_fijar,false);
+ await click('.dt-time button:has-text("Cuaderno")');
+ await click('.dt-journal [name=new]');
+ await f.locator('.dt-journal [name=fecha]').fill(date.p_fecha);
+ await f.locator('.dt-journal [name=referencia]').fill('Nota ficticia');
+ await click('.dt-journal form button');
+ await f.locator('.dt-journal li').waitFor({timeout:4000});
+ await click('.dt-journal [name=close]');
+ await click('#start-data');
+ await f.locator('#day').fill('1');await f.locator('#hour').fill('09:00');
+ await click('#next');await click('#treatments button');await click('#pots button');
+ await click('[data-count-field=alive][data-count-value="3"]');
+ await click('[data-count-field=on][data-count-value="2"]');
+ if(!await f.locator('#nota').isVisible())await click('#obs-tools summary');await f.locator('#nota').fill('Prueba de sincronía');
+ await click('#dalbu-volver-al-panel');
+ assert.match(await p.innerText('#hub-exit-note'),/sin guardar/);
+ await p.click('button[value=quedar]');
+ await shot(p,'captura');
+ await click('#save');
+ await f.getByText(/Ahora: maceta 2/).first().waitFor({timeout:5000});
+ const t=confirmed;
+ await mobile.f.getByText('Prueba de sincronía',{exact:false}).first().waitFor({state:'attached',timeout:12000});
+ console.log('Actualización móvil',Date.now()-t);
+ await shot(mobile.p,'movil');
+ await mobile.ctx.setOffline(true);
+ await click('#pot-release');await click('#capture-finish');await click('#round-review-finish');await click('#start-table');
+ await click('button:visible:has-text("Modificar")');
+ if(!await f.locator('#nota').isVisible())await click('#obs-tools summary');await f.locator('#nota').fill('Corrección ficticia');
+ await click('#save');
+ await f.locator('#saved').waitFor();
+ await mobile.ctx.setOffline(false);
+ await mobile.f.getByText('Corrección ficticia',{exact:false}).first().waitFor({state:'attached',timeout:12000});
+ await f.locator('#stats-plot svg').first().waitFor({state:'attached',timeout:4500});
+ await f.locator('#rows').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(p,'planilla');
+ await click('button:visible:has-text("Archivar")');
+ await f.locator('#rows tr').nth(1).waitFor({state:'detached',timeout:6000});
+ assert.equal((await check('lector','dalbu_cidex_lecturas')).length,1);
+ console.log('UI OK');assert.deepEqual(errors,[]);
+}}finally{await browser.close();await db.close()}
