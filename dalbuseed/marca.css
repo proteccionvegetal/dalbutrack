@@ -338,3 +338,31 @@ footer{border-color:#65425b;background:linear-gradient(90deg,#281737,#1c1428,#33
 .seed-cal-grid .seed-cal-marca{border-color:#f1a5d1;background:#562d59}
 .seed-inicios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.24rem;margin-top:.55rem}
 .seed-inicios button{min-height:37px;padding:.25rem .35rem;text-align:left;font-size:.76rem}
+
+.seed-menu[data-view=setup] main>.heading{display:none}
+.seed-cal-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:.42rem;min-width:0}
+.seed-cal-controls{min-width:0}
+.seed-cal-time{display:grid;grid-template-columns:repeat(2,minmax(2.2rem,.55fr)) minmax(4.8rem,1.15fr) minmax(4.2rem,.88fr);gap:.3rem;align-items:end}
+.seed-cal-time label{min-width:0;font-size:.72rem}
+.seed-cal-time input{width:100%;min-width:0;padding:.26rem;text-align:center;font-variant-numeric:tabular-nums}
+.seed-cal-time input,.seed-cal-time button{min-height:41px}
+.seed-cal-time button{padding:.24rem;font-size:.76rem}
+#seed-etiqueta-fecha{margin:.32rem 0;font-size:.77rem}
+#config-status{margin:.26rem 0 0;font-size:.77rem}
+#config-status:empty{display:none}
+.seed-cal-advanced summary{min-height:36px;padding:.38rem .25rem;color:#eec8f7;cursor:pointer;font-size:.84rem}
+.seed-cal-advanced[open]{border-top:1px solid #654473;padding-top:.25rem}
+.seed-cal-advanced p{font-size:.78rem;margin:.25rem 0}
+.seed-menu .seed-cal-grid button[aria-pressed=true]{border:2px solid #ffc3df;background:#6d3965;color:#fff0f9}
+.seed-menu .seed-inicios{margin-top:0}
+@media(min-width:740px),(orientation:landscape) and (min-width:600px){
+ .seed-cal-layout{grid-template-columns:minmax(17rem,1.25fr) minmax(15rem,1fr);align-items:start}
+}
+@media(max-width:550px){
+ .seed-menu[data-view=setup] #setup{padding:.45rem;gap:.32rem}
+ .seed-menu[data-view=setup] .seed-cal{padding:.3rem}
+ .seed-menu[data-view=setup] .seed-cal-head{margin-bottom:.18rem}
+ .seed-menu[data-view=setup] .seed-cal-grid button{min-height:clamp(31px,4.7dvh,38px)}
+ .seed-menu[data-view=setup] .seed-cal-grid{gap:.12rem}
+ .seed-menu[data-view=setup] .seed-inicios button{min-height:34px}
+}

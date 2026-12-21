@@ -266,7 +266,7 @@ function drawReport(){
  analisisR?.update();
 }
 for(const id of m.stages)$('config-stage').append(opt(id,id));
-let mesCalendario=null;
+let mesCalendario=null,diaElegido="";
 const formatMes=new Intl.DateTimeFormat('es-AR',{month:'long',year:'numeric',timeZone:'UTC'});
 const formatDia=new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeZone:'UTC'});
 function saltarMes(fecha){
@@ -285,7 +285,7 @@ function dibujarCalendario(){
  while(d.getUTCMonth()===mesCalendario.getUTCMonth()){
   const iso=d.toISOString().slice(0,10);
   const marcas=m.stages.filter(k=>data.dates[k]?.slice(0,10)===iso);
-  const b=button(String(d.getUTCDate()),marcas.includes(estado),()=>{$('start-date').dispatchEvent(new CustomEvent('seed-pick-day',{detail:iso}));});
+  const b=button(String(d.getUTCDate()),iso===diaElegido,()=>{diaElegido=iso;actualizarFecha();dibujarCalendario();$('seed-cal-grid').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
   b.type='button';b.disabled=!puede;b.dataset.dia=iso;
   b.setAttribute('aria-label',formatDia.format(d)+(marcas.length?' · Inicio de '+marcas.join(', '):''));
   const codes=E('small',marcas.join(' '));codes.setAttribute('aria-hidden','true');b.append(codes);
@@ -294,14 +294,44 @@ function dibujarCalendario(){
  }
  inicios.replaceChildren(...m.stages.map(k=>{
   const fecha=data.dates[k];
-  const b=button(k+' · '+(fecha?m.when(fecha,0):'Sin fijar'),k===estado,()=>{$('config-stage').value=k;configRead(true);});
+  const b=button(k+' · '+(fecha?m.when(fecha,0):'Sin fijar'),k===estado,()=>{$('config-stage').value=k;configRead(true);$('seed-inicios').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
   b.type='button';b.dataset.estado=k;b.disabled=faltaVE()&&k!=='VE';return b;
  }));
 }
 function moverMes(n){if(!mesCalendario)saltarMes();mesCalendario.setUTCMonth(mesCalendario.getUTCMonth()+n);dibujarCalendario();}
 $('seed-mes-prev').onclick=()=>moverMes(-1);
 $('seed-mes-next').onclick=()=>moverMes(1);
-function configRead(mover=false){const sinPermiso=!!remoto&&!remoto.rol.calendario;$('save-date').disabled=sinPermiso;$('save-plan').disabled=sinPermiso;const id=$('config-stage').value;$('config-stage').disabled=faltaVE();$('start-date').required=true;$('start-date').disabled=sinPermiso;$('seed-etiqueta-fecha').textContent='Fecha y hora de inicio de '+id+' (obligatoria)';$('start-date').value=data.dates[id];$('plan').value=m.planText(data.plan[id]);$('copy-plan').disabled=id==='VE';$('config-status').textContent='';if(mover)saltarMes(data.dates[id]);dibujarCalendario();}
+function actualizarFecha(){
+ const etapa=$('config-stage').value;
+ const inputs=[$('seed-hora'),$('seed-minutos')];
+ const [hora,minuto]=inputs.map(input=>input.value.trim());
+ const permite=!!remoto?.rol.calendario&&(!faltaVE()||etapa==='VE');
+ const valido=[hora,minuto].every(x=>/^\d{1,2}$/.test(x))&&Number(hora)<24&&Number(minuto)<60;
+ const value=diaElegido&&valido?diaElegido+'T'+hora.padStart(2,'0')+':'+minuto.padStart(2,'0'):'';
+ $('start-date').value=value;
+ $('seed-etiqueta-fecha').textContent=etapa+' · '+(diaElegido?formatDia.format(new Date(diaElegido+'T00:00:00Z')):'Elegí un día en el calendario')+' · hora argentina';
+ for(const input of inputs)input.disabled=!permite||!diaElegido;
+ $('save-date').disabled=!permite||!value||value===data.dates[etapa];
+ $('seed-seguir-carga').disabled=!data.dates.VE||!data.dates[etapa];
+}
+$('seed-hora').oninput=$('seed-minutos').oninput=actualizarFecha;
+$('seed-seguir-carga').onclick=()=>{
+ const etapa=$('config-stage').value;
+ if(!data.dates.VE||!data.dates[etapa])return;
+ if(s!==etapa){s=etapa;h=data.plan[s][0]?.h??null;choosePot();}
+ show('capture');render();
+};
+function configRead(mover=false){
+ const sinPermiso=!!remoto&&!remoto.rol.calendario;
+ const id=$('config-stage').value,fecha=data.dates[id];
+ $('config-stage').disabled=faltaVE();
+ const [date,time]=fecha.split('T'),[hora,minuto]=(time||'').split(':');
+ diaElegido=date||'';$('seed-hora').value=hora||'';$('seed-minutos').value=minuto||'';
+ $('save-plan').disabled=sinPermiso;
+ $('plan').value=m.planText(data.plan[id]);$('copy-plan').disabled=id==='VE'||sinPermiso;
+ $('config-status').textContent='';if(mover)saltarMes(fecha);
+ actualizarFecha();dibujarCalendario();
+}
 function loadConfig(){$('config-stage').value=inicioPendiente()||s;configRead(true);}
 $('seed-ir-a-ve').onclick=()=>show('setup');
 $('config-stage').onchange=()=>configRead(true);
@@ -317,7 +347,7 @@ $('save-plan').onclick=async()=>{
   render();$('config-status').textContent=id+': '+plan.length+' rondas guardadas.';
  }catch(e){$('config-status').textContent=e.message;}
 };
-$('save-date').onclick=async()=>{try{if(remoto&&!remoto.rol.calendario)throw Error('No tenés permiso para cambiar el calendario.');const stage=$('config-stage').value,value=$('start-date').value;if(!value||!$('start-date').checkValidity())throw Error('Elegí una fecha y hora válida para iniciar '+stage+'.');await saveData({...data,dates:{...data.dates,[stage]:value}});render();configRead(true);$('config-status').textContent='Fecha de inicio guardada.';}catch(e){$('config-status').textContent=e.message;}};
+$('save-date').onclick=async()=>{try{if(remoto&&!remoto.rol.calendario)throw Error('No tenés permiso para cambiar el calendario.');const stage=$('config-stage').value,value=$('start-date').value;if(!value)throw Error('Elegí una fecha y hora válida para iniciar '+stage+'.');await saveData({...data,dates:{...data.dates,[stage]:value}});render();configRead(true);$('config-status').textContent='Fecha de inicio guardada.';}catch(e){$('config-status').textContent=e.message;}};
 $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw Error();}catch{$('global').textContent='Este navegador no permitió activar pantalla completa.';}};
 document.addEventListener('fullscreenchange',()=>{$('fs').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');$('fs').querySelector('span').textContent=$('fs').getAttribute('aria-label');});
 function estadoRemoto(value){
@@ -347,7 +377,7 @@ window.DalbuSeedCaptura={
    render();if(view==='setup')dibujarCalendario();
   };
   actualizar(inicial);
-  if(faltaVE()&&rol.calendario)show('setup');
+  show('setup');
   return {actualizar,desconectar(){
    remoto=null;drafts.clear();({data,p,s,h,g,n}=local);
    $('user').value=data.user||'';$('note').value='';

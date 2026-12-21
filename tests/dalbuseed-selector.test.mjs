@@ -30,7 +30,7 @@ const mock=()=>{
 };
 try{
  for(const isMobile of [false,true]){
-  const ctx=await browser.newContext({serviceWorkers:'block',isMobile,hasTouch:isMobile,viewport:isMobile?{width:390,height:844}:{width:1366,height:900}});
+  const ctx=await browser.newContext({serviceWorkers:'block',isMobile,hasTouch:isMobile,viewport:isMobile?{width:360,height:640}:{width:1366,height:900}});
   const p=await ctx.newPage();p.setDefaultTimeout(12000);
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await ctx.route('**/*',async route=>{
@@ -66,8 +66,11 @@ try{
   await opciones.nth(1).click();
   await f.locator('#dalbuseed-actual').filter({hasText:'Prueba B'}).waitFor();
   assert.equal(await f.locator('#product').inputValue(),'tiametoxam');
-  await f.locator('.tabs [data-view=setup]').click();
-  assert.equal(await f.locator('#save-date').isDisabled(),false);
+  assert.equal(await f.locator('.tabs button').first().getAttribute('data-view'),'setup');
+  await f.locator('#setup').waitFor();
+  assert.equal(await f.locator('#save-date').isDisabled(),true);
+  const screen=await f.locator('#save-date').evaluate(b=>({bottom:b.getBoundingClientRect().bottom,viewport:innerHeight,scroll:scrollY}));
+  assert.ok(screen.bottom<=screen.viewport+2,JSON.stringify(screen));
   await f.locator('.tabs [data-view=capture]').click();
   await f.getByRole('heading',{name:'Primero fijá el inicio de VE'}).waitFor();
   assert.equal(await f.locator('#seed-panel-carga').isVisible(),false);
@@ -75,11 +78,10 @@ try{
   assert.equal(await f.locator('#config-stage').isDisabled(),true);
   assert.equal(await f.locator('#config-stage').inputValue(),'VE');
   const menu=f.locator('#cid-picker[open]');
-  await f.locator('#start-date+.cid-picker-trigger').click();
-  await menu.locator('.cid-picker-today').click();
-  await menu.getByLabel('Hora',{exact:true}).fill('19');
-  await menu.getByLabel('Minutos',{exact:true}).fill('5');
-  await menu.getByRole('button',{name:'Usar hora'}).click();
+  await f.locator('#seed-cal-grid button').first().click();
+  await f.locator('#seed-hora').fill('19');
+  await f.locator('#seed-minutos').fill('5');
+  assert.equal(await menu.count(),0);
   await f.locator('#save-date').click();
   await f.getByText('Fecha de inicio guardada.').waitFor();
   assert.match(await f.locator('#seed-inicios [data-estado=VE]').innerText(),/VE · /);
@@ -92,14 +94,14 @@ try{
     assert.equal(await f.locator('#config-stage').inputValue(),stage);
     const day=f.locator('#seed-cal-grid button').nth(i+1);
     const iso=await day.getAttribute('data-dia');await day.click();
-    await menu.getByLabel('Hora',{exact:true}).fill('13');
-    await menu.getByLabel('Minutos',{exact:true}).fill('0');
-    await menu.getByRole('button',{name:'Usar hora'}).click();
+    await f.locator('#seed-hora').fill('13');
+    await f.locator('#seed-minutos').fill('0');
+    assert.equal(await menu.count(),0);
     assert.equal(await f.locator('#start-date').inputValue(),iso+'T13:00');
     await f.locator('#save-date').click();
     await f.getByText('Fecha de inicio guardada.').waitFor();
     assert.match(await f.locator('#seed-cal-grid button[data-dia="'+iso+'"]').innerText(),new RegExp(stage));
-    await f.locator('.tabs [data-view=capture]').click();
+    await f.locator('#seed-seguir-carga').click();
     await f.locator('#seed-panel-carga').waitFor();
     assert.match(await f.locator('#round+.cid-picker-trigger').innerText(),/ · .*\//);
   }
@@ -118,17 +120,12 @@ try{
   await menu.waitFor({state:'detached'});
   assert.equal(await f.locator('#round').inputValue(),'2');
   await f.locator('.tabs [data-view=setup]').click();
-  await f.locator('#config-stage+.cid-picker-trigger').click();
-  await f.locator('#config-stage+.cid-picker-trigger+.seed-inline-picker').getByRole('button',{name:'V1',exact:true}).click();
-  await menu.waitFor({state:'detached'});
+  await f.locator('#seed-inicios [data-estado=V1]').click();
   assert.equal(await f.locator('#config-stage').inputValue(),'V1');
-  await f.locator('#start-date+.cid-picker-trigger').click();
-  await menu.locator('.cid-picker-today').click();
-  await menu.getByLabel('Hora',{exact:true}).fill('19');
-  await menu.getByLabel('Minutos',{exact:true}).fill('5');
-  await menu.getByRole('button',{name:'Usar hora'}).click();
-  await menu.waitFor({state:'detached'});
+  await f.locator('#seed-hora').fill('19');
+  await f.locator('#seed-minutos').fill('5');
   assert.match(await f.locator('#start-date').inputValue(),/T19:05$/);
+  assert.equal(await f.locator('.seed-cal-advanced').evaluate(e=>e.open),false);
 
   await f.getByRole('button',{name:'Cambiar de ensayo'}).click();
   await opciones.first().click();
