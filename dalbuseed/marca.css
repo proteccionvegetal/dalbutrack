@@ -298,3 +298,6 @@ footer{border-color:#65425b;background:linear-gradient(90deg,#281737,#1c1428,#33
 @media(max-width:400px){.esp-install-top{padding:.25rem .35rem;font-size:.66rem}.brand-tools .fs span{display:none}}
 
 .esp-intro-mark .wordmark-letter{fill:url(#esp-intro-gradient)}
+#seed-condicion[hidden]{display:none}
+#seed-condicion{margin-block:.4rem;grid-template-columns:repeat(2,minmax(0,1fr))}
+#seed-debil{border-color:#39ccba;color:#bffff3;background:#102e2c}

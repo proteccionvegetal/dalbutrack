@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import {runInNewContext} from 'node:vm';
+const load=(path)=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
+const scope={};runInNewContext(load('dalbuseed/modelo.js'),scope);
+const m=scope.Espomero;
+const {PGlite}=process.env.PGLITE_PATH?await import(process.env.PGLITE_PATH):createRequire(import.meta.url)('@electric-sql/pglite');
+const db=new PGlite();
+const trial='11111111-0000-4000-9000-000000000001', actor='aaaa0000-0000-4000-8000-000000000000';
+try{
+ await db.exec("create role anon;create role authenticated;create role service_role; create schema auth;create table auth.users(id uuid primary key,email text); create publication supabase_realtime; create function auth.uid() returns uuid language sql as $$select nullif(current_setting('fixture.uid',true),'')::uuid$$; create function auth.jwt() returns jsonb language sql as $$select '{}'::jsonb$$;");
+ await db.exec(load('supabase/dalbuseed.sql'));
+ await db.exec(load('supabase/dalbuseed-permisos.sql'));
+ await db.query('insert into auth.users values($1,$2)',[actor,'prueba@example.test']);
+ await db.query('insert into public.dalbuseed_ensayos (id,nombre) values($1,$2)',[trial,'Ejemplo']);
+ await db.query("insert into public.dalbuseed_integrantes (ensayo_id,usuario_id,rol,puede_cargar) values($1,$2,'lectura',true)",[trial,actor]);
+ const state=m.init();
+ const sel={p:'thiodicarb',s:'VE',h:2,d:1,g:'testigo'};
+ const rows=['debil_planta','debil_fuera','debil','viva_planta','muerta'].map((status,i)=>m.makeRow({...sel,n:i+1},status,'',''));
+ for(const row of rows)state.rows[m.key(row)]=row;
+ const weak= m.summarize(rows);
+ assert.deepEqual([weak.n,weak.dead,weak.weak,weak.alive,weak.percent],[5,1,3,4,20]);
+ assert.equal(m.conDebilidad('muerta',true),null);
+ assert.equal(m.potState(undefined,undefined,'debil_planta'),'debil_planta');
+ assert.equal(m.activePots(m.firstDeaths(state.rows),{...sel,h:4}).length,14);
+ assert.equal(m.csv(rows).includes('Viva fuera de planta · débil'),true);
+ const decoded=m.decode(JSON.stringify(state));assert.deepEqual(JSON.parse(JSON.stringify(decoded)),JSON.parse(JSON.stringify(state)));
+ const guardar=(s,usuario=actor)=>db.transaction(async t=>{
+  await t.query("select set_config('fixture.uid',$1,true)",[usuario]);await t.exec('set local role authenticated');
+  return (await t.query('select public.dalbuseed_guardar($1,0,$2::jsonb) as rev',[trial,JSON.stringify(s)])).rows[0].rev;
+ });
+ await assert.rejects(guardar(state),e=>e.code==='22023');
+ await db.exec(load('supabase/dalbuseed-debil.sql'));
+ await db.exec(load('supabase/dalbuseed-debil.sql'));
+ await assert.rejects(guardar(state,''),e=>e.code==='42501');
+ const invalid=JSON.parse(JSON.stringify(state));invalid.rows[m.key(rows[0])].state='muerta_debil';
+ await assert.rejects(guardar(invalid),e=>e.code==='22023');
+ assert.equal(await guardar(state),1);
+ const got=(await db.query('select estado from public.dalbuseed_ensayos where id=$1',[trial])).rows[0].estado;
+ assert.deepEqual(Object.values(got.rows).map(row=>row.state).sort(),rows.map(row=>row.state).sort());
+ console.log('OK: marca débil, historial anterior, guardado validado y permisos intactos.');
+}finally{await db.close()}

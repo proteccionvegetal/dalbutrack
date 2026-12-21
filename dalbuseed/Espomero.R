@@ -63,7 +63,7 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     d[[n]] <- v
   }
   grupos <- c("Testigo","Dosis baja","Dosis alta")
-  estados <- c("Viva en planta","Viva fuera de planta","Muerta","Débil","Viva","Muerta en la planta")
+  estados <- c("Viva en planta","Viva fuera de planta","Muerta","Débil","Viva","Muerta en la planta","Viva en planta · débil","Viva fuera de planta · débil")
   if (any(!d$Estadio %in% c("VE","V1","V2","V3") | !d$Tratamiento %in% grupos |
           !d$Maceta %in% 1:15 | d$Horas < 0 | d$Horas > 720 | !d$Dia %in% 1:30 |
           !d$Estado %in% estados)) stop("Hay categorías o valores fuera del rango de Espomero.")
@@ -79,12 +79,14 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     plan <- rbind(observadas[,names(plan)],plan[!k(plan) %in% k(observadas),])
   } else plan <- observadas
   plan <- merge(plan, data.frame(Tratamiento=grupos))
-  d$Vivas_en_planta <- as.integer(d$Estado=="Viva en planta")
-  d$Vivas_fuera_de_planta <- as.integer(d$Estado=="Viva fuera de planta")
-  d$Vivas_sin_ubicacion <- as.integer(d$Estado=="Viva")
-  d$Debiles <- as.integer(d$Estado=="Débil")
+  d$Debiles_en_planta <- as.integer(d$Estado=="Viva en planta · débil")
+  d$Debiles_fuera_de_planta <- as.integer(d$Estado=="Viva fuera de planta · débil")
+  d$Vivas_en_planta <- as.integer(d$Estado=="Viva en planta") + d$Debiles_en_planta
+  d$Vivas_fuera_de_planta <- as.integer(d$Estado=="Viva fuera de planta") + d$Debiles_fuera_de_planta
+  d$Vivas_sin_ubicacion <- as.integer(d$Estado %in% c("Viva","Débil"))
+  d$Debiles <- as.integer(d$Estado=="Débil") + d$Debiles_en_planta + d$Debiles_fuera_de_planta
   d$Muertas <- as.integer(d$Estado %in% c("Muerta","Muerta en la planta"))
-  estados_conteo <- c("Vivas_en_planta","Vivas_fuera_de_planta","Vivas_sin_ubicacion","Debiles","Muertas")
+  estados_conteo <- c("Vivas_en_planta","Vivas_fuera_de_planta","Vivas_sin_ubicacion","Debiles","Debiles_en_planta","Debiles_fuera_de_planta","Muertas")
   llaves <- c("Producto","Estadio","Horas","Dia","Tratamiento")
   cohort <- c("Producto","Estadio","Tratamiento")
   cohort_pot <- c(cohort,"Maceta")
@@ -98,7 +100,7 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   t <- aggregate(registro[estados_conteo], registro[llaves], sum)
   t <- merge(plan,t,by=llaves,all.x=TRUE)
   for (n in estados_conteo) t[[n]][is.na(t[[n]])] <- 0L
-  t$Observadas <- rowSums(t[estados_conteo])
+  t$Observadas <- rowSums(t[c("Vivas_en_planta","Vivas_fuera_de_planta","Vivas_sin_ubicacion","Muertas")])
   t$Previstas <- 15L
   t$Retiradas <- vapply(seq_len(nrow(t)),function(i) {
     as.integer(sum(first$Producto==t$Producto[i] & first$Estadio==t$Estadio[i] &

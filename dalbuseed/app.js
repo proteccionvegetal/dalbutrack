@@ -5,7 +5,7 @@ const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Ca
 const colors={alta:'#e5b5ff',baja:'#ff7eac',testigo:'#ffd2b1'};
 let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1;
 const drafts=new Map();
-let remoto=null, guardando=false;
+let remoto=null, guardando=false, elegirVivo=null;
 async function saveData(next){
  if(remoto){
   if(!Object.values(remoto.rol).some(Boolean))throw Error('Tu acceso es de solo lectura.');
@@ -24,7 +24,7 @@ const context=(nn=n)=>({p,s,h,d:round()?.d,g,n:nn});
 const records=()=>Object.values(data.rows);
 function label(r){const start=data.dates[r.s||s];return 'Día '+r.d+' · +'+r.h+' h'+(start?' · '+m.when(start,r.h):'');}
 function choosePot(){const deaths=m.firstDeaths(data.rows),q=context();n=m.remaining(data.rows,q,drafts,deaths)[0]??m.missing(data.rows,q,deaths)[0]??m.activePots(deaths,q)[0]??null;reset();}
-function reset(){$('save-status').textContent='';}
+function reset(){elegirVivo=null;$('save-status').textContent='';}
 function show(v){
  view=v;document.body.dataset.view=v;for(const name of Object.keys(names))$(name).hidden=name!==v;
  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
@@ -57,10 +57,10 @@ function render(){
   const visual=m.potState(existing?.state,draft,prior?.state);
   const b=button(String(nn),nn===n,()=>{if(n!==nn){n=nn;reset();render();}});
   const status=existing?' · guardada: '+m.states[existing.state]:draft?' · sin guardar: '+m.states[draft]:' · pendiente';
-  b.setAttribute('aria-label','Maceta '+nn+status+(prior?.state==='debil'?' · lectura anterior: débil':''));
+  b.setAttribute('aria-label','Maceta '+nn+status+(m.isWeak(prior?.state)?' · lectura anterior: débil':''));
   if(existing)b.classList.add('pot-done');
   if(draft)b.classList.add('pot-draft');
-  if(visual)b.dataset.state=visual;
+  if(visual)b.dataset.state=m.isWeak(visual)?'debil':visual;
   b.disabled=!plans.length;return b;
  });
  $('pots').replaceChildren(...pots);
@@ -74,8 +74,9 @@ function render(){
  const shown=existing??prior, last=$('last');
  const message=existing?'Observación guardada en esta ronda: '+m.states[existing.state]+'.':prior?'Lectura anterior: '+label(prior)+' · '+m.states[prior.state]+'.':'';
  last.hidden=!message;last.textContent=message;last.classList.toggle('recorded',!!existing);
- last.classList.toggle('state-weak',shown?.state==='debil');
- const marked=existing?(m.isDead(existing.state)?'muerta':existing.state):answer;
+ last.classList.toggle('state-weak',m.isWeak(shown?.state));
+ const marked=existing?(m.isDead(existing.state)?'muerta':m.posicionViva(existing.state)):(elegirVivo??m.posicionViva(answer));
+ $('seed-condicion').hidden=!elegirVivo||!round()||n===null||!!existing;
  document.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=!round()||n===null||!!existing;b.setAttribute('aria-pressed',String(marked===b.dataset.answer));});
  $('note').disabled=!round()||n===null||!!existing;
  $('note').value=existing?.note??draft?.note??'';
@@ -95,16 +96,23 @@ $('note').oninput=()=>{
  const draft=drafts.get(k)??{};
  drafts.set(k,{...draft,note:$('note').value});
 };
-document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+function marcarEstado(state){
  const q=context(),k=m.key(q);
- if(n===null||!round()||b.disabled||data.rows[k]||m.retired(m.firstDeaths(data.rows),q))return;
- drafts.set(k,{state:b.dataset.answer,note:$('note').value,at:new Date().toISOString()});
+ if(!state||n===null||!round()||data.rows[k]||m.retired(m.firstDeaths(data.rows),q))return;
+ drafts.set(k,{state,note:$('note').value,at:new Date().toISOString()});
  const still=m.remaining(data.rows,q,drafts);
  const next=still.find(x=>x>q.n)??still[0];
  if(next!==undefined)n=next;
  reset();render();
  $('save-status').textContent='Maceta '+q.n+' marcada. '+(next===undefined?'Revisá antes de guardar.':'Sigue la maceta '+next+'.');
+}
+document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
+ if(b.disabled)return;
+ if(b.dataset.answer==='muerta'){marcarEstado('muerta');return;}
+ elegirVivo=b.dataset.answer;render();$('seed-sin-marca').focus({preventScroll:true});
 });
+$('seed-sin-marca').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,false));
+$('seed-debil').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,true));
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.querySelector('[data-jump-setup]').onclick=()=>show('setup');
 let confirmKeys=[];
@@ -145,7 +153,7 @@ window.addEventListener('beforeunload',event=>{
  if([...drafts.values()].some(x=>x.state)){event.preventDefault();event.returnValue='';}
 });
 const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
- scriptUrl:'./Espomero.R?v=seguimiento1',
+ scriptUrl:'./Espomero.R?v=debil1',
  getInput:()=>{
   const filas=records().filter(r=>r.p===p&&r.s===s);
   if(!filas.length)return null;
@@ -182,7 +190,7 @@ let correccion=null;
 function coincide(r){return JSON.stringify(data.rows[m.key(r)])===JSON.stringify(r);}
 function editarLectura(r){
  if(!remoto?.rol.editar||!coincide(r))return;
- correccion=r;editarForm.elements.estado.replaceChildren(...Object.entries(m.states).map(([k,v])=>opt(k,v)));
+ correccion=r;editarForm.elements.estado.replaceChildren(...Object.entries(m.states).filter(([k])=>k===r.state||!['debil','viva','muerta_planta'].includes(k)).map(([k,v])=>opt(k,v)));
  editarForm.elements.estado.value=r.state;editarForm.elements.nota.value=r.note;
  $('dalbu-correccion-aviso').textContent='';editarDlg.showModal();
 }

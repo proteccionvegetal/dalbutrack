@@ -2,7 +2,7 @@ globalThis.Espomero = (() => {
 'use strict';
 const products={'thiodicarb':'Thiodicarb','clothianidin':'Clothianidin','tiametoxam':'Tiametoxam','imidacloprid':'Imidacloprid'};
 const groups={alta:'Dosis alta',baja:'Dosis baja',testigo:'Testigo'};
-const stages=['VE','V1','V2','V3'], states={viva_planta:'Viva en planta',viva_fuera:'Viva fuera de planta',muerta:'Muerta',debil:'Débil',viva:'Viva',muerta_planta:'Muerta en la planta'};
+const stages=['VE','V1','V2','V3'], states={viva_planta:'Viva en planta',viva_fuera:'Viva fuera de planta',muerta:'Muerta',debil:'Débil',debil_planta:'Viva en planta · débil',debil_fuera:'Viva fuera de planta · débil',viva:'Viva',muerta_planta:'Muerta en la planta'};
 const every=(start,step,count,d)=>Array.from({length:count},(_,i)=>({d,h:start+i*step}));
 const daily=(first,last)=>Array.from({length:last-first+1},(_,i)=>({d:first+i,h:(first+i)*24}));
 const ve=[...every(2,2,12,1),...every(28,4,6,2),...daily(3,7)];
@@ -54,6 +54,9 @@ const makeRow=(sel,status,user,note,at=new Date().toISOString())=>{
 };
 const potKey=({p,s,g,n})=>[p,s,g,n].join('|');
 const isDead=state=>state==='muerta'||state==='muerta_planta';
+const isWeak=state=>['debil','debil_planta','debil_fuera'].includes(state);
+const posicionViva=state=>state==='debil_planta'?'viva_planta':state==='debil_fuera'?'viva_fuera':state;
+const conDebilidad=(state,debil)=>state==='viva_planta'?(debil?'debil_planta':state):state==='viva_fuera'?(debil?'debil_fuera':state):null;
 function firstDeaths(rows){
  const first=new Map();
  for(const r of Object.values(rows))if(isDead(r.state)){
@@ -63,7 +66,7 @@ function firstDeaths(rows){
 }
 const retired=(first,q)=>Number.isInteger(q.h)&&(first.get(potKey(q))??Infinity)<q.h;
 function potState(saved,draft,prior){
- const state=saved||draft||(prior==='debil'?'debil':'');
+ const state=saved||draft||(isWeak(prior)?prior:'');
  return isDead(state)?'muerta':state;
 }
 const activePots=(first,q)=>pots.filter(n=>!retired(first,{...q,n}));
@@ -79,7 +82,7 @@ function makeBatch(rows,q,drafts,user){
 }
 const previous=(rows,q)=>Object.values(rows).filter(r=>r.p===q.p&&r.s===q.s&&r.g===q.g&&r.n===q.n&&r.h<q.h).sort((a,b)=>b.h-a.h)[0];
 const summarize=(list)=>{
- const dead=list.filter(r=>isDead(r.state)).length,weak=list.filter(r=>r.state==='debil').length;
+ const dead=list.filter(r=>isDead(r.state)).length,weak=list.filter(r=>isWeak(r.state)).length;
  return {n:list.length,dead,weak,alive:list.length-dead,percent:list.length?100*dead/list.length:null};
 };
 function when(base,h){
@@ -92,5 +95,5 @@ function csv(rows){
  const safe=x=>{let s=String(x??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';};
  return '\ufeff'+[['Principio activo','Estado fenológico','Día','Horas desde inicio','Tratamiento','Maceta','Estado del insecto','Registró','Captura UTC','Nota'],...rows.map(r=>[products[r.p],r.s,r.d,r.h,groups[r.g],r.n,states[r.state],r.user,r.at,r.note])].map(row=>row.map(safe).join(';')).join('\r\n');
 }
-return {products,groups,stages,states,ve,v1,pots,key,init,parsePlan,planText,decode,makeRow,missing,remaining,makeBatch,previous,isDead,potState,firstDeaths,retired,activePots,summarize,when,csv};
+return {products,groups,stages,states,ve,v1,pots,key,init,parsePlan,planText,decode,makeRow,missing,remaining,makeBatch,previous,isDead,isWeak,posicionViva,conDebilidad,potState,firstDeaths,retired,activePots,summarize,when,csv};
 })();
