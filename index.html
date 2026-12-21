@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1713"><title>DalbuTrack</title><link rel="manifest" href="./dalbutrack.webmanifest"><link rel="icon" href="./dalbutrack-192.png"><link rel="apple-touch-icon" href="./dalbutrack-192.png"><link rel="stylesheet" href="./dalbutrack-hub.css?v=4"></head>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1713"><title>DalbuTrack</title><link rel="manifest" href="./dalbutrack.webmanifest"><link rel="icon" href="./dalbutrack-192.png"><link rel="apple-touch-icon" href="./dalbutrack-192.png"><link rel="stylesheet" href="./dalbutrack-hub.css?v=4"><link rel="stylesheet" href="./apariencia.css?v=1"></head>
 <body>
-<header class="mast"><a class="logo" href="#" aria-label="Inicio de DalbuTrack"><img src="./dalbutrack-192.png" alt="" width="35" height="35">DalbuTrack</a><button type="button" id="hub-back" hidden>← Módulos</button><button type="button" id="hub-admin" hidden>Administración</button><button type="button" id="hub-logout" hidden>Cerrar sesión</button><button type="button" id="hub-install">Instalar</button></header>
+<header class="mast"><a class="logo" href="#" aria-label="Inicio de DalbuTrack"><img src="./dalbutrack-192.png" alt="" width="35" height="35">DalbuTrack</a><button type="button" id="hub-back" hidden>← Módulos</button><button type="button" id="hub-admin" hidden>Administración</button><button type="button" id="hub-logout" hidden>Cerrar sesión</button><button type="button" id="dal-apariencia-abrir" aria-haspopup="dialog">Apariencia</button><button type="button" id="hub-install">Instalar</button></header>
 <main id="hub-login" aria-labelledby="hub-login-title">
  <section class="login-card">
   <p class="eyebrow">Protección Vegetal</p>
@@ -34,5 +34,10 @@
 <p><strong>PC:</strong> usá Chrome o Edge y elegí Instalar DalbuTrack en el menú de aplicaciones.</p>
 <p><strong>iPhone/iPad:</strong> en Safari, Compartir → Agregar a pantalla de inicio.</p>
 <form method="dialog"><button>Cerrar</button></form></dialog>
-<script src="./vendor/supabase.js" defer></script><script src="./online-config.js" defer></script><script src="./dalbutrack-hub.js?v=6" defer></script>
+<dialog id="dal-apariencia" aria-labelledby="dal-apariencia-titulo"><h2 id="dal-apariencia-titulo">Apariencia</h2>
+<p>La elección se guarda en este navegador.</p><form method="dialog">
+<label>Color del panel<select id="dal-apariencia-color"><option value="verde">Verde</option><option value="azul">Azul</option><option value="violeta">Violeta</option><option value="cobre">Cobre</option></select></label>
+<label>Modo de color<select id="dal-apariencia-modo"><option value="oscuro">Oscuro</option><option value="claro">Claro</option></select></label>
+<button>Cerrar</button></form></dialog>
+<script src="./apariencia.js?v=1" defer></script><script src="./vendor/supabase.js" defer></script><script src="./online-config.js" defer></script><script src="./dalbutrack-hub.js?v=6" defer></script>
 </body></html>
