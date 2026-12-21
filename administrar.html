@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
-<link rel="stylesheet" href="./administrar.css?v=2"></head><body>
+<link rel="stylesheet" href="./administrar.css?v=3"></head><body>
 <main><h1>Administración</h1><p>Invitá integrantes y ajustá las actividades que pueden hacer en cada ensayo.</p>
 <p id="admin-entrada" role="status">Verificando el acceso de administrador…</p>
 <section id="cidex-directorio" hidden>
@@ -12,6 +12,9 @@
 <label>Nombre visible<input name="nombre" maxlength="100" required autocomplete="off"></label>
 <label>Nombre de usuario para el alta<input name="usuario" minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" autocapitalize="none" autocomplete="off"></label>
 <label>Correo del perfil<input name="correo" type="email" maxlength="254" autocomplete="off"></label>
+<div id="cidex-foto" hidden><img id="cidex-foto-preview" width="64" height="64" alt="Foto del perfil" hidden>
+<label>Foto del perfil<input type="file" id="cidex-foto-file" accept="image/jpeg,image/png,image/webp"></label>
+<button id="cidex-foto-guardar" type="button">Guardar foto</button> <button id="cidex-foto-quitar" type="button">Quitar foto</button></div>
 <div class="actions"><button id="cidex-guardar" type="submit">Guardar perfil</button><button id="cidex-cancelar" type="button">Cancelar</button></div>
 </form>
 <p id="cidex-aviso" role="status" aria-live="polite"></p>
@@ -35,4 +38,4 @@
  <input id="dalbu-enlace-activacion" aria-label="Enlace de activación de un solo uso" type="text" readonly hidden>
  </form><p id="dalbu-admin-aviso" role="status" aria-live="polite"></p><p class="admin-nota">Para inscribir a alguien sin cuenta, primero hay que habilitar el envío de correos de confirmación.</p></section>
 <p><a id="admin-volver" href="./" target="_top">Volver a DalbuTrack</a></p></main>
-<script type="module" src="./administrar.mjs?v=sub1"></script></body></html>
+<script type="module" src="./administrar.mjs?v=foto1"></script></body></html>

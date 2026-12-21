@@ -3,3 +3,5 @@
 .cidex-lista{padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.65rem}
 .cidex-lista li{display:grid;gap:.3rem;align-content:start;padding:.65rem;border:1px solid var(--b);border-radius:.5rem;overflow-wrap:anywhere}
 .cidex-lista small{min-height:1.5em}.cidex-lista button{justify-self:start}#cidex-aviso{color:#ffdb96}
+
+#cidex-enlace{margin-top:.65rem}#cidex-enlace label{display:grid;gap:.35rem}#cidex-foto img,#mi-foto-img{object-fit:cover;border-radius:50%}#cidex-foto label{display:grid;gap:.35rem}
