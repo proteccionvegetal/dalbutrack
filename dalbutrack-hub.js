@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=8',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=9',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1';let privado=false,administrador=false,ocupado=false,client,sandboxLink;
@@ -31,7 +31,7 @@
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
-  privado=false;administrador=false;
+  privado=false;administrador=false;window.dalbuMiPerfil?.borrar();
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
  }
@@ -75,7 +75,7 @@
     await client.auth.signOut({scope:'local'});mensaje('Esta cuenta todavía no tiene acceso a los ensayos.');return;
    }
    try{if(remember.checked)localStorage.setItem(remembered,mail);else localStorage.removeItem(remembered);}catch{}
-   administrador=a.data===true;privado=true;mensaje('');if(administrador&&!location.hash)history.replaceState(null,'','#administracion');route();
+   administrador=a.data===true;privado=true;window.dalbuMiPerfil?.conectar(client);mensaje('');if(administrador&&!location.hash)history.replaceState(null,'','#administracion');route();
   }catch{try{await client.auth.signOut({scope:'local'});}catch{}mensaje('No se pudo verificar el acceso. Probá de nuevo.');}
   finally{pass.value='';ocupado=false;submit.disabled=false;}
  });

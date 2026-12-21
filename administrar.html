@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
-<link rel="stylesheet" href="./administrar.css?v=7"><link rel="stylesheet" href="./selectores-dalbu.css?v=1"></head><body>
+<link rel="stylesheet" href="./administrar.css?v=8"><link rel="stylesheet" href="./selectores-dalbu.css?v=1"></head><body>
 <main class="console">
 <header class="console-head"><div><span class="overline">DALBUTRACK / CONTROL DE ACCESO</span><h1>Administración</h1></div><a id="admin-volver" href="./" target="_top" class="return">← Volver</a></header>
 <p id="admin-entrada" role="status" class="session">Verificando el acceso de administrador…</p>
@@ -26,7 +26,16 @@
 <div class="photo-tools"><label class="file-button" for="cidex-foto-file"><span aria-hidden="true">↑</span> Cargar foto</label><input type="file" id="cidex-foto-file" accept="image/jpeg,image/png,image/webp"><button id="cidex-foto-quitar" type="button" class="quiet" hidden>Quitar</button><span id="cidex-foto-nota" class="muted"></span></div></div>
 <div class="fields"><label>Nombre visible<input name="nombre" maxlength="100" required autocomplete="off"></label>
 <label>Usuario<input name="usuario" minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" autocapitalize="none" autocomplete="off"></label>
-<label class="wide">Correo<input name="correo" type="email" maxlength="254" autocomplete="off"></label></div>
+<div class="wide invitacion-campo">
+<label>Correo<input name="correo" type="email" maxlength="254" autocomplete="off"></label>
+<button class="quiet" id="cidex-invitar" type="button" hidden>Preparar invitación por correo</button>
+<div id="cidex-invitacion" hidden>
+  <p id="cidex-invitacion-resumen" class="muted"></p>
+  <label>Enlace privado de activación<input id="cidex-invitacion-url" type="text" readonly></label>
+  <div class="actions"><button type="button" id="cidex-invitacion-copiar">Copiar enlace</button>
+  <a id="cidex-invitacion-borrador">Abrir borrador de correo</a></div>
+</div>
+</div></div>
 <div class="actions"><button id="cidex-guardar" type="submit" class="primary">Guardar ficha</button><button id="cidex-ir-permisos" type="button" hidden>Permisos →</button></div>
 </form>
 <div id="perm-panel" hidden>
@@ -68,4 +77,4 @@
 </div>
 <dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" class="primary">Aplicar permisos</button></form></dialog>
 </main>
-<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=consola4"></script></body></html>
+<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=invitar1"></script></body></html>

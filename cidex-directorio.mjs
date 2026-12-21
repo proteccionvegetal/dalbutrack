@@ -44,11 +44,54 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  const normal=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const inicial=x=>String(x??'').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toLocaleUpperCase('es')||'+';
  const ficha=()=>({nombre:campo('nombre').value.trim(),usuario:campo('usuario').value.trim(),correo:campo('correo').value.trim()});
+ const invitar=$('cidex-invitar'),contenidoInvitacion=$('cidex-invitacion'),urlInvitacion=$('cidex-invitacion-url'),borradorInvitacion=$('cidex-invitacion-borrador');
+ let versionInvitacion=0;
+ function limpiarInvitacion(){
+  versionInvitacion++;contenidoInvitacion.hidden=true;urlInvitacion.value='';
+  borradorInvitacion.removeAttribute('href');$('cidex-invitacion-resumen').textContent='';
+ }
+ function puedeInvitar(){
+  return editando&&raiz.dataset.vista!=='permisos'&&raiz.dataset.vista!=='ensayos'&&seleccionado?.id&&
+   !seleccionado.cuenta_confirmada&&typeof seleccionado.correo==='string'&&seleccionado.correo.length>0&&
+   /^[a-z0-9][a-z0-9._-]{2,39}$/i.test(seleccionado.usuario??'')&&JSON.stringify(ficha())===estable;
+ }
+ function mostrarInvitacion(){invitar.hidden=!puedeInvitar();}
+ invitar.onclick=async()=>{
+  if(ocupado||preparandoFoto||!puedeInvitar())return;
+  limpiarInvitacion();const sec=versionInvitacion,p=seleccionado;invitar.disabled=true;
+  aviso.textContent='Preparando un enlace privado…';
+  try{
+   const {data,error}=await client.rpc('dalbu_emitir_inscripcion',{p_id:p.id,p_correo:p.correo,p_usuario:p.usuario});
+   if(sec!==versionInvitacion||seleccionado?.id!==p.id||!puedeInvitar())return;
+   if(error||typeof data!=='string'||!/^[a-f0-9]{64}$/.test(data)){
+    aviso.textContent=error?.code==='23505'?'Ya existe una cuenta con ese correo o usuario. No se emitió otro acceso.':
+     error?.code==='55000'?'Esperá unos segundos antes de preparar otro enlace.':
+     error?.code==='40001'?'La ficha cambió. Volvé a abrir Administración para ver los datos guardados.':'No pude preparar la invitación. Revisá la ficha y volvé a intentar.';
+    return;
+   }
+   const u=new URL('./inscripcion.html',location.href);u.hash='invitacion='+data;
+   urlInvitacion.value=u.href;
+   const texto='Hola, '+p.nombre+'. Podés activar tu cuenta de DalbuTrack con este enlace privado: '+u.href+
+    '\n\nTu usuario es '+p.usuario+'. Elegí tu contraseña. El enlace vence en una hora, se usa una sola vez y no se debe reenviar.';
+   borradorInvitacion.href='mailto:'+encodeURIComponent(p.correo)+'?subject='+encodeURIComponent('Invitación a DalbuTrack')+'&body='+encodeURIComponent(texto);
+   $('cidex-invitacion-resumen').textContent='Para '+p.correo+' · Vence en una hora · Un solo uso';
+   contenidoInvitacion.hidden=false;
+   aviso.textContent='Invitación lista. Podés copiarla o abrir el borrador y enviarlo vos. No se mandó ningún correo.';
+  }catch{if(sec===versionInvitacion)aviso.textContent='No pude comunicarme con el servicio de invitaciones.';}
+  finally{invitar.disabled=false;}
+ };
+ $('cidex-invitacion-copiar').onclick=async()=>{
+  if(contenidoInvitacion.hidden||!urlInvitacion.value)return;
+  try{await navigator.clipboard.writeText(urlInvitacion.value);aviso.textContent='Enlace copiado.';}
+  catch{urlInvitacion.focus();urlInvitacion.select();aviso.textContent='Copiá el enlace seleccionado.';}
+ };
+ for(const n of ['nombre','usuario','correo'])campo(n).addEventListener('input',()=>{limpiarInvitacion();mostrarInvitacion();});
  const cambio=()=>editando&&(JSON.stringify(ficha())!==estable||staged!==undefined);
- function limpiarPerfil(){editando=false;seleccionado=null;estable=null;staged=undefined;revision++;fotoFile.value='';permisos.seleccionar(null);render();}
+ function limpiarPerfil(){limpiarInvitacion();editando=false;seleccionado=null;estable=null;staged=undefined;revision++;fotoFile.value='';permisos.seleccionar(null);mostrarInvitacion();render();}
  function navegar(v){
   if((v==='ficha'&&!editando)||(v==='permisos'&&!seleccionado))return;
-  raiz.dataset.vista=v;
+  if(v==='ensayos'||v==='permisos'||v==='equipo')limpiarInvitacion();
+  raiz.dataset.vista=v;mostrarInvitacion();
   botones.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vistaIr===v)));
   $('ensayos-pane').hidden=v!=='ensayos';
   if(v==='ensayos'){if(seleccionado?.cuenta_confirmada&&seleccionado.correo)correoElegido=seleccionado.id;copiarCorreo();}
@@ -74,7 +117,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  function editar(item){
   if(ocupado||preparandoFoto)return;
   if((cambio()||permisos.pendiente())&&!confirm('Hay cambios sin guardar. ¿Abrir otro perfil sin guardarlos?'))return;
-  const rev=++revision;
+  limpiarInvitacion();const rev=++revision;
   seleccionado=item??null;editando=true;
   for(const n of ['nombre','usuario','correo'])campo(n).value=item?.[n]??'';
   estable=JSON.stringify(ficha());staged=undefined;preparandoFoto=false;fotoFile.value='';
@@ -129,7 +172,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
   e.preventDefault();if(ocupado||preparandoFoto||!editando)return;
   const datos=ficha();if(!datos.nombre){aviso.textContent='Escribí el nombre.';return;}
   if(datos.usuario.toLowerCase()==='lemar'){aviso.textContent='Lemar está reservado para tu cuenta.';return;}
-  ocupado=true;$('cidex-guardar').disabled=true;let persistido=false;
+  limpiarInvitacion();ocupado=true;$('cidex-guardar').disabled=true;let persistido=false;
   try{
    const {data,error}=await client.rpc('dalbu_cidex_guardar_perfil',{p_id:seleccionado?.id??null,p_nombre:datos.nombre,p_usuario:datos.usuario,p_correo:datos.correo});
    if(error||!data)throw Error(error?.code==='23505'?'Ese usuario ya figura en el equipo.':'No se pudo guardar el perfil. Revisá los campos.');
@@ -145,7 +188,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
    try{await cargar();const actual=registros.find(p=>p.id===data);if(actual){seleccionado=actual;permisos.seleccionar(actual);$('perfil-estado').textContent=actual.cuenta_confirmada?'Cuenta confirmada':'Perfil guardado';}}catch{}
    aviso.textContent='Ficha guardada.';
   }catch(e){aviso.textContent=e instanceof Error?e.message:persistido?'La ficha quedó guardada. Revisá la foto.':'No pude conectarme para guardar.';}
-  finally{ocupado=false;$('cidex-guardar').disabled=false;}
+  finally{ocupado=false;$('cidex-guardar').disabled=false;mostrarInvitacion();}
  };
  $('cidex-directorio').hidden=false;raiz.hidden=false;
  cargar().catch(e=>{$('cidex-equipo-aviso').textContent=e.message;});
