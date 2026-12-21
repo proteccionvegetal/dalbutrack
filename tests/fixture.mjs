@@ -24,6 +24,7 @@ export async function fixture({propuesta=true}={}){
  for(const file of ['registros-reales','fecha-inicio','cidex-captura','bacter-plantas']){
   await db.exec(readFileSync(new URL('../supabase/dalbu-'+file+'.sql',import.meta.url),'utf8'));
  }
+ await db.exec(readFileSync(new URL('../supabase/dalbu-cidex-catalogo.sql',import.meta.url),'utf8'));
  if(propuesta)await db.exec(readFileSync(new URL('./cidex-propuesta.sql',import.meta.url),'utf8'));
  for(const r of roles){
   const id=uid(r);
@@ -34,7 +35,7 @@ export async function fixture({propuesta=true}={}){
   else if(r!=='sin')for(const scope of r==='otro'?[bac]:[cid,bac])
     await db.query('insert into dalbutrack_private.dalbu_real_miembros values ($1,$2,$2,$3,$4,$5)',[scope,id,...['carga','edicion','archivo'].map(x=>x===r||r==='operador')]);
  }
- const allowed=new Set(['dalbu_cidex_foto','dalbu_cidex_enviar','dalbu_cidex_dispositivo','dalbu_real_acceso','dalbu_real_inicio','dalbu_real_autorizar_inicio','dalbu_real_fijar_inicio','dalbu_real_listar','dalbu_real_guardar','dalbu_real_archivar','dalbu_cidex_lecturas','dalbu_cidex_guardar','dalbu_cidex_archivar','dalbu_bacter_plantas','dalbu_bacter_guardar','dalbu_bacter_archivar','dalbuseed_es_admin']);
+ const allowed=new Set(['dalbu_cidex_catalogo','dalbu_cidex_agregar_tratamiento','dalbu_cidex_foto','dalbu_cidex_enviar','dalbu_cidex_dispositivo','dalbu_real_acceso','dalbu_real_inicio','dalbu_real_autorizar_inicio','dalbu_real_fijar_inicio','dalbu_real_listar','dalbu_real_guardar','dalbu_real_archivar','dalbu_cidex_lecturas','dalbu_cidex_guardar','dalbu_cidex_archivar','dalbu_bacter_plantas','dalbu_bacter_guardar','dalbu_bacter_archivar','dalbuseed_es_admin']);
  async function rpc(role,name,args={}){
   if(!roles.includes(role)||!allowed.has(name)||Object.keys(args).some(k=>!/^p_[a-z_]+$/.test(k)))return {error:{code:'42501'}};
   try{return await db.transaction(async tx=>{

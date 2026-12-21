@@ -1,0 +1,26 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {mkdtempSync,readFileSync,unlinkSync,rmdirSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync} from 'node:child_process';
+const {chromium}=createRequire(import.meta.url)('playwright');
+test('Prueba autónoma de cámara con imagen ficticia y sin peticiones externas',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'cidex-')),file=join(dir,'camara.html');
+ execFileSync(process.execPath,['tests/camara-local.mjs',file]);
+ t.after(()=>{unlinkSync(file);rmdirSync(dir)});
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-gpu']});
+ t.after(()=>browser.close());
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const outgoing=[];
+ await page.route('**/*',r=>{outgoing.push(r.request().url());return r.abort()});
+ await page.setContent(readFileSync(file,'utf8'));
+ const input=page.locator('#obs-photo-camera');
+ assert.equal(await input.getAttribute('capture'),'environment');
+ const buffer=Buffer.from(await page.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]),'base64');
+ await input.setInputFiles({name:'ficticia.png',mimeType:'image/png',buffer});
+ await page.getByText(/^Foto preparada/).waitFor({timeout:5000});
+ assert.equal(await page.locator('#obs-photo-preview').isVisible(),true);
+ assert.deepEqual(outgoing,[]);
+});

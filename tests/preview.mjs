@@ -18,6 +18,11 @@ for(const p_ensayo of [cid,bac]){
 }
 assert.equal((await check('operador','dalbu_real_inicio',{p_ensayo:cid}))[0].puede_fijar,false);
 assert.ok((await rpc('operador','dalbu_real_fijar_inicio',{...date,p_fecha:'2025-01-01',p_revision:1})).error);
+assert.deepEqual(await check('lector','dalbu_cidex_catalogo'),[]);
+await deny('sin','dalbu_cidex_catalogo');
+await deny('otro','dalbu_cidex_catalogo');
+for(const rol of ['lector','carga','edicion','operador','otro'])await deny(rol,'dalbu_cidex_agregar_tratamiento',{p_nombre:'No permitido'});
+assert.equal((await rpc('admin','dalbu_cidex_agregar_tratamiento',{p_nombre:'   '})).error?.code,'22023');
 const row={p_id:null,p_revision:null,p_dia:1,p_hora:'09:00',p_tratamiento:'Prueba A',p_maceta:5,p_vivos:3,p_en_planta:2,p_muertos:2,p_no_encontrados:0,p_nota:'Muestra ficticia'};
 for(const role of ['lector','edicion','archivo'])await deny(role,'dalbu_cidex_guardar',row);
 const added=await check('carga','dalbu_cidex_guardar',row);
@@ -31,7 +36,7 @@ for(const role of ['lector','carga','edicion'])await deny(role,'dalbu_cidex_arch
 await check('archivo','dalbu_cidex_archivar',archive);
 assert.deepEqual(await check('lector','dalbu_cidex_lecturas'),[]);
 assert.deepEqual((await db.query('select actor from dalbutrack_private.dalbu_cidex_captura_audit order by revision')).rows.map(x=>x.actor),['carga','edicion','archivo'].map(uid));
-await check('carga','dalbu_cidex_guardar',row);
+if(!process.argv.includes('--catalogo'))await check('carga','dalbu_cidex_guardar',row);
 console.log('SQL OK');
 const browser=await chromium.launch({channel:'chrome',headless:!process.argv.includes('--interactivo'),args:['--disable-gpu','--no-proxy-server','--disable-background-networking']});
 const origin='http://127.0.0.1:43572/';
@@ -54,7 +59,11 @@ async function isolated(role,mobile=false){
  });
  await ctx.route('**/*',async route=>{
    const url=route.request().url();if(!url.startsWith(origin))return route.abort();
-   const path=new URL(url).pathname.slice(1)||'index.html';
+   const name=new URL(url).pathname.slice(1);
+   const path=name==='dalbuseed/'?'dalbuseed/index.html':name||'index.html';
+   if(path==='vendor/supabase.js'&&process.argv.includes('--sesion'))return route.fulfill({
+     contentType:'application/javascript',body:'const user='+JSON.stringify({id:uid(role),email:role+'@example.test'})+';'+fs.readFileSync('tests/sesion-ficticia.js','utf8')
+   });
    if(path==='vendor/supabase.js')return route.fulfill({contentType:'application/javascript',body:
     "const user={id:'"+uid(role)+"',email:'"+role+"@example.test'};window.supabase={createClient:()=>({auth:{onAuthStateChange(){},getUser:async()=>({data:{user}}),signInWithPassword:async()=>({data:{user}}),signOut(){}},rpc:(...args)=>navigator.onLine?queryTest(...args):Promise.reject(Error()),from:()=>({select(){return this},eq(){return this},limit:()=>({data:[]})})})}"});
    if(path==='perfil-hub.js')return route.fulfill({body:'',contentType:'application/javascript'});
@@ -65,10 +74,10 @@ async function isolated(role,mobile=false){
 }
 async function login(role,mobile=false,module='dalbucidex'){
  const {p,ctx,calls,switchRole}=await isolated(role,mobile);
- await p.goto(origin,{waitUntil:'domcontentloaded'});
+ await p.goto(origin+(role==='admin'?'#'+module:''),{waitUntil:'domcontentloaded'});
  await p.fill('#hub-email',role+'@example.test');await p.fill('#hub-password','ficticia');
  await p.press('#hub-password','Enter');
- await p.click('a[href="#'+module+'"]');
+ if(role!=='admin')await p.click('a[href="#'+module+'"]');
  const f=p.frameLocator('iframe:visible');
  await p.waitForTimeout(550);
  console.log((await f.locator('body').innerText()).slice(0,450));
@@ -76,10 +85,75 @@ async function login(role,mobile=false,module='dalbucidex'){
 }
 
 try{
-if(process.argv.includes('--interactivo')){
+if(process.argv.includes('--catalogo')){
+ const pc=await login('admin');
+ const cel=await login('admin',true);
+ for(const [device,nombre] of [[pc,'Producto ficticio A'],[cel,'Producto ficticio B']]){
+   await device.f.getByRole('button',{name:'Tratamientos Agregar un insecticida o testigo'}).click();
+   await device.f.getByLabel('Nombre del tratamiento').fill(nombre);
+   await device.f.getByRole('button',{name:'Guardar tratamiento'}).click();
+   await device.f.getByText('Guardado. Ya aparece en Toma de datos.').waitFor();
+   await device.f.locator('#cidex-catalog-list').getByText(nombre,{exact:true}).waitFor();
+   await device.f.locator('#cidex-catalog-close').click();
+ }
+ assert.equal(await check('admin','dalbu_cidex_agregar_tratamiento',{p_nombre:' producto ficticio a '}),'Producto ficticio A');
+ assert.deepEqual(await check('lector','dalbu_cidex_catalogo'),[{nombre:'Producto ficticio A'},{nombre:'Producto ficticio B'}]);
+ assert.deepEqual(await check('lector','dalbu_cidex_lecturas'),[]);
+ const consulta=await login('lector',true);
+ assert.equal(await consulta.f.locator('#cidex-open-catalog').isVisible(),false);
+ const operador=await login('operador',true);
+ const f=operador.f;
+ await f.locator('#start-data').click();
+ await f.locator('#day').fill('1');await f.locator('#hour').fill('09:00');
+ await f.locator('#next').click();
+ await f.locator('#treatments').getByRole('button',{name:/Producto ficticio A/}).click();
+ assert.equal(await f.locator('#treatments button').count(),2);
+ await f.locator('#pots button').first().click();
+ await f.locator('[data-count-field=alive][data-count-value="3"]').click();
+ await f.locator('[data-count-field=on][data-count-value="2"]').click();
+ await f.locator('#save').click();
+ await f.getByText(/Ahora: maceta 2/).first().waitFor({timeout:8000});
+ assert.deepEqual((await check('lector','dalbu_cidex_lecturas')).map(r=>r.tratamiento),['Producto ficticio A']);
+ assert.equal(errors.length,0,JSON.stringify(errors));
+ console.log('Catálogo OK: alta PC/móvil, lectura sin permiso de alta, deduplicación y selector con cero lecturas.');
+}else if(process.argv.includes('--interactivo')){
  const {p}=await login('operador',false,process.argv.includes('--croquis')?'infectivas':'dalbucidex');
  console.log('Vista con datos ficticios. Cerrá la pestaña para finalizar.');
  await p.waitForEvent('close',{timeout:0});
+}else if(process.argv.includes('--sesion')){
+ const {p,f,calls}=await login('operador',false,'dalbuseed');
+ const back=async()=>{
+   assert.equal(await f.locator('input[type=password]:visible').count(),0);
+   await f.locator('#dalbu-volver-al-panel').click();
+   await p.click('#hub-exit-trial button[value=salir]');
+   await p.locator('#hub-home').waitFor();
+ };
+ await f.locator('#esp-enter').click();
+ await f.getByText(/Prueba habilitada/).waitFor();
+ assert.equal(await f.getByText(/Prueba sin permiso/).count(),0);
+ assert.equal(await f.locator('#tagoseed-login').isVisible(),false);
+ await f.getByText(/Prueba habilitada/).click();
+ await f.locator('body[data-en-vivo=si]').waitFor();
+ await f.locator('#round').waitFor();
+ assert.equal(await f.locator('#product').inputValue(),'thiodicarb');
+ assert.equal(await f.locator('#tagoseed-equipo').isVisible(),false);
+ await back();
+ await p.click('a[href="#infectivas"]');
+ await f.locator('#view-locate').click();
+ for(const s of ['block','row','group','plant'])await f.locator('#'+s).selectOption('1');
+ await f.locator('#record-individual').click();
+ await f.locator('#bacter-historial-titulo').waitFor();
+ assert.ok(calls.includes('dalbu_bacter_plantas'));
+ await back();
+ await p.click('a[href="#dalbucidex"]');
+ await f.locator('#local-open').waitFor();
+ assert.ok(calls.includes('dalbu_cidex_lecturas'));
+ await back();
+ const session=await p.evaluate(()=>window.clientePrueba);
+ assert.equal(session.logins,1);
+ assert.ok(session.lecturas.length&&session.lecturas.every(id=>id==='11111111-0000-4000-9000-000000000001'));
+ assert.deepEqual(errors,[]);
+ console.log('OK · un cliente, una sesión, curasemillas autorizado, observaciones y Cidex');
 }else if(process.argv.includes('--sin-red')){
  let {p,f,ctx,calls,switchRole}=await login('operador',true);
  const click=s=>f.locator(s).first().click();

@@ -1,6 +1,6 @@
 # DalbuTrack · revisión local
 
-Rama `codex/gestor-ensayos` sobre `8dc34c08451ddde8fcb2728a4996cc2ba45181f5`. Los cambios no requieren ejecutar SQL nuevo. No se verificó qué funciones están instaladas en producción. La configuración normal de la web apunta a Supabase. Para revisar sin tocarlo, usar exclusivamente el entorno aislado de pruebas.
+Rama `codex/gestor-ensayos` sobre `8dc34c08451ddde8fcb2728a4996cc2ba45181f5`. La versión local de fotos y persistencia de Cidex usa la propuesta tests/cidex-propuesta.sql solo dentro de la base efímera. Ver INFORME-CIDEX.md. No se verificó qué funciones están instaladas en producción. La configuración normal de la web apunta a Supabase. Para revisar sin tocarlo, usar exclusivamente el entorno aislado de pruebas.
 
 ## Vista interactiva en esta máquina
 
@@ -26,9 +26,10 @@ Cerrar la pestaña de cada vista para finalizar. El script abre un perfil tempor
 Con las mismas variables ejecutar por separado los siguientes comandos.
 
 ```powershell
-& $node --test tests/dalbuseed-reconexion.test.mjs
+& $node --test tests/dalbuseed-reconexion.test.mjs tests/cidex-envios.test.mjs
 & $node tests/preview.mjs
 & $node tests/preview.mjs --croquis
+& $node tests/preview.mjs --sin-red
 ```
 
 La base PGlite ejecuta los SQL del repositorio sobre usuarios, roles, directorio y autenticación de prueba. Se comprueba el actor de auditoría y se prueban permisos independientes, duplicados, revisión desactualizada, fecha de un uso y archivo. No se validan JWT reales, políticas desplegadas, correo, invitaciones ni sesiones persistentes. No se usa un dispositivo físico. El retardo mide desde la respuesta SQL local hasta detectar el cambio en la planilla móvil. Hay consultas cada cinco segundos mientras la vista está activa.
@@ -37,8 +38,8 @@ DalbuSeed redirige la navegación superior a `#dalbuseed`. El mensaje «Ingresá
 
 ## Alcance y límites
 
-- Cidex recupera la interfaz de `mambrincidex/app-ensayo.html` de `fd589d9c8db5aa432f0bec81901270ba21280e50`. Solo usa la edición identificada por la RPC actual. No se importan otras repeticiones. La lista de tratamientos sale de lecturas activas. Sin esas filas se necesita un catálogo verificado para iniciar la captura. No se habilitan fotos porque la RPC de lectura y guardado no incluye adjuntos.
+- Cidex recupera la interfaz de `mambrincidex/app-ensayo.html` de `fd589d9c8db5aa432f0bec81901270ba21280e50`. Solo usa la edición identificada por la RPC actual. No se importan otras repeticiones. La lista de tratamientos sale de lecturas activas. Sin esas filas se necesita un catálogo verificado para iniciar la captura. En la prueba, las fotos se adjuntan en Observaciones y se consultan desde Ver ficha.
 - La grilla original admite cinco macetas. Se bloquea la captura con filas fuera del rango soportado o al alcanzar el límite de 1000 lecturas. El servidor audita la cuenta, pero la consulta no devuelve su nombre. No se atribuyen registros históricos a la persona conectada.
 - Dalbubacter conserva el renderizador, los recursos y la navegación existentes. Solo se conecta la ficha de observaciones. La consulta devuelve hasta 1000 registros recientes. Se excluyen los módulos antiguos de asignación, carga masiva y transmisión.
-- Los borradores de estas integraciones permanecen en la pestaña. No hay cola persistente ni reenvío automático al reconectar. Antes de reintentar una escritura sin confirmación, revisar la versión del servidor. No se probaron todos los formatos de exportación, cortes en mitad de una escritura ni el circuito completo de administración.
+- En Cidex, los borradores conservados expresamente y las lecturas pendientes persisten cifrados. El reintento se hace en En dispositivo. Se probó la pérdida de respuesta tras confirmar la escritura. Quedan sin probar todos los formatos de exportación y el circuito completo de administración.
 - No publicar ni usar datos reales sin revisión. El ZIP del código no incluye dependencias, credenciales de prueba reales ni datos de ensayos. El bundle incremental requiere que el repositorio de destino ya contenga el commit base.

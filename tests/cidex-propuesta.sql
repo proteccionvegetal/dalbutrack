@@ -60,8 +60,10 @@ begin
    if previo.huella<>h then raise serialization_failure; end if;
    return previo.resultado;
  end if;
- if p_inicio is distinct from rev or not exists(select from dalbutrack_private.dalbu_cidex_capturas
-    where archivado_en is null and tratamiento=p_datos->>'p_tratamiento' and ensayo_id=s)
+ if p_inicio is distinct from rev or (not exists(select from dalbutrack_private.dalbu_cidex_capturas
+   where archivado_en is null and tratamiento=p_datos->>'p_tratamiento' and ensayo_id=s)
+   and not exists(select from dalbutrack_private.dalbu_cidex_catalogo
+   where nombre=p_datos->>'p_tratamiento'))
  then raise serialization_failure; end if;
  if p_foto is not null then
    if length(p_foto)>327680 then raise invalid_parameter_value; end if;

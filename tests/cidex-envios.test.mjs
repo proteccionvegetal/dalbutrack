@@ -34,4 +34,17 @@ test('Servidor local de Cidex · acceso, atomicidad, revisiones y reintento',asy
  await fails('40001','operador',write,{...correction,p_operacion:crypto.randomUUID()});
  await fails('40001','lector',read,loc);
  assert.equal((await ok('lector','dalbu_cidex_lecturas')).length,2);
+ // Permisos por operación y ensayo, incluida la recuperación de recibos tras revocación.
+ for(const role of ['otro','sin','lector','archivo','edicion']){
+   await fails('42501',role,write,{...args,p_usuario:uid(role)});
+ }
+ for(const role of ['otro','sin','lector','archivo','carga']){
+   await fails('42501',role,write,{...correction,p_usuario:uid(role)});
+ }
+ await db.query('update dalbutrack_private.dalbu_real_miembros set cargar=false,editar=false where usuario_id=$1 and ensayo_id=$2',[actor,cid]);
+ await fails('42501','operador',write,args);
+ await fails('42501','operador',key);
+ await ok('archivo','dalbu_cidex_archivar',{p_id:result.id,p_revision:2});
+ await fails('40001','lector',read,{p_id:result.id,p_revision:3});
+ assert.equal((await db.query('select actor from dalbutrack_private.dalbu_cidex_captura_audit where captura_id=$1',[result.id])).rows.length,3);
 });
