@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://bazvxqrhyerqvpkdsutk.supabase.co; img-src 'self'; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="robots" content="noindex,nofollow">
+<title>Recuperar contraseña · DalbuTrack</title>
+<link rel="icon" href="./dalbutrack-192.png"><link rel="stylesheet" href="./recuperar.css?v=1">
+<script defer src="./vendor/supabase.js"></script><script defer src="./online-config.js"></script><script defer src="./recuperar.js?v=1"></script>
+</head><body><main>
+<p class="brand">DalbuTrack</p><h1>Recuperar contraseña</h1>
+<p id="estado" role="status" aria-live="polite">Preparando la recuperación…</p>
+<form id="solicitar" hidden>
+<label for="correo">Correo de tu cuenta</label>
+<input id="correo" type="email" inputmode="email" autocomplete="email" required maxlength="254">
+<button type="submit">Enviar enlace</button>
+</form>
+<form id="cambiar" hidden>
+<label for="nueva">Nueva contraseña</label>
+<input id="nueva" type="password" autocomplete="new-password" required minlength="12" maxlength="72">
+<label for="repetir">Repetí la contraseña</label>
+<input id="repetir" type="password" autocomplete="new-password" required minlength="12" maxlength="72">
+<p>Usá al menos 12 caracteres y elegí una contraseña que no uses en otro servicio.</p>
+<button type="submit">Guardar contraseña</button>
+</form>
+<p><a href="./">Volver a DalbuTrack</a></p>
+<noscript>Activá JavaScript para solicitar un enlace de recuperación.</noscript>
+</main></body></html>
