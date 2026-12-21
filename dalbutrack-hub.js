@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=4',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=5',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1';let privado=false,administrador=false,ocupado=false,client,sandboxLink;

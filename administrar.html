@@ -1,27 +1,52 @@
 <!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
-<link rel="stylesheet" href="./administrar.css?v=3"></head><body>
-<main><h1>Administración</h1><p>Invitá integrantes y ajustá las actividades que pueden hacer en cada ensayo.</p>
-<p id="admin-entrada" role="status">Verificando el acceso de administrador…</p>
-<section id="cidex-directorio" hidden>
-<h2>Equipo de DalbuCidex</h2>
-<p>Elegí un perfil para editarlo o agregá uno nuevo. Estos datos no habilitan el ensayo real ni envían correos.</p>
-<button id="cidex-nuevo" type="button" disabled>Agregar perfil</button>
+<link rel="stylesheet" href="./administrar.css?v=4"></head><body>
+<main class="console">
+<header class="console-head"><div><span class="overline">DALBUTRACK / CONTROL DE ACCESO</span><h1>Administración</h1></div><a id="admin-volver" href="./" target="_top" class="return">← Volver</a></header>
+<p id="admin-entrada" role="status" class="session">Verificando el acceso de administrador…</p>
+<div id="admin-workspace" hidden data-vista="equipo" class="workspace">
+<nav class="view-tabs" aria-label="Administración">
+<button type="button" data-vista-ir="equipo" aria-pressed="true">Equipo</button>
+<button type="button" data-vista-ir="ficha" aria-pressed="false" disabled>Ficha</button>
+<button type="button" data-vista-ir="permisos" aria-pressed="false" disabled>Permisos</button>
+<button type="button" data-vista-ir="ensayos" aria-pressed="false">Ensayos</button>
+</nav>
+<div class="console-grid">
+<section id="cidex-directorio" hidden class="console-pane people" aria-labelledby="equipo-tit">
+<div class="pane-head"><div><span class="overline">01 / DIRECTORIO</span><h2 id="equipo-tit">Equipo</h2></div><button id="cidex-nuevo" type="button" class="primary" disabled>+ Agregar</button></div>
+<div class="people-search"><input id="cidex-buscar" type="search" placeholder="Buscar integrante…" aria-label="Buscar integrante" autocomplete="off"><span id="cidex-total" class="badge" aria-live="polite">0</span></div>
 <ul id="cidex-lista" class="cidex-lista"></ul>
-<form id="cidex-perfil" hidden>
-<h3 id="cidex-form-titulo"></h3>
-<label>Nombre visible<input name="nombre" maxlength="100" required autocomplete="off"></label>
-<label>Nombre de usuario para el alta<input name="usuario" minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" autocapitalize="none" autocomplete="off"></label>
-<label>Correo del perfil<input name="correo" type="email" maxlength="254" autocomplete="off"></label>
-<div id="cidex-foto" hidden><img id="cidex-foto-preview" width="64" height="64" alt="Foto del perfil" hidden>
-<label>Foto del perfil<input type="file" id="cidex-foto-file" accept="image/jpeg,image/png,image/webp"></label>
-<button id="cidex-foto-guardar" type="button">Guardar foto</button> <button id="cidex-foto-quitar" type="button">Quitar foto</button></div>
-<div class="actions"><button id="cidex-guardar" type="submit">Guardar perfil</button><button id="cidex-cancelar" type="button">Cancelar</button></div>
-</form>
-<p id="cidex-aviso" role="status" aria-live="polite"></p>
+<div class="people-pages"><button id="cidex-anterior" type="button" aria-label="Página anterior">‹</button><span id="cidex-pagina" aria-live="polite">1 / 1</span><button id="cidex-siguiente" type="button" aria-label="Página siguiente">›</button></div>
+<p id="cidex-equipo-aviso" class="status" role="status"></p>
 </section>
-<section id="admin-seleccion" hidden><label>Ensayo o curasemillas <select id="admin-ensayo"></select></label> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a> <button type="button" id="admin-subdividir" hidden>Separar por curasemillas</button><p id="admin-subensayos-aviso" role="status"></p></section>
-<section id="dalbu-admin" hidden>
- <h2>Equipo y permisos</h2><p>Elegí un correo confirmado para agregarlo al ensayo o cambiar sus permisos.</p>
+<section id="profile-pane" class="console-pane profile" aria-labelledby="perfil-titulo">
+<div id="profile-empty" class="blank"><span class="signal" aria-hidden="true">✳</span><h2>Elegí un integrante</h2><p>Desde su ficha podés cargar la foto y definir qué puede hacer.</p></div>
+<div id="profile-head" class="pane-head" hidden><div><span class="overline" id="profile-overline">02 / PERFIL</span><h2 id="perfil-titulo"></h2></div><span id="perfil-estado" class="badge"></span></div>
+<form id="cidex-perfil" hidden>
+<div id="cidex-foto" class="photo-card"><div class="photo-frame"><span id="cidex-inicial" aria-hidden="true">+</span><img id="cidex-foto-preview" width="56" height="56" alt="Foto del perfil" hidden></div>
+<div class="photo-tools"><label class="file-button" for="cidex-foto-file"><span aria-hidden="true">↑</span> Cargar foto</label><input type="file" id="cidex-foto-file" accept="image/jpeg,image/png,image/webp"><button id="cidex-foto-quitar" type="button" class="quiet" hidden>Quitar</button><span id="cidex-foto-nota" class="muted"></span></div></div>
+<div class="fields"><label>Nombre visible<input name="nombre" maxlength="100" required autocomplete="off"></label>
+<label>Usuario<input name="usuario" minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" autocapitalize="none" autocomplete="off"></label>
+<label class="wide">Correo<input name="correo" type="email" maxlength="254" autocomplete="off"></label></div>
+<div class="actions"><button id="cidex-guardar" type="submit" class="primary">Guardar ficha</button><button id="cidex-ir-permisos" type="button" hidden>Permisos →</button></div>
+</form>
+<div id="perm-panel" hidden>
+<label for="perm-ensayo">Ensayo o curasemilla</label><select id="perm-ensayo"></select>
+<p id="perm-etiqueta" class="muted"></p>
+<fieldset id="perm-opciones" class="toggle-grid"><legend class="sr-only">Acciones de este ensayo</legend>
+<label><span>Ver</span><input type="checkbox" role="switch" name="ver"></label>
+<label><span>Cargar</span><input type="checkbox" role="switch" name="cargar"></label>
+<label><span>Corregir</span><input type="checkbox" role="switch" name="editar"></label>
+<label><span>Borrar</span><input type="checkbox" role="switch" name="borrar"></label>
+<label><span>Calendario</span><input type="checkbox" role="switch" name="calendario"></label></fieldset>
+<div class="actions"><button id="perm-guardar" type="button" class="primary" disabled>Guardar permisos</button><button id="perm-aplicar" type="button" hidden>Aplicar a cuenta</button></div>
+<p id="perm-aviso" class="status" role="status"></p>
+</div>
+<p id="cidex-aviso" role="status" class="status"></p>
+</section>
+<section id="ensayos-pane" class="console-pane trials" hidden aria-labelledby="ensayos-tit"><div class="pane-head"><div><span class="overline">03 / ENSAYOS</span><h2 id="ensayos-tit">Ensayos compartidos</h2></div></div>
+<div id="admin-seleccion" hidden><label>Ensayo o curasemillas <select id="admin-ensayo"></select></label> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a> <button type="button" id="admin-subdividir" hidden>Separar por curasemillas</button><p id="admin-subensayos-aviso" role="status"></p></div>
+<div id="dalbu-admin" hidden>
+ <h2>Cuentas confirmadas</h2><p class="muted">Herramientas para administrar un ensayo sin abrir una ficha.</p>
  <div id="dalbu-integrantes"></div>
  <details id="dalbu-actividad"><summary>Actividad de este ensayo</summary><button id="dalbu-actividad-actualizar" type="button">Actualizar actividad</button><ul id="dalbu-actividad-lista"></ul></details>
  <form id="dalbu-permiso">
@@ -36,6 +61,10 @@
  </fieldset>
  <div class="actions"><button type="submit">Guardar permisos</button><button id="dalbu-generar-enlace" type="button">Enlace para cuenta existente</button></div>
  <input id="dalbu-enlace-activacion" aria-label="Enlace de activación de un solo uso" type="text" readonly hidden>
- </form><p id="dalbu-admin-aviso" role="status" aria-live="polite"></p><p class="admin-nota">Para inscribir a alguien sin cuenta, primero hay que habilitar el envío de correos de confirmación.</p></section>
-<p><a id="admin-volver" href="./" target="_top">Volver a DalbuTrack</a></p></main>
-<script type="module" src="./administrar.mjs?v=foto1"></script></body></html>
+ </form><p id="dalbu-admin-aviso" role="status" aria-live="polite"></p><p class="admin-nota">Para preparar permisos de alguien que aún no tiene acceso, abrí su ficha en Equipo.</p></div>
+</section>
+</div>
+</div>
+<dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" class="primary">Aplicar permisos</button></form></dialog>
+</main>
+<script type="module" src="./administrar.mjs?v=consola1"></script></body></html>
