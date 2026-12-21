@@ -44,7 +44,7 @@ async function isolated(role,mobile=false){
  const calls=[];
  await p.exposeFunction('queryTest',async(name,args)=>{
    calls.push(name);
-   const r=await rpc(role,name,args);if(name==="dalbu_cidex_guardar"&&r.data)confirmed=Date.now();
+   const r=await rpc(role,name,args);if(["dalbu_cidex_guardar","dalbu_cidex_enviar"].includes(name)&&r.data)confirmed=Date.now();
    if(name==='dalbu_bacter_plantas'&&r.data?.length)console.log('Ficha',r.data[0].fecha);
    return r;
  });
@@ -143,6 +143,14 @@ if(process.argv.includes('--interactivo')){
  await click('[data-count-field=alive][data-count-value="3"]');
  await click('[data-count-field=on][data-count-value="2"]');
  if(!await f.locator('#nota').isVisible())await click('#obs-tools summary');await f.locator('#nota').fill('Prueba de sincronía');
+ const image=await p.evaluate(()=>{
+   const canvas=document.createElement('canvas');canvas.width=1600;canvas.height=800;
+   canvas.getContext('2d').fillRect(5,5,100,100);
+   return canvas.toDataURL().split(',')[1];
+ });
+ await f.locator('#obs-photo-file').setInputFiles({name:'prueba.png',mimeType:'image/png',buffer:Buffer.from(image,'base64')});
+ await f.locator('#obs-photo-preview').waitFor();
+ assert.equal(await f.locator('#obs-photo-preview').evaluate(async img=>{await img.decode();return img.naturalWidth}),1200);
  await click('#dalbu-volver-al-panel');
  assert.match(await p.innerText('#hub-exit-note'),/sin guardar/);
  await p.click('button[value=quedar]');
@@ -163,6 +171,10 @@ if(process.argv.includes('--interactivo')){
  await mobile.f.getByText('Corrección ficticia',{exact:false}).first().waitFor({state:'attached',timeout:12000});
  await f.locator('#stats-plot svg').first().waitFor({state:'attached',timeout:4500});
  await f.locator('#rows').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(p,'planilla');
+ await mobile.f.locator('button:visible:has-text("Ver ficha")').first().click();
+ await mobile.f.getByText('Consultar foto',{exact:true}).click();
+ await mobile.f.locator('.reading-photo').waitFor({timeout:5000});
+ console.log('Foto consultada desde otra sesión después de corregir');
  await click('button:visible:has-text("Archivar")');
  await f.locator('#rows tr').nth(1).waitFor({state:'detached',timeout:6000});
  assert.equal((await check('lector','dalbu_cidex_lecturas')).length,1);

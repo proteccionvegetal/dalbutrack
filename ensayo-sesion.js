@@ -104,7 +104,7 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
    void guardar('dalbu_real_autorizar_inicio',{p_ensayo:id,p_perfil:null,p_correo_confirmado:null},x=>x===true);};
  fijar.onclick=()=>{if(inicio?.puede_fijar && !fijar.disabled && fecha.reportValidity())
    void guardar('dalbu_real_fijar_inicio',{p_ensayo:id,p_fecha:fecha.value,p_revision:baseFecha},x=>x===true);};
- programa.iniciar?.({client,guardar,consultar,vigente,mensaje,bloquear});
+ programa.iniciar?.({usuario:()=>user,client,guardar,consultar,vigente,mensaje,bloquear});
  client.auth.onAuthStateChange((evento,s)=>{if(evento==='SIGNED_OUT'||(user && s?.user?.id!==user))bloquear('Sesión finalizada.');});
  addEventListener('offline',desconectar);
  addEventListener('online',consultar);

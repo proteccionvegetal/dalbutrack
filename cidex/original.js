@@ -64,7 +64,7 @@ async function advanceAfterSave(row,own,localOnly=false,photoStatus=''){
  if(sameRound()&&localOnly)tell('Borrador pendiente de sincronizar. Revisá el avance de la ronda.');
  else if(sameRound())tell((unavailable?'Lectura guardada. Las macetas pendientes están en carga.':'Lectura guardada. Completaste las 5 macetas de este tratamiento para esta ronda.')+photoStatus);
 }
-const draft=()=>editing||potDraft.alive!==null||$('nota').value.trim()||$('obs-extra').value;
+const draft=()=>editing||fotoCidex.data||fotoCidex.loading||potDraft.alive!==null||$('nota').value.trim()||$('obs-extra').value;
 const captureHasReading=()=>view==='entry'&&!!(editing||(session&&treatment&&pot)||draft());
 function clearDraft(){clearObs();originalCaptureAt=null;dropReservation();editing='';bugs=blank();potDraft=potCounts.empty();captureMode='count';current=0;$('nota').value='';$('nota').maxLength=potCounts.noteLimit;paintBugs()}
 function validRound(r){return Number.isInteger(r.day)&&r.day>=1&&r.day<=999&&/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(r.hour)}
@@ -312,7 +312,7 @@ function showReading(r){
  if(roundReview.decodeReason(r).capturedAt!=null)b.append(el('p','Hora de Argentina, tomada del reloj del dispositivo al guardar.'));if(audit.reason)b.append(el('p','Motivo de la última corrección: '+audit.reason));
  if(audit.note){const note=el('p',audit.note);note.className='note-text';b.append(el('h3','Nota'),note)}
  if(audit.extra)b.append(el('p',extrasText(audit.extra)));
- b.append(readingActions(r,false));d.showModal();
+ fotoCidex.detail(b,r);b.append(readingActions(r,false));d.showModal();
 }
 
 function summarizeMamStats(rows){

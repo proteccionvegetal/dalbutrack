@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 export const cid='7a27b03a-ef3c-4dc9-a55e-fca8693d5541',bac='37a34d12-fb56-437d-a3d8-ff394791bd0f';
 export const roles=['admin','lector','carga','edicion','archivo','sin','operador','otro'];
 export const uid=r=>'11111111-1111-4111-8111-00000000000'+roles.indexOf(r);
-export async function fixture(){
+export async function fixture({propuesta=true}={}){
  const {PGlite}=process.env.PGLITE_PATH?await import(process.env.PGLITE_PATH):createRequire(import.meta.url)('@electric-sql/pglite');
  const db=new PGlite();
  await db.exec(`
@@ -24,6 +24,7 @@ export async function fixture(){
  for(const file of ['registros-reales','fecha-inicio','cidex-captura','bacter-plantas']){
   await db.exec(readFileSync(new URL('../supabase/dalbu-'+file+'.sql',import.meta.url),'utf8'));
  }
+ if(propuesta)await db.exec(readFileSync(new URL('./cidex-propuesta.sql',import.meta.url),'utf8'));
  for(const r of roles){
   const id=uid(r);
   await db.query("insert into auth.users(id,email) values ($1,$2)",[id,r+'@example.test']);
@@ -33,13 +34,13 @@ export async function fixture(){
   else if(r!=='sin')for(const scope of r==='otro'?[bac]:[cid,bac])
     await db.query('insert into dalbutrack_private.dalbu_real_miembros values ($1,$2,$2,$3,$4,$5)',[scope,id,...['carga','edicion','archivo'].map(x=>x===r||r==='operador')]);
  }
- const allowed=new Set(['dalbu_real_acceso','dalbu_real_inicio','dalbu_real_autorizar_inicio','dalbu_real_fijar_inicio','dalbu_real_listar','dalbu_real_guardar','dalbu_real_archivar','dalbu_cidex_lecturas','dalbu_cidex_guardar','dalbu_cidex_archivar','dalbu_bacter_plantas','dalbu_bacter_guardar','dalbu_bacter_archivar','dalbuseed_es_admin']);
+ const allowed=new Set(['dalbu_cidex_foto','dalbu_cidex_enviar','dalbu_cidex_dispositivo','dalbu_real_acceso','dalbu_real_inicio','dalbu_real_autorizar_inicio','dalbu_real_fijar_inicio','dalbu_real_listar','dalbu_real_guardar','dalbu_real_archivar','dalbu_cidex_lecturas','dalbu_cidex_guardar','dalbu_cidex_archivar','dalbu_bacter_plantas','dalbu_bacter_guardar','dalbu_bacter_archivar','dalbuseed_es_admin']);
  async function rpc(role,name,args={}){
   if(!roles.includes(role)||!allowed.has(name)||Object.keys(args).some(k=>!/^p_[a-z_]+$/.test(k)))return {error:{code:'42501'}};
   try{return await db.transaction(async tx=>{
    await tx.query("select set_config('fixture.uid',$1,true)",[uid(role)]);
    await tx.exec('set local role authenticated');
-   const result=await tx.query('select * from public.'+name+'('+Object.keys(args).map((k,i)=>k+'=> $'+(i+1)).join(',')+')',Object.values(args));
+   const result=await tx.query('select * from public.'+name+'('+Object.keys(args).map((k,i)=>k+'=> $'+(i+1)).join(',')+')',Object.values(args).map(v=>v && typeof v==="object"?JSON.stringify(v):v));
    const rows=result.rows;
    for(const row of rows){
     if(row.fecha instanceof Date)row.fecha=row.fecha.toISOString().slice(0,10);

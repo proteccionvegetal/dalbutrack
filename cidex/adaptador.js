@@ -2,6 +2,7 @@
 // Esta RPC identifica una única edición. Nunca se mezclan las filas de otras bases.
 const scope='7a27b03a-ef3c-4dc9-a55e-fca8693d5541';
 let api, rights={}, busy=false, epoch=0, ready=false, editRevision, last='', incomplete=false;
+let fechaRevision;
 const selectedRun=0, campoSession=null, scopeSuffix=()=>'', viewport=()=>null;
 const knownReadings=()=>db.r, localForPot=()=>null;
 const authorLabel=()=> 'Cuenta verificada en servidor';
@@ -15,7 +16,7 @@ $('stats-copy-r').onclick=async()=>{
 };
 $('stats-r-file').onclick=()=>download([mamStatsR],'dalbucidex.R','text/plain;charset=utf-8');
 function dropReservation(){potReservation=null}
-function clearObs(){$('obs-extra').value='';$('obs-tools').open=false;}
+function clearObs(){fotoCidex.set(null);$('obs-extra').value='';$('obs-tools').open=false;}
 function obsWarning(){
  const prev=earlierRows(db.r,treatment,pot,session)[0];
  const message=obs.warning(prev&&count(prev.b),potCounts.totals(potDraft));
@@ -26,7 +27,7 @@ function syncCaptureLock(){
  const blocked=busy||!ready||!teamStart||incomplete;
  const allowed=editing?rights.editar:rights.cargar;
  for(const id of ['capture','start-data','desk-new-reading']) $(id).disabled=blocked||!rights.cargar;
- $('save').disabled=blocked||!allowed||!pot||!potCounts.totals(potDraft);
+ $('save').disabled=fotoCidex.loading||blocked||!allowed||!pot||!potCounts.totals(potDraft);
  $('capture-finish').hidden=!!pot;
  $('pot-release').hidden=!pot;
  $('pot-release').textContent=editing?'Cancelar corrección':'Liberar maceta';
@@ -69,7 +70,7 @@ async function archiveReading(r){
 }
 async function save(){
  const c=potCounts.totals(potDraft);
- if(!ready||busy||!teamStart||!pot||!session||!c||!(editing?rights.editar:rights.cargar))return;
+ if(fotoCidex.loading||!ready||busy||!teamStart||!pot||!session||!c||!(editing?rights.editar:rights.cargar))return;
  if(c.missing>1)return tell('La planilla admite hasta un no encontrado.');
  if(!db.t.some(t=>t.id===treatment))return tell('Tratamiento no identificado.');
  const extra=obs.extras(Number($('obs-extra').value));
@@ -77,11 +78,14 @@ async function save(){
  const note=obs.encode($('nota').value.trim(),extra);
  if(note.length>2000)return tell('Acortá la nota.');
  const row={t:treatment,p:pot,...session},edit=!!editing;
- const ok=await api.guardar('dalbu_cidex_guardar',{
+ const datos={
    p_id:editing||null,p_revision:edit?editRevision:null,p_dia:row.day,p_hora:row.hour,
    p_tratamiento:name(treatment),p_maceta:pot,p_vivos:c.alive,p_en_planta:c.on,
    p_muertos:c.dead,p_no_encontrados:c.missing,p_nota:note
- },result=>{const r=Array.isArray(result)?result[0]:result;
+ };
+ const adjunto=fotoCidex.data;
+ const args=adjunto?{p_usuario:api.usuario(),p_operacion:uid(),p_inicio:fechaRevision,p_datos:datos,p_foto:adjunto}:datos;
+ const ok=await api.guardar(adjunto?'dalbu_cidex_enviar':'dalbu_cidex_guardar',args,result=>{const r=Array.isArray(result)?result[0]:result;
    return !!r?.id && Number.isInteger(r.revision) && (!edit||(r.id===editing&&r.revision===editRevision+1));});
  if(!ok)return;
  clearDraft();pot=0;step=2;
@@ -125,7 +129,7 @@ abrirEnsayo(scope,{
    const signature=JSON.stringify([rows,role,start]);
    if(signature===last)return;
    const next=adapt(rows);
-   rights=role;canArchive=role.borrar;teamStart=start.fecha||'';
+   fechaRevision=start.revision;rights=role;canArchive=role.borrar;teamStart=start.fecha||'';
    incomplete=rows.length>=1000||rows.some(x=>x.maceta>5||x.dia>999);
    db=next;days();paintChoices();paintRows();
    if(view==='entry')paintHistory();
