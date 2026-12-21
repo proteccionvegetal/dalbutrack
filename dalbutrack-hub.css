@@ -24,3 +24,10 @@
 #hub-login-form #hub-keep-hint{font-size:.82rem;margin:-.25rem 0 .3rem}
 #hub-login-form .clave-campo button[data-ver-clave]{color:var(--text);background:transparent;min-height:0}
 #hub-login-form .clave-campo button[data-ver-clave]:hover{background:rgb(128 128 128 / .18)}
+
+.ensayo-retorno{padding:.25rem clamp(.6rem,2vw,1.25rem);border-bottom:1px solid var(--line);flex:0 0 auto}
+.ensayo-retorno button{min-height:44px;padding:.35rem .7rem;border-radius:.6rem;border:1px solid var(--line);background:var(--panel);color:var(--text);font:700 .85rem/1.2 system-ui;cursor:pointer}
+#hub-exit-trial h2{margin:0 0 .55rem;font-size:1.17rem;line-height:1.25}#hub-exit-trial p{margin:0 0 .95rem}
+#hub-exit-trial form{display:flex;flex-wrap:wrap;gap:.5rem}
+#hub-exit-trial button{min-height:44px}
+#hub-exit-trial button[value=salir]{background:var(--mint);color:#102217;font-weight:800}

@@ -9,6 +9,91 @@
  mantener.checked=false;
  const avisoSalida=e=>{if(privado){e.preventDefault();e.returnValue='';}};
  const admin=$('hub-admin'),gestionAcceso=$('hub-gestion-acceso');
+ const cabecera=$('hub-trial-header'),volverEnsayo=$('hub-trial-back'),mast=document.querySelector('.mast');
+ const ensayos=new Set(['dalbuseed','dalbucidex','infectivas']);
+ const movil=matchMedia('(hover: none) and (pointer: coarse)');
+ function pantallaCompletaMovil(){
+  if(!movil.matches||document.fullscreenElement||navigator.standalone===true||matchMedia('(display-mode: fullscreen)').matches)return;
+  if(document.fullscreenEnabled)void document.documentElement.requestFullscreen().catch(()=>{});
+ }
+ // Fullscreen in a browser tab can only be requested during a user's gesture.
+ home.addEventListener('click',e=>{if(e.target.closest('.module'))pantallaCompletaMovil();},{capture:true});
+
+ let ensayoActivo=null;
+ const zonas=new Map([
+  ['./dalbuseed/', ['.brand-row','']],
+  ['./dalbuseed/index.html', ['.brand-row','']],
+  ['./ensayo-real.html', ['.ensayo-encabezado','']],
+  ['./croquis-3d.html', ['.top-inner','.top-inner .brand,.top-tools a.back']],
+  ['../mambrincidex/app-simulador.html', ['.app-brand','header .sim-back']],
+  ['../mambrincidex/app-ensayo.html', ['header .wrap','header a[href="./"]']]
+ ].map(([url,selectores])=>[new URL(url,location.href).pathname,selectores]));
+ const confirmar=$('hub-exit-trial'),notaSalida=$('hub-exit-note');
+ let destinoSalida='',controlSalida=null;
+ function solicitarVolver(hash='',control=volverEnsayo){
+  if(!ensayoActivo||confirmar.open)return;
+  let pendiente=false;
+  try{pendiente=frames.get(ensayoActivo)?.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false;}catch{}
+  destinoSalida=hash;controlSalida=control;confirmar.returnValue='';
+  notaSalida.textContent=pendiente?'Hay cambios sin guardar en este ensayo.':'Vas a volver a Inicio de DalbuTrack.';
+  confirmar.showModal();
+ }
+ confirmar.onclose=()=>{
+  const control=controlSalida;controlSalida=null;
+  if(!ensayoActivo||!privado)return;
+  if(confirmar.returnValue!=='salir'){control?.focus({preventScroll:true});return;}
+  if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement)void document.exitFullscreen().catch(()=>{});
+  const origen=ensayoActivo;ensayoActivo=null;
+  if(location.hash!==destinoSalida)location.hash=destinoSalida;
+  route();
+  if(!home.hidden)home.querySelector('a[href="#'+origen+'"]')?.focus({preventScroll:true});
+ };
+ volverEnsayo.onclick=()=>solicitarVolver();
+ function montarVolver(id,frame){
+  let observer,nested=null;
+  const colocado=ok=>{frame.dataset.volverLocal=ok?'si':'no';if(ensayoActivo===id)cabecera.hidden=ok;};
+  function insertar(doc){
+   if(!doc||doc.location?.origin!==location.origin)return false;
+   if(id==='dalbucidex'&&!doc.getElementById('dalbu-cidex-fullscreen-ui')){
+    const style=doc.createElement('style');style.id='dalbu-cidex-fullscreen-ui';
+    style.textContent='@media (hover:none) and (pointer:coarse){#fs,#sim-app-full,#sheet-fs,#sim-sheet-hint,#mam-full-notice{display:none!important}}';
+    doc.head.append(style);
+   }
+   const zona=zonas.get(doc.location.pathname);
+   if(!zona)return false;
+   const lugar=doc.querySelector(zona[0]);
+   if(!lugar)return false;
+   if(doc.getElementById('dalbu-volver-al-panel'))return true;
+   const b=doc.createElement('button');
+   b.id='dalbu-volver-al-panel';b.type='button';b.textContent='← Volver';b.setAttribute('aria-label','Volver a Inicio');
+   b.style.cssText='display:inline-flex;align-items:center;justify-content:center;min-height:44px;flex:0 0 auto;margin-inline-end:.55rem;padding:.38rem .64rem;border:1px solid currentColor;border-radius:.6rem;background:transparent;color:inherit;font:700 .84rem/1.15 system-ui;cursor:pointer;white-space:nowrap';
+   b.onclick=()=>{if(ensayoActivo===id)solicitarVolver('',b);};
+   lugar.prepend(b);
+   if(zona[1])doc.querySelectorAll(zona[1]).forEach(x=>{x.hidden=true;x.style.setProperty('display','none','important');});
+   return true;
+  }
+  function preparar(){
+   observer?.disconnect();nested=null;colocado(false);
+   try{
+    const doc=frame.contentDocument;
+    if(insertar(doc)){colocado(true);return;}
+    if(id!=='dalbucidex'||doc?.location?.origin!==location.origin||!doc.body)return;
+    const buscar=()=>{
+     const hijo=doc.querySelector('iframe');
+     if(!hijo||hijo===nested)return;
+     nested=hijo;
+     const revisar=()=>{if(nested===hijo)colocado(insertar(hijo.contentDocument));};
+     hijo.addEventListener('load',revisar);
+     revisar();
+    };
+    observer=new MutationObserver(buscar);
+    observer.observe(doc.body,{childList:true});buscar();
+   }catch{}
+  }
+  frame.addEventListener('load',preparar);
+  return ()=>observer?.disconnect();
+ }
+ const limpiarVolver=new Map();
  const adminRoutes=new Set(['administracion','gestion-ensayos']);
  let preseleccionEnsayo=null;
  function mensaje(t){notice.textContent=t;}
@@ -20,24 +105,40 @@
  }
  tomarEnlace();
  function route(){
+  if(ensayoActivo&&location.hash!=='#'+ensayoActivo){
+   const destino=location.hash;
+   history.replaceState(history.state,'','#'+ensayoActivo);
+   if(destino===''||ensayos.has(destino.slice(1))||adminRoutes.has(destino.slice(1)))solicitarVolver(destino);
+   else solicitarVolver();
+   return;
+  }
   const activacion=location.hash.match(/^#dalbuseed:activar:([0-9a-f]{64})$/i)?.[1];
   if(activacion){
    tomarEnlace();
    if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
   }
-  if(!privado){gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
+  if(!privado){mast.hidden=false;cabecera.hidden=true;gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
   const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
+  ensayoActivo=actual&&ensayos.has(id)?id:null;
+  mast.hidden=!!ensayoActivo;
+  cabecera.hidden=!ensayoActivo;
   gestionAcceso.hidden=!administrador;
   login.hidden=true;logout.hidden=false;admin.hidden=!administrador||id==='administracion';home.hidden=!!actual;section.hidden=!actual;back.hidden=!actual;
   if(actual&&!frames.has(id)){
    const frame=document.createElement('iframe');frame.title=actual.name;
+   if(ensayoActivo){
+    if(movil.matches)frame.setAttribute('allow',"fullscreen 'none'");
+    limpiarVolver.set(id,montarVolver(id,frame));
+   }
    frame.src=actual.url;frames.set(id,frame);section.append(frame);
   }
   for(const [k,frame] of frames)frame.hidden=k!==id;
+  if(ensayoActivo)cabecera.hidden=frames.get(id)?.dataset.volverLocal==='si';
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
   privado=false;administrador=false;preseleccionEnsayo=null;usuarioActivo=null;window.removeEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.borrar();
+  ensayoActivo=null;if(confirmar.open)confirmar.close();for(const limpiar of limpiarVolver.values())limpiar();limpiarVolver.clear();
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
  }
@@ -108,6 +209,7 @@
   event.preventDefault();
   if(!client||ocupado||privado)return;
   if(!navigator.onLine){mensaje('Necesitás conexión para iniciar sesión.');return;}
+  pantallaCompletaMovil();
   ocupado=true;submit.disabled=true;mensaje('Verificando el acceso…');
   const mail=correo.value.trim(),conservar=mantener.checked;
   try{
@@ -154,12 +256,12 @@
   if(location.hash==='#administracion'&&frames.get('administracion')?.contentWindow?.dalbuPerfilSinGuardar?.()&&!window.confirm('Hay cambios en la ficha o permisos sin guardar. ¿Volver al inicio igual?'))return;
   location.hash='';
  };window.addEventListener('hashchange',route);route();
- const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone)');
+ const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
  let prompt,installed=false;
- const state=()=>{const yes=app.matches||navigator.standalone===true||installed;install.disabled=yes;install.textContent=yes?'Instalada':'Instalar';};
+ const state=()=>{const yes=(app.matches&&!document.fullscreenElement)||navigator.standalone===true||installed;install.disabled=yes;install.textContent=yes?'Instalada':'Instalar';};
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;});
  window.addEventListener('appinstalled',()=>{prompt=undefined;installed=true;state();if(guide.open)guide.close();});
- app.addEventListener?.('change',state);state();
+ app.addEventListener?.('change',state);document.addEventListener('fullscreenchange',state);state();
  install.onclick=async()=>{if(!prompt){guide.showModal();return;}const p=prompt;prompt=undefined;try{await p.prompt();if((await p.userChoice)?.outcome==='accepted'){installed=true;state();}}catch{guide.showModal();}};
  function network(){$('hub-network').textContent=navigator.onLine?'':'Sin conexión. Los ensayos en vivo necesitan Internet.';}
  window.addEventListener('online',network);window.addEventListener('online',()=>void restaurar());window.addEventListener('offline',network);network();
