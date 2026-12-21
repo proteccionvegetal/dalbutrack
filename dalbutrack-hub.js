@@ -1,36 +1,81 @@
 (() => {
+ 'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({
-  dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},
-  dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},
-  infectivas:{url:'./ensayo-real.html',name:'Infectivas'},
- });
- const frames=new Map(), home=$('hub-home'), section=$('hub-module'), back=$('hub-back');
- function route(){
-  const activation=location.hash.match(/^#dalbuseed:activar:([0-9a-f]{64})$/i)?.[1];
-  const id=activation?'dalbuseed':location.hash.slice(1),current=Object.hasOwn(mod,id)?mod[id]:null;
-  if(activation){
-   const anterior=frames.get(id);
-   if(anterior&&anterior.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false){
-    window.alert('Guardá las lecturas que tenés abiertas y volvé a abrir el enlace.');
-    location.hash='dalbuseed';return;
-   }
-   history.replaceState(null,'','#dalbuseed');
-  }
-  home.hidden=!!current;section.hidden=!current;back.hidden=!current;
-  if(activation&&frames.has(id)){frames.get(id).remove();frames.delete(id);}
-  if(current&&!frames.has(id)){
-   const f=document.createElement('iframe');f.title=current.name;
-   f.src=current.url+(activation?'#activar:'+activation:'');
-   frames.set(id,f);section.append(f);
-  }
-  for(const [key,f] of frames) f.hidden=key!==id;
-  document.title=current?current.name+' · DalbuTrack':'DalbuTrack';
+ const mod=Object.freeze({dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Infectivas'}});
+ const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
+ const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
+ const remembered='dalbutrack-correo-v1';let privado=false,ocupado=false,client,sandboxLink;
+ function mensaje(t){notice.textContent=t;}
+ try{const email=localStorage.getItem(remembered);if(email){correo.value=email;remember.checked=true;}}catch{}
+ remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem(remembered);}catch{}};
+ function tomarEnlace(){
+  const token=location.hash.match(/^#dalbuseed:activar:([0-9a-f]{64})$/i)?.[1];
+  if(token){sandboxLink=token;history.replaceState(null,'','#dalbuseed');}
  }
- back.onclick=()=>{location.hash='';};
- window.addEventListener('hashchange',route);route();
- const install=$('hub-install'),guide=$('hub-install-help'), app=matchMedia('(display-mode: standalone)');
- let prompt, installed=false;
+ tomarEnlace();
+ function route(){
+  const activacion=location.hash.match(/^#dalbuseed:activar:([0-9a-f]{64})$/i)?.[1];
+  if(activacion){
+   tomarEnlace();
+   if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
+  }
+  if(!privado){home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;login.hidden=false;return;}
+  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)?mod[id]:null;
+  login.hidden=true;logout.hidden=false;home.hidden=!!actual;section.hidden=!actual;back.hidden=!actual;
+  if(actual&&!frames.has(id)){
+   const frame=document.createElement('iframe');frame.title=actual.name;
+   frame.src=actual.url;frames.set(id,frame);section.append(frame);
+  }
+  for(const [k,frame] of frames)frame.hidden=k!==id;
+  document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
+ }
+ function cerrar(){
+  privado=false;
+  for(const f of frames.values())f.remove();frames.clear();
+  pass.value='';document.title='DalbuTrack';route();
+ }
+ Object.defineProperty(window,'dalbuSesionParaModulo',{value:(solicitante)=>
+   privado&&solicitante===frames.get('dalbuseed')?.contentWindow?client:null});
+ const config=window.DALBUTRACK_CONFIG;
+ try{
+  if(config?.url!=='https://bazvxqrhyerqvpkdsutk.supabase.co'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config?.publishableKey||''))throw Error();
+  client=window.supabase.createClient(config.url,config.publishableKey,{auth:{persistSession:false,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'dalbutrack-sesion-temporal-v1'}});
+  client.auth.onAuthStateChange((event,session)=>{if(privado&&(event==='SIGNED_OUT'||!session?.user)&&event!=='INITIAL_SESSION')cerrar();});
+  submit.disabled=false;
+ }catch{mensaje('El ingreso no está disponible por ahora.');}
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!client||ocupado||privado)return;
+  if(!navigator.onLine){mensaje('Necesitás conexión para iniciar sesión.');return;}
+  ocupado=true;submit.disabled=true;mensaje('Verificando el acceso…');
+  const mail=correo.value.trim();
+  try{
+   const {data,error}=await client.auth.signInWithPassword({email:mail,password:pass.value});
+   pass.value='';
+   const user=data?.user;
+   if(error||!user?.id||user.is_anonymous===true){mensaje('No pude iniciar sesión. Revisá el correo y la contraseña.');return;}
+   if(sandboxLink){
+    const {error:err}=await client.rpc('dalbuseed_activar_enlace',{p_token:sandboxLink});
+    if(err){await client.auth.signOut({scope:'local'});mensaje('No pude activar el enlace con esa cuenta. Revisá el correo o pedí otro enlace.');return;}
+    sandboxLink=null;
+   }
+   const [a,m]=await Promise.all([client.rpc('dalbuseed_es_admin'),client.from('dalbuseed_integrantes').select('ensayo_id').eq('usuario_id',user.id).limit(1)]);
+   if(a.data!==true&&!(m.data?.length)){
+    await client.auth.signOut({scope:'local'});mensaje('Esta cuenta todavía no tiene acceso a los ensayos.');return;
+   }
+   try{if(remember.checked)localStorage.setItem(remembered,mail);else localStorage.removeItem(remembered);}catch{}
+   privado=true;mensaje('');route();
+  }catch{try{await client.auth.signOut({scope:'local'});}catch{}mensaje('No se pudo verificar el acceso. Probá de nuevo.');}
+  finally{pass.value='';ocupado=false;submit.disabled=false;}
+ });
+ logout.onclick=async()=>{
+  if([...frames.values()].some(f=>{try{return f.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false;}catch{return false;}})&&!window.confirm('Hay datos sin guardar. ¿Cerrar sesión igual?'))return;
+  cerrar();try{await client.auth.signOut({scope:'local'});}catch{}
+  mensaje('Sesión cerrada.');correo.focus();
+ };
+ back.onclick=()=>{location.hash='';};window.addEventListener('hashchange',route);route();
+ const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone)');
+ let prompt,installed=false;
  const state=()=>{const yes=app.matches||navigator.standalone===true||installed;install.disabled=yes;install.textContent=yes?'Instalada':'Instalar';};
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();prompt=e;});
  window.addEventListener('appinstalled',()=>{prompt=undefined;installed=true;state();if(guide.open)guide.close();});

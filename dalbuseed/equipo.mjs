@@ -1,5 +1,7 @@
 import {prepararPermisos} from './admin.mjs?v=1';
 import {conectarEnsayo} from './comun.mjs?v=2';
+let clienteDelPortal;
+try{clienteDelPortal=window.parent!==window?window.parent.dalbuSesionParaModulo?.(window):null;}catch{}
 const createClient=window.supabase?.createClient;
 const config={url:window.DALBUTRACK_CONFIG?.url,key:window.DALBUTRACK_CONFIG?.publishableKey};
 if(createClient) iniciarConfiguracion();
@@ -9,7 +11,7 @@ if(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(config.url||'') &&
 }
 
 function preparar({url,key}){
- const client=createClient(url,key,{auth:{storageKey:'tagoseed-auth-session-v1',detectSessionInUrl:false}});
+ const client=clienteDelPortal||createClient(url,key,{auth:{storageKey:'tagoseed-auth-session-v1',persistSession:false,detectSessionInUrl:false}});
  const $=id=>document.getElementById(id);
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const form=$('tagoseed-login'), launch=$('tagoseed-online');
@@ -41,9 +43,9 @@ function preparar({url,key}){
    const {data:{user}={},error}=await client.auth.getUser();
    if(turno!==secuencia)return;
    form.hidden=!!user&&!error;
-   $('tagoseed-salir').hidden=!user||!!error;
+   $('tagoseed-salir').hidden=!!clienteDelPortal||!user||!!error;
    lista.replaceChildren();
-   if(!user||error){text('Ingresá con tu cuenta autorizada de Protección Vegetal.');return;}
+   if(!user||error){if(clienteDelPortal)form.hidden=true;text(clienteDelPortal?'Volvé a iniciar sesión en DalbuTrack.':'Ingresá con tu cuenta autorizada de Protección Vegetal.');return;}
    cuenta=user.id;
    let mensaje='';
    if(enlacePendiente){
