@@ -16,10 +16,14 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
  const mensaje = text => { aviso.textContent = text; };
  const vigente = () => !terminado && client && client === bridge();
  function bloquear(text) {
+   if(terminado)return;
    terminado = true; version++; panel.hidden = true;
+   const volver = panel.querySelector('#dalbu-volver-al-panel');
    programa.cerrar?.(); panel.replaceChildren(); mensaje(text);
+   if(volver)aviso.prepend(volver);
  }
  if (!client) { bloquear('Entrá desde DalbuTrack con una cuenta autorizada.'); return; }
+ const notas=cuadernoEnsayo(id,guardar);
  function controles() {
    const listo = !bloqueado && !pendiente && navigator.onLine;
    autorizar.hidden = !acceso?.admin || inicio?.puede_fijar;
@@ -27,11 +31,13 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
    fecha.hidden = fijar.hidden = !inicio?.puede_fijar;
    fecha.disabled = !listo;
    fijar.disabled = !listo || !fecha.value || fecha.value === inicio?.fecha || baseFecha !== inicio?.revision;
-   programa.controles?.(listo,acceso,inicio);
+   notas.controls(listo,pendiente);
+   programa.controles?.(listo,acceso,inicio,pendiente);
  }
- const sucio = () => !!(pendiente || programa.sucio?.() || (inicio?.puede_fijar && fecha.value !== (inicio.fecha || '')));
+ const sucio = () => !!(pendiente || notas.dirty() || programa.sucio?.() || (inicio?.puede_fijar && fecha.value !== (inicio.fecha || '')));
  window.dalbuRealSinGuardar = sucio;
  function desconectar() {
+   if(terminado)return;
    version++; bloqueado = true; controles();
    mensaje(pendiente ? 'Pendiente de confirmación. No reenvíes el cambio.' :
      sucio() ? 'Borrador sin guardar en esta pestaña. Sin conexión.' : 'Sin conexión. Vista sin actualizar.');
@@ -42,7 +48,7 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
    return data;
  }
  async function consultar() {
-   if (!vigente() || leyendo || pendiente || document.hidden) return;
+   if (!user || !vigente() || leyendo || pendiente || document.hidden) return;
    if (!navigator.onLine) return desconectar();
    leyendo = true;
    const turno = version;
@@ -51,7 +57,7 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
      const rol = permisos?.find(r=>r.ensayo_id === id && r.ver === true);
      if (!vigente() || turno !== version) return;
      if (!rol) return bloquear('Sin permiso para consultar este ensayo.');
-     const [fechas,datos] = await Promise.all([rpc('dalbu_real_inicio',{p_ensayo:id}),programa.leer(rpc)]);
+     const [fechas,datos,cuaderno] = await Promise.all([rpc('dalbu_real_inicio',{p_ensayo:id}),programa.leer(rpc),rpc("dalbu_real_listar",{p_ensayo:id})]);
      if (!vigente() || turno !== version) return;
      const f = fechas?.[0];
      if (!f || !Number.isInteger(f.revision) || typeof f.puede_fijar !== 'boolean') throw Error();
@@ -60,12 +66,14 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
      }
      fechaActual.textContent = 'Inicio: '+(f.fecha || 'sin fijar')+(f.puede_fijar?' · Autorización para un guardado':'');
      inicio = f; acceso = rol;
+     notas.render(cuaderno,rol);
      programa.mostrar(datos,rol,f);
      panel.hidden = false;
      if (bloqueado) mensaje('Conectado · revisión cada 5 s');
      bloqueado = false; controles();
    } catch(e) {
      if (turno !== version || !vigente()) return;
+     if (e.code==='AMBIGUA') return bloquear('Hay lecturas ambiguas. Se bloqueó la edición para evitar mezclar registros.');
      if (['42501','PGRST301','PGRST302'].includes(e.code)) return bloquear('Acceso no autorizado.');
      desconectar();
    } finally { leyendo = false; }
@@ -96,7 +104,7 @@ window.abrirEnsayo = function abrirEnsayo(id, programa) {
    void guardar('dalbu_real_autorizar_inicio',{p_ensayo:id,p_perfil:null,p_correo_confirmado:null},x=>x===true);};
  fijar.onclick=()=>{if(inicio?.puede_fijar && !fijar.disabled && fecha.reportValidity())
    void guardar('dalbu_real_fijar_inicio',{p_ensayo:id,p_fecha:fecha.value,p_revision:baseFecha},x=>x===true);};
- programa.iniciar?.({client,guardar,consultar,vigente,mensaje});
+ programa.iniciar?.({client,guardar,consultar,vigente,mensaje,bloquear});
  client.auth.onAuthStateChange((evento,s)=>{if(evento==='SIGNED_OUT'||(user && s?.user?.id!==user))bloquear('Sesión finalizada.');});
  addEventListener('offline',desconectar);
  addEventListener('online',consultar);
