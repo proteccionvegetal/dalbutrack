@@ -1,0 +1,19 @@
+#bacter-panel h3{font-size:1rem;margin:.9rem 0 .4rem}
+#bacter-panel #bacter-form h3{margin:0}
+.bacter-sector{border:0;padding:0;margin:0}.bacter-sector legend{font-size:.84rem;color:var(--soft);margin-bottom:.4rem}
+.bacter-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem}
+.bacter-grid button{position:relative;min-height:77px;display:grid;place-content:center;gap:.2rem;overflow:hidden;isolation:isolate;text-align:center;background:linear-gradient(165deg,#274c39,#142d23);border-color:#527b65}
+.bacter-grid button::before{content:"";position:absolute;z-index:-1;inset:0;background:repeating-linear-gradient(90deg, transparent 0 16%, #90d4ac28 17% 18%);pointer-events:none}
+.bacter-grid button[aria-pressed=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);color:var(--text)}
+.bacter-grid button small{color:var(--soft);font-size:.78rem;font-weight:530}
+.bacter-sector[data-perspectiva="si"] .bacter-grid button{background:linear-gradient(160deg,#3e775a,#1c3c2e 80%);box-shadow:0 .35rem 0 #10281e,0 .44rem .25rem #0b160d;margin-bottom:.42rem}
+.bacter-sector[data-perspectiva="si"] .bacter-grid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--mint),0 .35rem 0 #294e3d,0 .44rem .25rem #0b160d}
+.bacter-sector[data-perspectiva="si"] .bacter-grid button::before{transform:perspective(80px) rotateX(27deg) scale(1.45);transform-origin:bottom}
+.bacter-filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;margin:.8rem 0 .35rem;max-width:38rem}
+.bacter-filtros label{display:grid;gap:.25rem;font-weight:650}
+#bacter-form{margin-top:1rem;padding:.8rem 0;border-block:1px solid var(--line)}
+#bacter-form select{background:var(--bg);border:1px solid var(--line);border-radius:.55rem;padding:.55rem .7rem;color:var(--text);font:inherit;min-height:44px}
+#bacter-nuevo,#bacter-guardar{background:var(--mint);color:#16251d}
+.bacter-lista{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.bacter-lista li p:first-of-type{margin-top:.35rem}
+@media(max-width:510px){.bacter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bacter-grid button{min-height:60px}}

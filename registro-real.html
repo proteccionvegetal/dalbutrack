@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="./registro-real.css?v=2">
 <link rel="stylesheet" href="./cidex-intro.css?v=1"><script src="./cidex-intro.js?v=1" defer></script>
 <link rel="stylesheet" href="./cidex-captura.css?v=1"><script src="./cidex-captura.js?v=1" defer></script>
-<script src="./registro-real.js?v=3" defer></script>
+<link rel="stylesheet" href="./bacter-plantas.css?v=1"><script src="./bacter-plantas.js?v=1" defer></script>
+<script src="./registro-real.js?v=4" defer></script>
 </head>
 <body>
 <header><div class="wrap ensayo-encabezado"><div><p class="eyebrow">Registro privado</p><h1 id="titulo">Ensayo</h1></div></div></header>
@@ -47,6 +48,30 @@
 <div id="cidex-tabla" class="cidex-scroll" hidden>
 <table><caption>Planilla de lecturas</caption><thead><tr><th scope="col">Día</th><th scope="col">Hora</th><th scope="col">Tratamiento</th><th scope="col">Maceta</th><th scope="col">Vivos</th><th scope="col">En planta</th><th scope="col">Muertos</th><th scope="col">No encontrados</th><th scope="col">Nota</th><th scope="col">Acciones</th></tr></thead><tbody id="cidex-filas"></tbody></table>
 </div></section>
+<section id="bacter-panel" class="panel" aria-labelledby="bacter-titulo" hidden>
+<div class="toolbar"><div><h2 id="bacter-titulo">Seguimiento de plantas</h2><p>Elegí una ubicación para ver su historial de observaciones.</p></div><button id="bacter-vista" type="button" aria-pressed="false">Ver en perspectiva</button></div>
+<fieldset class="bacter-sector" id="bacter-sector"><legend>Sectores del plano esquemático</legend><div class="bacter-grid">
+<button type="button" data-bacter-sector="1" aria-pressed="true"><strong>B1</strong><small>Sector 1</small></button><button type="button" data-bacter-sector="2" aria-pressed="false"><strong>B2</strong><small>Sector 2</small></button><button type="button" data-bacter-sector="3" aria-pressed="false"><strong>B3</strong><small>Sector 3</small></button><button type="button" data-bacter-sector="4" aria-pressed="false"><strong>B4</strong><small>Sector 4</small></button>
+</div></fieldset>
+<div class="bacter-filtros"><label for="bacter-hilera">Hilera <input id="bacter-hilera" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" max="999" inputmode="numeric"></label>
+<label for="bacter-planta">Planta <input id="bacter-planta" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" max="999" inputmode="numeric"></label></div>
+<p class="inicio-ayuda" id="bacter-filtro-ayuda">Podés dejar hilera y planta en blanco para consultar todo el sector.</p>
+<p class="notice" id="bacter-fecha-aviso" hidden>Primero hay que fijar la fecha de inicio para guardar, editar o archivar observaciones.</p>
+<div class="actions"><button id="bacter-nuevo" type="button" hidden>Nueva observación</button><button id="bacter-actualizar" type="button">Actualizar planilla</button></div>
+<p id="bacter-estado" class="notice" role="status" aria-live="polite"></p>
+<form id="bacter-form" aria-labelledby="bacter-form-titulo" hidden>
+<h3 id="bacter-form-titulo">Nueva observación</h3><p id="bacter-ubicacion"></p>
+<label for="bacter-fecha">Fecha de observación</label><input id="bacter-fecha" name="fecha" type="date" required>
+<label for="bacter-condicion">Estado</label><select id="bacter-condicion" name="estado" required>
+<option value="">Elegí un estado</option><option value="sin_observaciones">Sin observaciones</option><option value="con_observaciones">Con observaciones</option><option value="no_evaluada">No evaluada</option>
+</select>
+<label for="bacter-altura">Altura en cm (opcional)</label><input id="bacter-altura" name="altura_cm" type="number" min="0" max="1000" step="0.01" inputmode="decimal">
+<label for="bacter-nota">Nota (opcional)</label><textarea id="bacter-nota" name="nota" rows="3" maxlength="2000"></textarea>
+<div class="actions"><button id="bacter-guardar" type="submit">Guardar observación</button><button id="bacter-cancelar" type="button">Cancelar</button></div>
+</form>
+<h3 id="bacter-historial-titulo">Planilla del sector B1</h3><p id="bacter-vacio" hidden>No hay observaciones guardadas para esta ubicación.</p>
+<ul id="bacter-lista" class="lista bacter-lista" aria-labelledby="bacter-historial-titulo" hidden></ul>
+</section>
 <section id="cuaderno" class="panel" aria-labelledby="lista-titulo" hidden>
 <div class="toolbar"><div><h2 id="lista-titulo">Registros de esta edición</h2><p id="rol"></p></div><button type="button" id="nuevo" hidden>Nuevo registro</button></div>
 <p id="vacio">Todavía no hay registros en esta edición.</p>
@@ -70,5 +95,6 @@
 <form method="dialog" class="actions"><button value="cancelar" autofocus>Cancelar</button><button value="autorizar">Autorizarme</button></form>
 </dialog>
 <dialog id="cidex-confirmar" aria-labelledby="cidex-confirmar-titulo"><h2 id="cidex-confirmar-titulo">Confirmar</h2><p id="cidex-confirmar-texto"></p><form method="dialog" class="actions"><button value="no" autofocus>Cancelar</button><button id="cidex-confirmar-si" value="si">Confirmar</button></form></dialog>
+<dialog id="bacter-confirmar" aria-labelledby="bacter-confirmar-titulo"><h2 id="bacter-confirmar-titulo">Confirmar</h2><p id="bacter-confirmar-texto"></p><form method="dialog" class="actions"><button value="no" autofocus>Cancelar</button><button id="bacter-confirmar-si" value="si">Confirmar</button></form></dialog>
 </body>
 </html>

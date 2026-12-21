@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=14',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=14&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=solo-real',name:'DalbuSeed'},dalbucidex:{url:'./registro-real.html?ensayo=cidex&v=4',name:'DalbuCidex'},infectivas:{url:'./registro-real.html?ensayo=bacter&v=3',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=14',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=14&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=solo-real',name:'DalbuSeed'},dalbucidex:{url:'./registro-real.html?ensayo=cidex&v=4',name:'DalbuCidex'},infectivas:{url:'./registro-real.html?ensayo=bacter&v=4',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;
