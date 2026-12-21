@@ -1,5 +1,5 @@
 <!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
-<link rel="stylesheet" href="./administrar.css?v=6"></head><body>
+<link rel="stylesheet" href="./administrar.css?v=7"><link rel="stylesheet" href="./selectores-dalbu.css?v=1"></head><body>
 <main class="console">
 <header class="console-head"><div><span class="overline">DALBUTRACK / CONTROL DE ACCESO</span><h1>Administración</h1></div><a id="admin-volver" href="./" target="_top" class="return">← Volver</a></header>
 <p id="admin-entrada" role="status" class="session">Verificando el acceso de administrador…</p>
@@ -30,7 +30,7 @@
 <div class="actions"><button id="cidex-guardar" type="submit" class="primary">Guardar ficha</button><button id="cidex-ir-permisos" type="button" hidden>Permisos →</button></div>
 </form>
 <div id="perm-panel" hidden>
-<label for="perm-ensayo">Ensayo o curasemilla</label><select id="perm-ensayo"></select>
+<label for="perm-ensayo">Ensayo o curasemilla</label><select id="perm-ensayo" multiple size="5" data-dal-picker="Ensayos o curasemillas"></select>
 <p id="perm-etiqueta" class="muted"></p>
 <fieldset id="perm-opciones" class="toggle-grid"><legend class="sr-only">Acciones de este ensayo</legend>
 <label><span>Ver</span><input type="checkbox" role="switch" name="ver"></label>
@@ -44,13 +44,13 @@
 <p id="cidex-aviso" role="status" class="status"></p>
 </section>
 <section id="ensayos-pane" class="console-pane trials" hidden aria-labelledby="ensayos-tit"><div class="pane-head"><div><span class="overline">03 / ENSAYOS</span><h2 id="ensayos-tit">Ensayos compartidos</h2></div></div>
-<div id="admin-seleccion" hidden><label for="admin-ensayo">Ensayo o curasemillas</label><select id="admin-ensayo"></select> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a> <button type="button" id="admin-subdividir" hidden>Separar por curasemillas</button><p id="admin-subensayos-aviso" role="status"></p></div>
+<div id="admin-seleccion" hidden><label for="admin-ensayo">Ensayo o curasemillas</label><select id="admin-ensayo" data-dal-picker="Ensayo"></select> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a> <button type="button" id="admin-subdividir" hidden>Separar por curasemillas</button><p id="admin-subensayos-aviso" role="status"></p></div>
 <div id="dalbu-admin" hidden>
  <h2>Cuentas confirmadas</h2><p class="muted">Herramientas para administrar un ensayo sin abrir una ficha.</p>
  <div id="dalbu-integrantes"></div>
  <details id="dalbu-actividad"><summary>Actividad de este ensayo</summary><button id="dalbu-actividad-actualizar" type="button">Actualizar actividad</button><ul id="dalbu-actividad-lista"></ul></details>
  <form id="dalbu-permiso">
- <label id="admin-cuenta-label" hidden>Elegir cuenta del equipo<select id="admin-cuenta-directorio"></select></label>
+ <label id="admin-cuenta-label" hidden>Elegir cuenta del equipo<select id="admin-cuenta-directorio" data-dal-picker="Cuenta del equipo"></select></label>
  <label>Correo del integrante<input name="email" type="email" maxlength="254" required></label>
 
  <fieldset><legend>Permisos del ensayo</legend>
@@ -68,4 +68,4 @@
 </div>
 <dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" class="primary">Aplicar permisos</button></form></dialog>
 </main>
-<script type="module" src="./administrar.mjs?v=consola3"></script></body></html>
+<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=consola4"></script></body></html>

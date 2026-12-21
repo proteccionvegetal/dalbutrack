@@ -93,3 +93,11 @@
 [data-dal-look=cidex-sim] .choices [data-v=missing][aria-pressed=true]{background:#f6cd89;border-color:#f6cd89}
 /* In the launcher, appearance is shared and changed from its top bar. */
 [data-dal-look=map] [data-dal-theme-toggle]{display:none!important}
+#dal-apariencia-opciones{display:grid;gap:.53rem;margin:.08rem 0 .17rem}
+#dal-apariencia-opciones fieldset{padding:.44rem .5rem .5rem;border:1px solid var(--look-stroke);border-radius:.52rem;min-width:0;margin:0}
+#dal-apariencia-opciones legend{font-size:.76rem;color:var(--look-muted);font-weight:750;padding:0 .27rem}
+#dal-apariencia-opciones .dal-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.34rem}
+[data-dal-look=hub] #dal-apariencia #dal-apariencia-opciones button{width:100%;min-width:0;min-height:40px;padding:.38rem .42rem;display:flex;align-items:center;justify-content:center;gap:.32rem;font-size:.84rem;background:var(--look-top);color:var(--look-text);border-color:var(--look-stroke)}
+[data-dal-look=hub] #dal-apariencia #dal-apariencia-opciones button[aria-pressed=true]{border-color:var(--look-accent);font-weight:850;box-shadow:inset 0 -2px var(--look-accent)}
+#dal-apariencia-opciones .muestra{width:.85rem;height:.85rem;border-radius:50%;border:1px solid #80808050;background:var(--muestra)}
+[data-color-elegir=verde]{--muestra:#4ad89d}[data-color-elegir=azul]{--muestra:#5cbcff}[data-color-elegir=violeta]{--muestra:#c691f7}[data-color-elegir=cobre]{--muestra:#ed9864}

@@ -1,5 +1,5 @@
 import {esFoto,reducirFoto} from './foto-perfil.mjs?v=1';
-import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=3';
+import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=4';
 export function iniciarDirectorio(client,{abrirEnsayo}={}){
  const $=id=>document.getElementById(id), raiz=$('admin-workspace');
  const lista=$('cidex-lista'),form=$('cidex-perfil'),aviso=$('cidex-aviso'),fotoView=$('cidex-foto-preview'),fotoFile=$('cidex-foto-file'),busca=$('cidex-buscar');
@@ -18,7 +18,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  }});
  function copiarCorreo(){
   const p=registros.find(r=>r.id===correoElegido&&r.cuenta_confirmada&&r.correo);
-  selectorCuenta.value=p?.id||'';
+  selectorCuenta.value=p?.id||'';selectorCuenta.dispatchEvent(new Event('dal:seleccion-refresco'));
   if(p)emailEnsayo.value=p.correo;
  }
  function cargarSelectorCuenta(){
@@ -27,7 +27,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
   $('admin-cuenta-label').hidden=!cuentas.length;copiarCorreo();
  }
  selectorCuenta.onchange=()=>{correoElegido=selectorCuenta.value||null;if(!correoElegido)emailEnsayo.value='';copiarCorreo();};
- emailEnsayo.oninput=()=>{if(correoElegido&&emailEnsayo.value!==registros.find(r=>r.id===correoElegido)?.correo){correoElegido=null;selectorCuenta.value='';}};
+ emailEnsayo.oninput=()=>{if(correoElegido&&emailEnsayo.value!==registros.find(r=>r.id===correoElegido)?.correo){correoElegido=null;selectorCuenta.value='';selectorCuenta.dispatchEvent(new Event('dal:seleccion-refresco'));}};
 
  const fotos=new Map(),procesandoFotos=new Map();
  function leerFoto(id){

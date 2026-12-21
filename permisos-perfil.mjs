@@ -2,14 +2,15 @@ const claves=['ver','cargar','editar','borrar','calendario'];
 export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  const $=id=>document.getElementById(id), select=$('perm-ensayo'), field=$('perm-opciones'), info=$('perm-aviso'), guardar=$('perm-guardar'), aplicar=$('perm-aplicar'), usarCorreo=$('perm-usar-correo'), modal=$('perm-confirmar');
  const controles=[...field.querySelectorAll('input')];
- let perfil=null,base=[],grupos=new Map(),modificados=new Map(),seq=0,ocupado=false,cargado=false,aplicarClave=null;
- const seleccionado=()=>base.find(r=>r.ensayo_id===select.value);
- const grupo=()=>grupos.get(select.value);
+ let perfil=null,base=[],modificados=new Map(),seq=0,ocupado=false,cargado=false,aplicarClave=null;
+ const seleccionados=()=>{const ids=new Set([...select.selectedOptions].map(o=>o.value));return base.filter(r=>ids.has(r.ensayo_id));};
+ const seleccionado=()=>{const r=seleccionados();return r.length===1?r[0]:null;};
+ const grupo=()=>{const r=seleccionados();return r.length>1?r:null;};
  const valores=row=>modificados.get(row.ensayo_id)||row;
  const pending=id=>modificados.has(id);
  const texto=msg=>{info.textContent=msg;};
  function recrearOpciones(){
-  grupos=new Map();const opciones=[];
+  const opciones=[];
   const seeds=base.filter(r=>!!r.producto&&!r.pausado),porPadre=new Map();
   for(const r of seeds){
    const i=r.nombre.lastIndexOf(' · '),padre=i>0?r.nombre.slice(0,i):'DalbuSeed';
@@ -18,16 +19,15 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   function seccion(titulo,rows,todos){
    if(!rows.length)return;
    const g=document.createElement('optgroup');g.label=titulo;
-   if(todos&&rows.length>1){
-    const id='grupo:'+grupos.size;grupos.set(id,rows);
-    g.append(new Option('Todos los curasemillas ('+rows.length+')',id));
-   }
-   g.append(...rows.map(r=>new Option(r.nombre,r.ensayo_id)));opciones.push(g);
+   if(todos&&rows.length>1)g.dataset.lote=porPadre.size>1?'Todos los curasemillas de '+titulo:'Todos los curasemillas';
+   g.append(...rows.map(r=>{const o=new Option(r.nombre,r.ensayo_id);if(/^prueba\b/i.test(r.nombre))o.dataset.noGlobal='true';return o;}));
+   opciones.push(g);
   }
   for(const [padre,rows] of porPadre)seccion(padre,rows,true);
   seccion('Otros ensayos disponibles',base.filter(r=>!r.pausado&&!r.producto),false);
   seccion('En pausa · solo borrador',base.filter(r=>r.pausado),false);
   select.replaceChildren(...opciones);
+  const primero=select.options[0];if(primero)primero.selected=true;
  }
  function pintar(){
   const row=seleccionado(), rows=grupo(), vals=row&&valores(row);
@@ -41,7 +41,7 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   aplicar.disabled=ocupado;
   usarCorreo.hidden=!row||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
   usarCorreo.disabled=ocupado||!abrirConCorreo;
-  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' curasemillas. Podés ajustarlos por separado.'):!row?'Sin ensayos disponibles.':row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'Borrador: no habilita acceso.';
+  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'Borrador: no habilita acceso.';
  }
  async function abrir(){
   if(!perfil||ocupado||cargado)return;
@@ -105,7 +105,7 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  };
  function seleccionar(p){
   if(perfil&&p&&perfil.id===p.id&&perfil.correo===p.correo){perfil=p;pintar();return;}
-  perfil=p;seq++;base=[];grupos=new Map();modificados=new Map();select.replaceChildren();ocupado=false;cargado=false;texto('');pintar();
+  perfil=p;seq++;base=[];modificados=new Map();select.replaceChildren();ocupado=false;cargado=false;texto('');pintar();
  }
  return {abrir,seleccionar,pendiente:()=>modificados.size>0};
 }

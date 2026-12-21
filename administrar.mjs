@@ -1,4 +1,4 @@
-import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola3';
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola4';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=sub1';
 const $=id=>document.getElementById(id);
 let client;
@@ -18,6 +18,7 @@ else{
   let datos=[],esquema=false,cargando=false;
   async function abrirSeleccion(){
    control.ocultar();
+   lista.dispatchEvent(new Event('dal:seleccion-refresco'));
    const item=datos.find(r=>r.id===lista.value);
    boton.hidden=!esquema||!item||!!item.producto;
    if(item){await control.abrir(item.id);directorio.copiarCorreo();}

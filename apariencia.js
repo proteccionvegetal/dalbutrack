@@ -3,7 +3,7 @@
  const key='dalbutrack-apariencia-v1';
  const choices=new Set(['verde','azul','violeta','cobre']);
  const modes=new Set(['oscuro','claro']);
- const styles=new URL('./apariencia.css?v=1',document.currentScript.src).href;
+ const styles=new URL('./apariencia.css?v=2',document.currentScript.src).href;
  const color=document.getElementById('dal-apariencia-color'), modo=document.getElementById('dal-apariencia-modo');
  const list=document.getElementById('hub-module');
  const panel=document.getElementById('dal-apariencia'); const open=document.getElementById('dal-apariencia-abrir');
@@ -54,8 +54,20 @@
   }
  };
  const scan=()=>scanIn(list);
+ const chips=panel.querySelector('#dal-apariencia-opciones'),nativos=panel.querySelector('.dal-apariencia-nativa');
+ if(chips&&nativos){
+  chips.hidden=false;nativos.hidden=true;
+  for(const boton of chips.querySelectorAll('button')){
+   boton.onclick=()=>{
+    const c=boton.dataset.colorElegir, m=boton.dataset.modoElegir;
+    if(choices.has(c)){color.value=c;color.dispatchEvent(new Event('change',{bubbles:true}));}
+    else if(modes.has(m)){modo.value=m;modo.dispatchEvent(new Event('change',{bubbles:true}));}
+   };
+  }
+ }
  const paint=()=>{
   color.value=preference.color;modo.value=preference.modo;
+  if(chips)for(const b of chips.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.colorElegir===preference.color||b.dataset.modoElegir===preference.modo));
   apply(document,'hub');scan();
  };
  open.addEventListener('click',()=>panel.showModal());
