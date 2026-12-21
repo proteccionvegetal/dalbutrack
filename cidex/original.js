@@ -51,18 +51,18 @@ async function advanceAfterSave(row,own,localOnly=false,photoStatus=''){
  for(let i=1;i<5;i++){
   if(!sameRound())return;
   const next=(row.p+i-1)%5+1;
-  if(knownReadings().some(r=>krecord(r)===keyOf(row.t,next,slot(row))))continue;
+  if(localForPot({...row,p:next})||knownReadings().some(r=>krecord(r)===keyOf(row.t,next,slot(row))))continue;
   const result=await pickPot(next,true);
   if(result==='opened'){
-   tell((localOnly?'Borrador pendiente de sincronizar.':'Lectura guardada.')+photoStatus+' Ahora: maceta '+next+'.');
+   tell((localOnly?'Pendiente en este dispositivo. Sin confirmar.':'Lectura guardada.')+photoStatus+' Ahora: maceta '+next+'.');
    $('insects').querySelector('[data-count-field="alive"]')?.focus({preventScroll:true});
    return;
   }
   if(result==='error'||result==='cancelled')return;
   if(result==='busy')unavailable=true;
  }
- if(sameRound()&&localOnly)tell('Borrador pendiente de sincronizar. Revisá el avance de la ronda.');
- else if(sameRound())tell((unavailable?'Lectura guardada. Las macetas pendientes están en carga.':'Lectura guardada. Completaste las 5 macetas de este tratamiento para esta ronda.')+photoStatus);
+ if(sameRound()&&localOnly)tell('Pendiente en este dispositivo. Sin confirmar. Revisá el avance de la ronda.');
+ else if(sameRound())tell((unavailable?'Lectura guardada. Las macetas pendientes están en carga.':'Lectura guardada. Revisá el avance y los pendientes de la ronda.')+photoStatus);
 }
 const draft=()=>editing||fotoCidex.data||fotoCidex.loading||potDraft.alive!==null||$('nota').value.trim()||$('obs-extra').value;
 const captureHasReading=()=>view==='entry'&&!!(editing||(session&&treatment&&pot)||draft());
@@ -209,7 +209,7 @@ function paintPots(){
   const b=btn(n+(saved?' ✓':local?' ·':''),
    ()=>void pickPot(n),pot===n);
   b.disabled=!!(saved||local||reserved||potPending);
-  if(local){const status=el('small',local.state==='conflict'?'Revisar':'Pendiente');status.className='pot-claim-caption';b.append(status);}
+  if(local){const status=el('small',local.state==='draft'?'Borrador':'Pendiente');status.className='pot-claim-caption';b.append(status);}
   if(saved){b.classList.add('is-recorded');b.title='Lectura guardada. Solo se puede modificar desde Tabla.';}
   if(reserved){b.classList.add('is-claimed');b.title='Otra persona está cargando esta maceta en esta ronda.';const status=el('small','En carga');status.className='pot-claim-caption';b.append(status);}
   b.setAttribute('aria-label','Maceta '+n+(saved?', lectura guardada y bloqueada en captura':local?', borrador local pendiente de revisión o sincronización':reserved?', en carga por otra persona':''));return b;

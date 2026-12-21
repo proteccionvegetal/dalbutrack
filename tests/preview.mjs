@@ -35,17 +35,21 @@ await check('carga','dalbu_cidex_guardar',row);
 console.log('SQL OK');
 const browser=await chromium.launch({channel:'chrome',headless:!process.argv.includes('--interactivo'),args:['--disable-gpu','--no-proxy-server','--disable-background-networking']});
 const origin='http://127.0.0.1:43572/';
-const errors=[];let confirmed;
+const errors=[];let confirmed,loseReply=false;
 async function isolated(role,mobile=false){
  const ctx=await browser.newContext({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1366,height:900},isMobile:mobile,hasTouch:mobile});
  const p=await ctx.newPage();p.setDefaultTimeout(18000);
  p.on('pageerror',e=>{console.log(e.stack);errors.push(e.message)});
  p.on('dialog',d=>d.accept());
  const calls=[];
- await p.exposeFunction('queryTest',async(name,args)=>{
+ await ctx.exposeFunction('queryTest',async(name,args)=>{
    calls.push(name);
    const r=await rpc(role,name,args);if(["dalbu_cidex_guardar","dalbu_cidex_enviar"].includes(name)&&r.data)confirmed=Date.now();
    if(name==='dalbu_bacter_plantas'&&r.data?.length)console.log('Ficha',r.data[0].fecha);
+   if(loseReply&&name==='dalbu_cidex_enviar'&&r.data){
+     loseReply=false;
+     throw Error('Respuesta interrumpida después de confirmar en la base de prueba');
+   }
    return r;
  });
  await ctx.route('**/*',async route=>{
@@ -57,10 +61,10 @@ async function isolated(role,mobile=false){
    if(!/^[A-Za-z0-9_.\/-]+$/.test(path)||path.includes('..')||!fs.existsSync(path)||!fs.statSync(path).isFile()){console.log('missing',path);return route.abort()}
    return route.fulfill({path});
  });
- return {p,ctx,calls};
+ return {p,ctx,calls,switchRole:r=>{role=r}};
 }
 async function login(role,mobile=false,module='dalbucidex'){
- const {p,ctx}=await isolated(role,mobile);
+ const {p,ctx,calls,switchRole}=await isolated(role,mobile);
  await p.goto(origin,{waitUntil:'domcontentloaded'});
  await p.fill('#hub-email',role+'@example.test');await p.fill('#hub-password','ficticia');
  await p.press('#hub-password','Enter');
@@ -68,7 +72,7 @@ async function login(role,mobile=false,module='dalbucidex'){
  const f=p.frameLocator('iframe:visible');
  await p.waitForTimeout(550);
  console.log((await f.locator('body').innerText()).slice(0,450));
- return {p,f,ctx};
+ return {p,f,ctx,calls,switchRole};
 }
 
 try{
@@ -76,6 +80,86 @@ if(process.argv.includes('--interactivo')){
  const {p}=await login('operador',false,process.argv.includes('--croquis')?'infectivas':'dalbucidex');
  console.log('Vista con datos ficticios. Cerrá la pestaña para finalizar.');
  await p.waitForEvent('close',{timeout:0});
+}else if(process.argv.includes('--sin-red')){
+ let {p,f,ctx,calls,switchRole}=await login('operador',true);
+ const click=s=>f.locator(s).first().click();
+ const read=()=>check('lector','dalbu_cidex_lecturas');
+ const restart=async(role='operador')=>{
+   await p.close();
+   await ctx.setOffline(false);
+   switchRole(role);
+   p=await ctx.newPage();p.setDefaultTimeout(18000);
+   p.on('pageerror',e=>errors.push(e.message));
+   p.on('dialog',dialog=>dialog.accept());
+   f=p.frameLocator('iframe:visible');
+   await p.goto(origin);
+   await p.fill('#hub-email',role+'@example.test');
+   await p.fill('#hub-password','ficticia');
+   await p.press('#hub-password','Enter');
+   await p.click('a[href="#dalbucidex"]');
+   await f.locator('#local-open').filter({hasText:role==='operador'?'(1)':'(0)'}).waitFor();
+   await click('#local-open');
+ };
+ await f.locator('#local-open').waitFor();
+ await ctx.setOffline(true);
+ await f.locator('#conexion').filter({hasText:'Sin conexión'}).waitFor();
+ await click('#start-data');
+ await f.locator('#day').fill('1');await f.locator('#hour').fill('09:00');
+ await click('#next');await click('#treatments button');await click('#pots button');
+ await click('[data-count-field=alive][data-count-value="3"]');
+ await click('#obs-tools summary');
+ await f.locator('#nota').fill('Borrador ficticio persistente');
+ const png=await p.evaluate(()=>document.createElement('canvas').toDataURL().split(',')[1]);
+ await f.locator('#obs-photo-file').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')});
+ await f.locator('#obs-photo-preview').waitFor();
+ await click('#local-draft');
+ await f.locator('#local-notice').filter({hasText:'Borrador'}).waitFor();
+ assert.equal((await read()).length,1);
+ await restart('carga');
+ assert.equal(await f.locator('#local-list li').count(),0);
+ await restart();
+ await click('#local-list button:has-text("Retomar")');
+ assert.equal(await f.locator('#nota').inputValue(),'Borrador ficticio persistente');
+ assert.ok(await f.locator('#obs-photo-preview').isVisible());
+ await ctx.setOffline(true);
+ await click('[data-count-field=on][data-count-value="2"]');
+ await f.locator('#save').filter({hasText:'Dejar pendiente'}).click();
+ await f.locator('#msg').filter({hasText:'Sin confirmar'}).waitFor({state:'attached'});
+ assert.equal((await read()).length,1);
+ assert.equal(calls.filter(n=>n==='dalbu_cidex_enviar').length,0);
+ await restart();
+ assert.equal((await read()).length,1);
+ loseReply=true;
+ await click('#local-list button:has-text("Enviar y verificar")');
+ await f.locator('#local-status').filter({hasText:'Sin confirmación'}).waitFor();
+ assert.equal((await read()).length,2);
+ await click('#local-list button:has-text("Enviar y verificar")');
+ await f.locator('#local-status').filter({hasText:'Guardado'}).waitFor();
+ assert.equal(await f.locator('#local-list li').count(),0);
+ const rows=await read();assert.equal(rows.length,2);
+ const r=rows.find(x=>x.maceta===1);
+ assert.equal(r.revision,1);assert.equal(r.nota,'Borrador ficticio persistente');
+ assert.ok((await check('lector','dalbu_cidex_foto',{p_id:r.id,p_revision:1})).startsWith('/9j/'));
+ assert.deepEqual(errors,[]);
+ console.log('OK · recuperación tras cerrar la pestaña, aislamiento entre cuentas y reintento sin duplicar');
+ await click('#local-close');
+ await click('#start-table');
+ await click('button:visible:has-text("Modificar")');
+ await ctx.setOffline(true);
+ if(!await f.locator('#nota').isVisible())await click('#obs-tools summary');
+ await f.locator('#nota').fill('Corrección sin conexión');
+ await f.locator('#save').filter({hasText:'Dejar pendiente'}).click();
+ await f.locator('#local-open').filter({hasText:'(1)'}).waitFor();
+ await check('edicion','dalbu_cidex_guardar',{...row,p_id:r.id,p_revision:r.revision,p_maceta:1,p_nota:'Cambio más reciente'});
+ await ctx.setOffline(false);
+ await click('#local-open');
+ await f.locator('#local-list').getByText(/Cambió la revisión/).waitFor();
+ await click('#local-list button:has-text("Enviar y verificar")');
+ await f.locator('#local-status').filter({hasText:'Conflicto'}).waitFor();
+ assert.equal((await read()).find(x=>x.id===r.id).nota,'Cambio más reciente');
+ assert.equal(await f.locator('#local-list li').count(),1);
+ assert.deepEqual(errors,[]);
+ console.log('OK · se conserva el pendiente y no se pisa una corrección de otra cuenta');
 }else if(process.argv.includes('--croquis')){
  const {p,f}=await login('operador',false,'infectivas');
  const click=s=>f.locator(s).click();
