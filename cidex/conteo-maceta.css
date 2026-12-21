@@ -1,0 +1,43 @@
+#work #entry #p3 .pot-count-picker {display:grid;gap:clamp(.48rem,1.3dvh,.85rem);min-width:0}
+#work #entry #p3 .pot-count-row {display:grid;grid-template-columns:minmax(0,1fr);gap:.26rem;margin:0;min-width:0}
+#work #entry #p3 .pot-count-row strong {color:var(--txt,#eaffdc);font-size:clamp(.94rem,2.5vw,1.1rem);line-height:1.15}
+#work #entry #p3 .pot-count-choices {display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(.22rem,1.1vw,.55rem)}
+#work #entry #p3 .pot-count-choices>button {width:100%;min-width:0;min-height:clamp(48px,7.8dvh,68px);padding:.18rem 0;font-size:clamp(1.22rem,4.3vw,1.65rem);font-weight:800;font-variant-numeric:tabular-nums}
+#work #entry #p3 .pot-count-choices>button:disabled {opacity:.39;cursor:not-allowed}
+#work #entry #p3 .pot-count-choices>button[aria-pressed=true] {box-shadow:inset 0 0 0 1px currentColor}
+#work #entry #p3 .pot-count-note {margin:0;min-height:1em;font-size:.84rem;line-height:1.2}
+#work #entry #p3 .pot-count-choices>button:focus-visible {outline:2px solid #d5ff9d;outline-offset:1px}
+
+/* Mismo tamaño táctil en los demás pasos, sin cambiar la navegación. */
+#work #entry :is(#days,#sim-hours,#treatments,#pots) {display:grid;gap:clamp(.25rem,1vw,.55rem)}
+#work #entry :is(#days,#pots) {grid-template-columns:repeat(5,minmax(0,1fr))}
+#work #entry #sim-hours {grid-template-columns:repeat(3,minmax(0,1fr))}
+#work #entry #treatments {grid-template-columns:repeat(2,minmax(0,1fr))}
+#work #entry :is(#days,#sim-hours,#treatments,#pots)>button {
+ min-width:0;min-height:clamp(48px,7.2dvh,64px);padding:.26rem .14rem;
+ font-size:clamp(.85rem,3vw,1.12rem);line-height:1.15;overflow-wrap:anywhere;
+}
+#work #entry #pots>button {font-size:clamp(1.2rem,4.4vw,1.55rem)}
+#work #entry #treatments>button {padding-inline:.42rem}
+#work #entry .time #next {min-height:48px}
+#work #entry #savebar #save {min-height:48px;font-size:clamp(.86rem,3.2vw,1.05rem)}
+
+#work #round-pending {position:relative;flex:none;z-index:18;margin:0 .25rem;min-width:0}
+#work #round-pending>summary {padding:.3rem .5rem;border:1px solid var(--stroke);border-radius:.5rem;background:var(--panel);color:var(--txt);font-size:.85rem;line-height:1.2;cursor:pointer;font-weight:700}
+#work #round-pending>summary::marker {color:var(--accent)}
+#work #round-pending>summary:focus-visible {outline:2px solid var(--accent);outline-offset:1px}
+#work #round-panel {position:absolute;inset-inline:0;top:calc(100% + .22rem);max-height:min(46dvh,24rem);overflow:auto;overscroll-behavior:contain;border:1px solid var(--stroke);border-radius:.62rem;background:var(--panel);box-shadow:0 .5rem 1.4rem #0008;padding:.5rem .7rem}
+#work #round-panel p {margin:0 0 .3rem;color:var(--muted);font-size:.8rem}
+#work #round-pending-list {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.3rem .85rem;margin:.15rem 0 .2rem;padding:0;list-style:none}
+#work #round-pending-list li {display:grid;gap:.08rem;border-top:1px solid var(--stroke);padding:.3rem 0;color:var(--txt);font-size:.84rem;overflow-wrap:anywhere}
+#work #round-pending-list small {color:var(--muted)}
+#work #entry .time :is(#day,#hour) {min-height:48px;font-size:1rem}
+
+/* La ficha anterior no debe quedar tapada por los botones de captura ni cortarse en móvil. */
+#work #entry #p3 .capture-core {position:static}
+#work #entry #previous :is(.pr-title,.pr-loc,.pr-note) {display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+#work #entry #previous .pr-loc {font-size:.79rem;line-height:1.28}
+#work #entry #previous .pr-note {white-space:pre-wrap;font-size:.79rem;line-height:1.28}
+#work #entry #previous .ledger-badges {display:flex;flex-wrap:wrap;gap:.24rem}
+#work #entry #context {white-space:normal;overflow:visible;min-width:0;line-height:1.2}
+#work #entry #context .capture-context-text {white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
