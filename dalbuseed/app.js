@@ -1,12 +1,11 @@
 (() => {
 'use strict';
-const m=Espomero,$=id=>document.getElementById(id),key='espomero-local-v1';
+const m=Espomero,$=id=>document.getElementById(id);
 const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Calendario'};
 const colors={alta:'#e5b5ff',baja:'#ff7eac',testigo:'#ffd2b1'};
-let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1,blocked=false;
+let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1;
 const drafts=new Map();
 let remoto=null, guardando=false;
-try{data=m.decode(localStorage.getItem(key));}catch{blocked=true;$('global').textContent='No se pudo abrir el guardado local. No se sobrescribieron tus datos.';}
 async function saveData(next){
  if(remoto){
   if(!Object.values(remoto.rol).some(Boolean))throw Error('Tu acceso es de solo lectura.');
@@ -15,8 +14,7 @@ async function saveData(next){
   try{await remoto.guardar(next,remoto.revision);}finally{guardando=false;}
   return;
  }
- if(blocked)throw Error('El almacenamiento no está disponible.');
- localStorage.setItem(key,JSON.stringify(next));data=next;
+ throw Error('Elegí un ensayo real conectado para guardar.');
 }
 const E=(tag,text)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;return e;};
 const opt=(v,t)=>new Option(t,v);
@@ -83,7 +81,7 @@ function render(){
  $('note').value=existing?.note??draft?.note??'';
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
  $('save').hidden=!!groupLeft||!groupMissing||!round();
- $('save').disabled=blocked||$('save').hidden||!!remoto&&!remoto.rol.cargar;
+ $('save').disabled=$('save').hidden||!!remoto&&!remoto.rol.cargar;
 }
 $('round').onchange=e=>{h=Number(e.target.value);choosePot();render();};
 $('product').onchange=e=>{if(remoto?.producto)return;p=e.target.value;choosePot();render();};
@@ -123,10 +121,10 @@ $('save').onclick=()=>{
 };
 $('batch-back').onclick=()=>$('batch-dialog').close();
 $('batch-yes').onclick=async()=>{
- if(!$('batch-dialog').open||guardando||(remoto&&!remoto.rol.cargar))return;
+ if(!$('batch-dialog').open||guardando||!remoto?.rol.cargar)return;
  const q=context();
  try{
-  const latest=remoto?data:m.decode(localStorage.getItem(key)), expected=m.missing(latest.rows,q).map(num=>m.key({...q,n:num}));
+  const latest=data, expected=m.missing(latest.rows,q).map(num=>m.key({...q,n:num}));
   if(expected.join('|')!==confirmKeys.join('|')){
    data=latest;$('batch-dialog').close();choosePot();render();
    $('save-status').textContent='Las macetas pendientes cambiaron en otra pestaña. Revisá antes de guardar.';
@@ -159,11 +157,6 @@ const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
   {file:'mortalidad_por_producto_y_estadio.pdf',label:'Gráfico en PDF',type:'pdf'},
   {file:'revisar_macetas.csv',label:'Lecturas para revisar',type:'csv',open:false},
   {file:'LEEME_resultados.txt',label:'Cómo leer los resultados',type:'txt',open:false}]
-});
-window.addEventListener('storage',event=>{
- if(remoto)return;
- if(event.key!==key||view!=='report')return;
- try{data=m.decode(event.newValue);drawReport();}catch{}
 });
 const sorted=list=>list.sort((a,b)=>a.s.localeCompare(b.s)||a.h-b.h||a.p.localeCompare(b.p)||a.g.localeCompare(b.g)||a.n-b.n);
 const rowsInView=()=>sorted(records().filter(r=>!$('table-filter').checked||(r.p===p&&r.s===s)));
@@ -308,7 +301,7 @@ window.DalbuSeedCaptura={
    remoto=null;drafts.clear();data=m.init();
    $('user').value='';$('note').value='';
    document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
-   document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'Sesión cerrada. Volviendo al modo local…'}));
+   document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'Sesión cerrada. Volvé a ingresar en DalbuTrack.'}));
   }};
  }
 };

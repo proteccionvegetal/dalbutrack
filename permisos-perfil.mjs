@@ -51,7 +51,7 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
    const [a,b]=await Promise.all([client.rpc('dalbu_perfil_permisos',{p_perfil:perfil.id}),client.rpc('dalbu_perfil_permisos_pausados',{p_perfil:perfil.id})]);
    if(turno!==seq)return;
    if(a.error||!Array.isArray(a.data)||b.error||!Array.isArray(b.data)){texto('No se pudieron cargar todos los ensayos. Volvé a entrar a la ficha.');return;}
-   cargado=true;base=[...a.data,...b.data];recrearOpciones();texto('');pintar();
+   cargado=true;base=[...a.data.filter(item=>!!item.producto),...b.data];recrearOpciones();texto('');pintar();
   }catch{if(turno===seq)texto('No se pudo conectar con los permisos.');}
  }
  select.onchange=()=>{texto('');pintar();};

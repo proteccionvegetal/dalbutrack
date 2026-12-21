@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=10',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=10&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=11',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=11&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=solo-real',name:'DalbuSeed'},dalbucidex:{url:'./cidex-estado.html',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;
@@ -25,8 +25,7 @@
   ['./dalbuseed/index.html', ['.brand-row','']],
   ['./ensayo-real.html', ['.ensayo-encabezado','']],
   ['./croquis-3d.html', ['.top-inner','.top-inner .brand,.top-tools a.back']],
-  ['../mambrincidex/app-simulador.html', ['.app-brand','header .sim-back']],
-  ['../mambrincidex/app-ensayo.html', ['header .wrap','header a[href="./"]']]
+  ['./cidex-estado.html', ['.ensayo-encabezado','']]
  ].map(([url,selectores])=>[new URL(url,location.href).pathname,selectores]));
  const confirmar=$('hub-exit-trial'),notaSalida=$('hub-exit-note');
  let destinoSalida='',controlSalida=null;
@@ -50,15 +49,9 @@
  };
  volverEnsayo.onclick=()=>solicitarVolver();
  function montarVolver(id,frame){
-  let observer,nested=null;
   const colocado=ok=>{frame.dataset.volverLocal=ok?'si':'no';if(ensayoActivo===id)cabecera.hidden=ok;};
   function insertar(doc){
    if(!doc||doc.location?.origin!==location.origin)return false;
-   if(id==='dalbucidex'&&!doc.getElementById('dalbu-cidex-fullscreen-ui')){
-    const style=doc.createElement('style');style.id='dalbu-cidex-fullscreen-ui';
-    style.textContent='@media (hover:none) and (pointer:coarse){#fs,#sim-app-full,#sheet-fs,#sim-sheet-hint,#mam-full-notice{display:none!important}}';
-    doc.head.append(style);
-   }
    const zona=zonas.get(doc.location.pathname);
    if(!zona)return false;
    const lugar=doc.querySelector(zona[0]);
@@ -73,25 +66,10 @@
    return true;
   }
   function preparar(){
-   observer?.disconnect();nested=null;colocado(false);
-   try{
-    const doc=frame.contentDocument;
-    if(insertar(doc)){colocado(true);return;}
-    if(id!=='dalbucidex'||doc?.location?.origin!==location.origin||!doc.body)return;
-    const buscar=()=>{
-     const hijo=doc.querySelector('iframe');
-     if(!hijo||hijo===nested)return;
-     nested=hijo;
-     const revisar=()=>{if(nested===hijo)colocado(insertar(hijo.contentDocument));};
-     hijo.addEventListener('load',revisar);
-     revisar();
-    };
-    observer=new MutationObserver(buscar);
-    observer.observe(doc.body,{childList:true});buscar();
-   }catch{}
+   try{colocado(insertar(frame.contentDocument));}catch{colocado(false);}
   }
   frame.addEventListener('load',preparar);
-  return ()=>observer?.disconnect();
+  return ()=>frame.removeEventListener('load',preparar);
  }
  const limpiarVolver=new Map();
  const adminRoutes=new Set(['administracion','gestion-ensayos']);

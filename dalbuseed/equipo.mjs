@@ -11,7 +11,8 @@ if(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(config.url||'') &&
 }
 
 function preparar({url,key}){
- const client=clienteDelPortal||createClient(url,key,{auth:{storageKey:'tagoseed-auth-session-v1',persistSession:false,detectSessionInUrl:false}});
+ const client=clienteDelPortal;
+ if(!client){document.getElementById('tagoseed-estado').textContent='Ingresá desde DalbuTrack para abrir un ensayo real.';return;}
  const $=id=>document.getElementById(id);
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const form=$('tagoseed-login'), launch=$('tagoseed-online');
@@ -26,6 +27,7 @@ function preparar({url,key}){
  const text=(s)=>{aviso.textContent=s;};
  const estado=(s)=>{$('tagoseed-estado').textContent=s;};
  function failClosed(){
+   document.body.dataset.enVivo='no';
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
@@ -63,12 +65,12 @@ function preparar({url,key}){
    admin=esAdmin===true;
    let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
    if(sinRol?.code==='42703')({data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol').eq('usuario_id',user.id));
-   let {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').order('nombre');
-   if(sinLista?.code==='42703')({data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre'));
+   const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').not('producto','is',null).order('nombre');
    if(turno!==secuencia)return;
    if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
    const preferido=leerElegido();let elegido=null;
    for(const item of data||[]){
+     if(!item.producto)continue;
      const integrante=miembros?.find(x=>x.ensayo_id===item.id);
      if(!admin&&!integrante)continue;
      const base=integrante?.rol==='edicion';
@@ -97,23 +99,25 @@ function preparar({url,key}){
      await canal.iniciar();
      if(conectado!==canal||!cuenta||!snapshot)throw Error();
      receptor=adapter.conectar(snapshot, rol, (...args)=>canal.guardar(...args),item.producto??null);
+     document.body.dataset.enVivo='si';
      activo=item.id;launch.textContent='Ensayo conectado';if(alternar)alternar.hidden=false;
      $('tagoseed-modulos').hidden=false; form.hidden=true; lista.replaceChildren();
      text(item.nombre);dialog.close();if(admin)permisos.abrir(item.id);
-   }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar sin afectar los datos locales.');}
+     document.querySelector('.tabs button[aria-pressed=true]')?.focus({preventScroll:true});
+   }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar al ensayo real.');}
    finally{cambio=false;boton.disabled=false;}
  }
  async function elegirOtro(){
   if(cambio||!activo||!receptor)return;
   if(!window.DalbuSeedCaptura.puedeCambiar()){text('Guardá o descartá las lecturas pendientes antes de cambiar.');return;}
-  cambio=true;alternar.disabled=true;
+  cambio=true;alternar.disabled=true;document.body.dataset.enVivo='no';
   try{await conectado?.cerrar();conectado=null;receptor.desconectar();receptor=null;activo=null;permisos.ocultar();alternar.hidden=true;launch.textContent='Ensayo en vivo';$('tagoseed-modulos').hidden=true;await refrescar();}
   catch{text('No se pudo cambiar de ensayo.');}
   finally{cambio=false;alternar.disabled=false;}
  }
  if(alternar)alternar.onclick=elegirOtro;
  async function abrirElegido(){
-  if(!leerElegido()||$('esp-entry')?.open||$('esp-intro')?.open||cambio)return;
+  if($('esp-entry')?.open||$('esp-intro')?.open||cambio||(activo&&!leerElegido()))return;
   if(!dialog.open)dialog.showModal();
   if(activo){if(activo===leerElegido()){borrarElegido();text('Este ensayo ya está abierto.');return;}await elegirOtro();}
   else await refrescar();
@@ -122,6 +126,7 @@ function preparar({url,key}){
   $('esp-entry')?.addEventListener('close',()=>queueMicrotask(abrirElegido));
   $('esp-intro')?.addEventListener('close',abrirElegido);
   window.parent.addEventListener('hashchange',()=>{if(window.parent.location.hash==='#dalbuseed')void abrirElegido();});
+  if(!$('esp-entry')?.open&&!$('esp-intro')?.open)void abrirElegido();
  }
  form.onsubmit=async e=>{
    e.preventDefault();

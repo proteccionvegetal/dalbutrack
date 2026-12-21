@@ -1,4 +1,4 @@
-import {iniciarDirectorio} from './cidex-directorio.mjs?v=perfiles1';
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=real-perfiles1';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=sub1';
 const $=id=>document.getElementById(id), gestion=new URLSearchParams(location.search).get('pantalla')==='ensayos';
 let client;try{client=window.parent!==window?window.parent.dalbuSesionParaModulo?.(window):null;}catch{}
@@ -45,7 +45,7 @@ async function iniciar(){
   let r=await client.from('dalbuseed_ensayos').select('id,nombre,producto').order('nombre');
   esquema=!r.error;
   if(r.error?.code==='42703')r=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre');
-  datos=r.data||[];
+  datos=(r.data||[]).filter(item=>!!item.producto);
   lista.replaceChildren(...datos.map(item=>new Option(item.nombre,item.id)));
   if(preferido&&datos.some(x=>x.id===preferido))lista.value=preferido;
   $('admin-entrada').textContent=r.error||!datos.length?'Todavía no hay ensayos compartidos disponibles.':'Lemar · Administrador';
