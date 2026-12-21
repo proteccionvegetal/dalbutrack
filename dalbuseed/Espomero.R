@@ -6,6 +6,15 @@
 # Si ajustaste las rondas: Rscript Espomero.R datos.csv salida --solo-rondas-registradas
 # También: source("Espomero.R"); analizar_espomero("espomero-lecturas.csv")
 
+abbott_pct <- function(tratado, testigo) {
+  stopifnot(is.numeric(tratado), is.numeric(testigo), length(tratado) == length(testigo))
+  resultado <- rep(NA_real_, length(tratado))
+  valido <- is.finite(tratado) & is.finite(testigo) & tratado >= 0 & tratado <= 100 &
+    testigo >= 0 & testigo < 100
+  resultado[valido] <- 100 * (tratado[valido] - testigo[valido]) / (100 - testigo[valido])
+  resultado
+}
+
 calendario_espomero <- function() {
   horario <- list(VE = c(seq(2, 24, 2), seq(28, 48, 4), seq(72, 168, 24)),
                   V1 = c(seq(4, 24, 4), seq(48, 168, 24)),
@@ -40,6 +49,58 @@ leer_espomero <- function(ruta) {
   read.table(con, header=TRUE, sep=sep, quote='"', colClasses="character",
              comment.char="", check.names=FALSE,
              na.strings=c(""), stringsAsFactors=FALSE)
+}
+
+# Grafico vectorial generado en R, sin paquetes ni dispositivo grafico extra.
+grafico_abbott_espomero <- function(a,ruta) {
+  esc <- function(x) {
+    x <- gsub("&","&amp;",x,fixed=TRUE)
+    x <- gsub("<","&lt;",x,fixed=TRUE)
+    gsub(">","&gt;",x,fixed=TRUE)
+  }
+  texto <- function(x,y,contenido,atributos="")
+    paste0('<text x="',x,'" y="',y,'" ',atributos,'>',esc(contenido),'</text>')
+  linea <- function(x1,y1,x2,y2,color)
+    sprintf('<line x1="%.2f" y1="%.2f" x2="%.2f" y2="%.2f" stroke="%s"/>',x1,y1,x2,y2,color)
+  paneles <- unique(a[c("Producto","Estadio")])
+  altura <- 300L*max(1L,nrow(paneles))
+  f <- c(sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 %d" role="img">',altura),
+    '<title>Mortalidad corregida por Abbott</title>',
+    sprintf('<rect width="620" height="%d" fill="#fff"/>',altura),
+    '<g fill="#272131" font-family="system-ui, sans-serif" font-size="13">')
+  if (!nrow(paneles)) f <- c(f,texto(35,130,"Todavia no hay datos para graficar."))
+  colores <- c("Dosis baja"="#7040a8","Dosis alta"="#af285d")
+  for (i in seq_len(nrow(paneles))) {
+    off <- (i-1)*300
+    z <- a[a$Producto==paneles$Producto[i] & a$Estadio==paneles$Estadio[i],]
+    valor <- z$Mortalidad_corregida_Abbott_pct
+    horas <- sort(unique(z$Horas))
+    xr <- range(horas)
+    if (diff(xr)==0) xr <- xr+c(-1,1)
+    yr <- range(c(0,100,valor),na.rm=TRUE)
+    yt <- pretty(yr,n=5)
+    yt <- sort(unique(c(0,100,yt[yt>=yr[1] & yt<=yr[2]])))
+    x <- function(h) 82+507*(h-xr[1])/diff(xr)
+    y <- function(v) off+207-153*(v-yr[1])/diff(yr)
+    f <- c(f,texto(26,off+25,paste(paneles$Producto[i],paneles$Estadio[i],sep=" | "),
+                  'font-size="18" font-weight="700"'),
+        texto(82,off+47,"Mortalidad corregida (%)"),
+        unlist(lapply(yt,function(k) c(linea(82,y(k),589,y(k),if(k==0)"#7b7087" else "#e1d9e6"),
+          texto(70,y(k)+4,format(k,trim=TRUE),'text-anchor="end"')))))
+    ticks <- if(length(horas)>8) horas[unique(round(seq(1,length(horas),length.out=7)))] else horas
+    f <- c(f,unlist(lapply(ticks,function(h) texto(x(h),off+227,paste0(h," h"),'text-anchor="middle"'))),
+           texto(334,off+247,"Horas desde inicio",'text-anchor="middle"'),
+           texto(82,off+273,"Dosis baja",'fill="#7040a8" font-weight="700"'),
+           texto(170,off+273,"Dosis alta",'fill="#af285d" font-weight="700"'),
+           texto(286,off+273,"Sin punto: no calculable."))
+    if (!any(is.finite(valor))) f <- c(f,texto(335,off+130,"Ninguna ronda calculable.",'text-anchor="middle"'))
+    for (j in which(is.finite(valor))) {
+      xj <- x(z$Horas[j])+if(z$Tratamiento[j]=="Dosis baja")-4 else 4
+      f <- c(f,sprintf('<circle cx="%.2f" cy="%.2f" r="5.5" fill="%s"/>',
+                       xj,y(valor[j]),colores[z$Tratamiento[j]]))
+    }
+  }
+  writeLines(enc2utf8(c(f,"</g></svg>")),ruta,useBytes=TRUE)
 }
 
 # Una fila es una lectura, no una réplica nueva. La maceta se sigue en el tiempo.
@@ -111,9 +172,35 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   t$Cobertura_pct <- ifelse(t$En_seguimiento>0,round(100*t$Observadas/t$En_seguimiento,2),NA)
   t$Mortalidad_observada_pct <- ifelse(t$Observadas>0,round(100*t$Muertas/t$Observadas,2),NA)
   t <- t[order(t$Producto,match(t$Estadio,c("VE","V1","V2","V3")),t$Horas,match(t$Tratamiento,grupos)),]
+  # Una muerte previa sigue formando parte de la cohorte. No se vuelve a
+  # registrar una segunda vez. Las macetas pendientes no se imputan.
+  comparacion <- c("Producto","Estadio","Horas","Dia")
+  rondas_registradas <- merge(t,observadas,by=comparacion)
+  a <- rondas_registradas[rondas_registradas$Tratamiento!="Testigo",]
+  a$Muertas_acumuladas <- a$Retiradas + a$Muertas
+  testigo <- rondas_registradas[rondas_registradas$Tratamiento=="Testigo",]
+  testigo$Testigo_muertas_acumuladas <- testigo$Retiradas + testigo$Muertas
+  names(testigo)[names(testigo)=="Sin_registro"] <- "Testigo_sin_registro"
+  a <- merge(a,testigo[c(comparacion,"Testigo_muertas_acumuladas","Testigo_sin_registro")],
+             by=comparacion,all.x=TRUE)
+  acumulada <- ifelse(a$Sin_registro==0,100*a$Muertas_acumuladas/a$Previstas,NA_real_)
+  control <- ifelse(!is.na(a$Testigo_sin_registro) & a$Testigo_sin_registro==0,
+                    100*a$Testigo_muertas_acumuladas/a$Previstas,NA_real_)
+  a$Mortalidad_acumulada_tratamiento_pct <- round(acumulada,2)
+  a$Mortalidad_acumulada_testigo_pct <- round(control,2)
+  a$Mortalidad_corregida_Abbott_pct <- round(abbott_pct(acumulada,control),2)
+  a$Estado_Abbott <- ifelse(is.na(control),"No calculable: testigo sin lecturas completas",
+    ifelse(control==100,"No calculable: testigo con mortalidad del 100 %",
+      ifelse(is.na(acumulada),"No calculable: tratamiento sin lecturas completas","Calculada")))
+  a <- a[order(a$Producto,match(a$Estadio,c("VE","V1","V2","V3")),a$Horas,match(a$Tratamiento,grupos)),
+    c(comparacion,"Tratamiento","Mortalidad_observada_pct","Muertas_acumuladas","Sin_registro",
+      "Testigo_muertas_acumuladas","Testigo_sin_registro","Mortalidad_acumulada_tratamiento_pct",
+      "Mortalidad_acumulada_testigo_pct","Mortalidad_corregida_Abbott_pct","Estado_Abbott")]
   dir.create(salida,recursive=TRUE,showWarnings=FALSE)
   guardar <- function(x,n) write.csv2(x,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
   guardar(t,"resumen_por_ronda.csv")
+  guardar(a,"mortalidad_corregida_abbott.csv")
+  grafico_abbott_espomero(a,file.path(salida,"mortalidad_corregida_abbott.svg"))
   guardar(revisar,"revisar_macetas.csv")
   if (demo) guardar(entrada,"lecturas_demo.csv")
   reporte <- c(if (demo) "DATOS SIMULADOS. No representan eficacia de ningún producto.",
@@ -124,7 +211,12 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     "Sin registro no significa muerto. Con 0 lecturas el porcentaje no se calcula. Una muerte retira la maceta desde la siguiente ronda, sin volver a contarla.",
     "Se usan 15 macetas previstas por producto, estadio y grupo. No se combinan productos, estadios ni testigos.",
     if (usar_calendario) "Rondas estándar más rondas registradas. Para un cronograma editado, usá --solo-rondas-registradas." else "Se muestran las rondas presentes en el CSV, sin agregar el calendario estándar.",
-    "Las rondas repiten macetas: no son réplicas independientes. No se infiere eficacia ni se comparan estadios como si compartieran calendario."
+    "Abbott usa mortalidad acumulada por ronda, con el testigo del mismo producto, estadio y hora. Las muertes previas confirmadas se incluyen una sola vez.",
+    "Abbott no se calcula si faltan registros en el tratamiento o testigo, o si la mortalidad del testigo es 100 %. No se imputa ninguna muerte.",
+    "Un resultado negativo indica menor mortalidad acumulada en el tratamiento que en el testigo; no se fuerza a cero.",
+    "El grafico de Abbott muestra puntos sin unir; las rondas no calculables no se dibujan.",
+    "Referencia: Abbott (1925), doi:10.1093/jee/18.2.265a.",
+    "Las rondas repiten macetas: no son réplicas independientes. La corrección es descriptiva."
   )
   writeLines(enc2utf8(reporte),file.path(salida,"LEEME_resultados.txt"),useBytes=TRUE)
   dibujar <- function() {
@@ -149,7 +241,7 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   }
   dibujar()
   message("Espomero: resultados guardados en ", salida)
-  invisible(list(resumen=t,revisar=revisar))
+  invisible(list(resumen=t,abbott=a,revisar=revisar))
 }
 
 if (sys.nframe()==0L) {

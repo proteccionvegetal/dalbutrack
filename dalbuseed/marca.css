@@ -19,7 +19,7 @@ header{background:linear-gradient(100deg,#251634,#1d132c 53%,#331727);border-col
 .overline{color:#e3bded;letter-spacing:.09em;font-size:.78rem}
 header .fs{border-radius:999px;min-height:37px;min-width:38px;padding:.25rem .72rem;background:#281830;border-color:#a15b7e;color:#ffdfea}
 header .fs b{font-size:1.05rem;line-height:1}
-.tabs{grid-template-columns:repeat(4,minmax(0,1fr));gap:.3rem;padding:.24rem;margin:.05rem 0 .63rem;border-radius:.82rem;background:#1b1025;box-shadow:inset 0 2px 8px #12091ec4;border:1px solid #654466}
+.tabs{grid-template-columns:repeat(5,minmax(0,1fr));gap:.3rem;padding:.24rem;margin:.05rem 0 .63rem;border-radius:.82rem;background:#1b1025;box-shadow:inset 0 2px 8px #12091ec4;border:1px solid #654466}
 .tabs button{min-height:42px;border:1px solid transparent;border-radius:.64rem;background:transparent;color:#eedbee;box-shadow:none}
 .tabs button[aria-pressed=true]{background:linear-gradient(140deg,#6b367d,#8f3b65);color:#fff3fb;border-color:#bb789e;box-shadow:inset 0 1px 0 #ffe0f436,0 0 9px #ed658d26}
 .heading{position:relative;isolation:isolate;overflow:hidden;align-items:flex-start;padding:clamp(.78rem,2.5vw,1.35rem);border:1px solid #805375;border-radius:.95rem;background:radial-gradient(ellipse at 84% 96%,#ae36504a,transparent 62%),linear-gradient(141deg,#462358,#2b183d 55%,#261727);box-shadow:var(--glass)}

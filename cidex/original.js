@@ -435,16 +435,20 @@ function paintMamStats(){
 for(const id of ['stats-treatment','stats-round']){
  $(id).addEventListener('change',()=>{const o=summarizeMamStats(db.r);if(o.summary.length)paintStatsComparison(o)});
 }
-let ledgerStatsSelected=false;
+let ledgerStatsSelected=false, ledgerAbbottSelected=false;
 function syncLedgerPanels(){
  const combined=desktopAnalysis.matches&&!sheetOn();
- $('mam-stats').hidden=!combined&&!ledgerStatsSelected;
- $('mam-readings').hidden=!combined&&ledgerStatsSelected;
+ $('mam-stats').hidden=ledgerAbbottSelected||(!combined&&!ledgerStatsSelected);
+ $('mam-readings').hidden=ledgerAbbottSelected||(!combined&&ledgerStatsSelected);
+ $('mam-abbott').hidden=!ledgerAbbottSelected;
  updateMamR();
 }
 function mamStatTab(showStats){
- ledgerStatsSelected=showStats;
- $('tab-stats').setAttribute('aria-pressed',String(showStats));$('tab-readings').setAttribute('aria-pressed',String(!showStats));
+ ledgerStatsSelected=showStats===true;
+ ledgerAbbottSelected=showStats==='abbott';
+ $('tab-stats').setAttribute('aria-pressed',String(ledgerStatsSelected));
+ $('tab-readings').setAttribute('aria-pressed',String(!ledgerStatsSelected&&!ledgerAbbottSelected));
+ $('tab-abbott').setAttribute('aria-pressed',String(ledgerAbbottSelected));
  syncLedgerPanels();
  if(!$('mam-stats').hidden&&view==='saved')paintMamStats();
 }
@@ -485,7 +489,7 @@ function downloadMamStatsCsv(){
 }
 
 const mamStatsR="# MambrinCidex / TagoLab — Mortalidad por tratamiento y ronda\n# Dentro de TagoLab, importá el CSV y ejecutá este código en el editor R.\n# En R de escritorio, poné mambrincidex-tagolab.csv en la carpeta de trabajo.\nd <- if (exists(\"datos\", inherits = FALSE)) as.data.frame(datos) else\n  read.csv2(\"mambrincidex-tagolab.csv\", dec = \".\", fileEncoding = \"UTF-8-BOM\", check.names = FALSE)\nreq <- c(\"Tratamiento\",\"Unidad\",\"Ronda\",\"Horas_desde_primera\",\"Vivos\",\"Muertos\",\"No_encontrados\")\nstopifnot(all(req %in% names(d)), nrow(d) > 0L)\nfor (col in req[4:7]) d[[col]] <- as.numeric(as.character(d[[col]]))\nstopifnot(!anyNA(d[req]), all(as.matrix(d[req[5:7]]) >= 0),\n          !anyDuplicated(d[c(\"Unidad\", \"Ronda\")]))\nkeys <- c(\"Tratamiento\",\"Ronda\",\"Horas_desde_primera\")\nm <- aggregate(d[req[5:7]], d[keys], sum)\nu <- aggregate(list(Macetas = d$Unidad), d[keys], function(x) length(unique(x)))\nm <- merge(m, u, by = keys)\nm$Encontrados <- m$Vivos + m$Muertos\nm$Mortalidad_pct <- ifelse(m$Encontrados > 0, 100 * m$Muertos/m$Encontrados, NA_real_)\nm <- m[order(m$Horas_desde_primera, m$Tratamiento), ]\nprint(m, row.names = FALSE)\ncat(\"\\nPrimera ronda con al menos 13/25 muertes confirmadas y cinco macetas (descriptivo):\\n\")\nfor (tr in unique(as.character(m$Tratamiento))) {\n  x <- m[m$Tratamiento == tr & m$Macetas == 5 &\n         m$Encontrados + m$No_encontrados == 25 & m$Muertos >= 13, ]\n  cat(tr, \": \", if (nrow(x)) as.character(x$Ronda[1]) else \"no alcanzada o sin datos completos\", \"\\n\", sep=\"\")\n}\ncat(\"\\nLos no encontrados no son muertos. Cada maceta es la unidad experimental, con observaciones repetidas.\\n\")\n# El eje usa tiempo desde la primera ronda registrada, no desde la aplicación.\ngroups <- unique(as.character(m$Tratamiento))\nts <- sort(unique(m$Horas_desde_primera))\ncols <- hcl.colors(length(groups), \"Dark 3\")\nplot(range(ts) + if (length(ts)==1L) c(-0.5,0.5) else c(0,0), c(0,100),\n     type=\"n\", xlab=\"Horas desde la primera ronda\", ylab=\"Mortalidad observada (%)\",\n     main=\"MambrinCidex: mortalidad por insecticida\")\nabline(h=50, lty=3, col=\"grey60\")\nfor (i in seq_along(groups)) {\n  g <- m[m$Tratamiento==groups[i], ]\n  lines(ts, g$Mortalidad_pct[match(ts, g$Horas_desde_primera)],\n        type=\"o\", col=cols[i], pch=19, lwd=2)\n}\nlegend(\"topleft\", legend=groups, col=cols, lty=1, pch=19, bty=\"n\")\n";
-function paintRows(){if(campoSession)return;rounds();if(!$("mam-stats").hidden)paintMamStats();const total=db.r;$('score-readings').textContent=total.length;$('score-pots').textContent=new Set(total.map(r=>r.t+'|'+r.p)).size;$('score-rounds').textContent=new Set(total.map(slot)).size;const rows=visibleRows();$('n').textContent=db.r.length?'('+db.r.length+')':'';$('empty').textContent=rows.length?rows.length+(rows.length===1?' lectura en vista.':' lecturas en vista.')+' Totales por lectura.':(db.r.length?'No hay lecturas con estos filtros.':'Todavía no hay lecturas guardadas.');$('csv').disabled=!rows.length;$('xlsx').disabled=!rows.length;
+function paintRows(){if(campoSession)return;rounds();if(!$("mam-stats").hidden)paintMamStats();else if(!$("mam-abbott").hidden)updateMamR();const total=db.r;$('score-readings').textContent=total.length;$('score-pots').textContent=new Set(total.map(r=>r.t+'|'+r.p)).size;$('score-rounds').textContent=new Set(total.map(slot)).size;const rows=visibleRows();$('n').textContent=db.r.length?'('+db.r.length+')':'';$('empty').textContent=rows.length?rows.length+(rows.length===1?' lectura en vista.':' lecturas en vista.')+' Totales por lectura.':(db.r.length?'No hay lecturas con estos filtros.':'Todavía no hay lecturas guardadas.');$('csv').disabled=!rows.length;$('xlsx').disabled=!rows.length;
  $('ledger-table').hidden=!rows.length;$('ledger-cards').hidden=!rows.length;
  $('rows').replaceChildren(...rows.map(r=>{const c=count(r.b),tr=el('tr');[momentText(r),treatmentLabel(r.t),r.p,authorLabel(r),c.alive,c.dead,c.missing,c.on,c.off].forEach((v,i)=>{const td=el('td',v);if(i===0)td.append(capturedWhen(r));if([4,5,6].includes(i))td.className=['alive-n','dead-n','missing-n'][i-4];tr.append(td)});const td=el('td');td.append(readingActions(r));tr.append(td);return tr}));
  $('ledger-cards').replaceChildren(...rows.map(r=>{const c=count(r.b);const a=el('article');a.className='ledger-card';const dt=el('p',momentText(r));dt.className='muted';const badges=el('div');badges.className='ledger-badges';badges.append(...totalsPills(c));const loc=el('p','Registró: '+authorLabel(r)+' · En planta: '+c.on+' · Fuera: '+c.off+(c.unknown?' · Sin ubicación: '+c.unknown:''));loc.className='muted';a.append(dt,capturedWhen(r),el('h3',treatmentLabel(r.t)+' · Maceta '+r.p),badges,loc,el("p",obsInfo(r).note),readingActions(r));return a}));
@@ -547,6 +551,7 @@ function exportXlsx(){const data=exportData();if(data.length<=1)return;try{downl
  document.addEventListener('fullscreenchange',syncSheet);
  $('tab-readings').addEventListener('click',()=>mamStatTab(false));
  $('tab-stats').addEventListener('click',()=>mamStatTab(true));
+ $('tab-abbott').addEventListener('click',()=>mamStatTab('abbott'));
  $('stats-csv').addEventListener('click',downloadMamStatsCsv);
  $('stats-thesis-xlsx').addEventListener('click',()=>downloadThesis(false));
  $('stats-thesis-html').addEventListener('click',()=>downloadThesis(true));

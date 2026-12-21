@@ -9,8 +9,27 @@ const selectedRun=0, campoSession=null, scopeSuffix=()=>'', viewport=()=>null;
 const knownReadings=()=>db.r, localForPot=r=>campo.find(r);
 const authorLabel=()=> 'Cuenta verificada en servidor';
 const capturedWhen=r=>el('small',r.when?' · '+new Date(r.when).toLocaleString('es-AR'):'');
+let mamAbbott;
 function updateMamR(){
  $('stats-copy-r').disabled=$('stats-r-file').disabled=!db.r.length;
+ const panel=$('stats-abbott');
+ if(!panel||!window.LemarR)return;
+ mamAbbott ||= window.LemarR.mount(panel,{
+  title:'Mortalidad corregida (Abbott) · R', scriptUrl:'./abbott.R?v=1',
+  outputs:[{file:'dalbucidex-abbott.csv',label:'Mortalidad observada y corregida por ronda',type:'csv'},{file:'dalbucidex-abbott.svg',label:'Curvas de mortalidad corregida por ronda',type:'svg'}],
+  getInput(){
+   const o=summarizeMamStats(db.r); if(!o.data.length)return null;
+   const controls=orderedTreatments().filter(isControlTreatment);
+   const classification=id=>controls.length===1?(id===controls[0].id?'testigo':'tratado'):
+    controls.length?'ambiguo':'sin_testigo';
+   const lookup=new Map(o.rounds);
+   // Only readings already present in the authorized view, never profiles or notes.
+   return {csv:window.LemarR.csv(['Id','Tratamiento','Ronda','Minuto','Rol','Maceta','Vivos','Muertos','No_encontrados'],
+    o.data.map(p=>[p.id,p.label,lookup.get(p.minute),p.minute,classification(p.id),p.pot,p.alive,p.dead,p.missing]))};
+  },
+  runCode:'d <- read.csv2("/tmp/lemar/input.csv", dec=".", check.names=FALSE, colClasses="character"); for (k in c("Minuto","Vivos","Muertos","No_encontrados")) d[[k]] <- as.numeric(d[[k]]); dir.create("/tmp/lemar/out", showWarnings=FALSE); o <- cidex_abbott(d); write.csv(o, "/tmp/lemar/out/dalbucidex-abbott.csv", row.names=FALSE, na=""); cidex_abbott_svg(o, "/tmp/lemar/out/dalbucidex-abbott.svg")'
+ });
+ mamAbbott.update();
 }
 $('stats-copy-r').onclick=async()=>{
  try{await navigator.clipboard.writeText(mamStatsR);$('stats-r-status').textContent='Código copiado.'}

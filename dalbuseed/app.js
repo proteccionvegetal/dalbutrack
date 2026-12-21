@@ -1,7 +1,7 @@
 (() => {
 'use strict';
 const m=Espomero,$=id=>document.getElementById(id);
-const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Calendario'};
+const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Calendario',analisis:'Análisis R'};
 const colors={alta:'#e5b5ff',baja:'#ff7eac',testigo:'#ffd2b1'};
 let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1;
 const drafts=new Map();
@@ -32,7 +32,8 @@ function show(v){
  document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
  $('screen-title').textContent=names[v];
  if(v==='ledger')drawTable();else if(v==='report')drawReport();else if(v==='setup')loadConfig();
- if(v!=="report")analisisR?.update();
+ if(v==='analisis' && !$('estadio-analisis').dataset.elegido)$('estadio-analisis').value=s;
+ analisisR?.update();
 }
 function render(){
  const etapaPendiente=inicioPendiente(), bloqueada=!!etapaPendiente;
@@ -94,6 +95,7 @@ function render(){
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
  $('save').hidden=!!groupLeft||!groupMissing||!round();
  $('save').disabled=bloqueada||$('save').hidden||!!remoto&&!remoto.rol.cargar;
+ if(view==='analisis')analisisR?.update();else if(view==='report')drawReport();
 }
 $('round').onchange=e=>{h=Number(e.target.value);choosePot();render();};
 $('product').onchange=e=>{if(remoto?.producto)return;p=e.target.value;choosePot();render();};
@@ -164,19 +166,23 @@ window.addEventListener('beforeunload',event=>{
  if([...drafts.values()].some(x=>x.state)){event.preventDefault();event.returnValue='';}
 });
 const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
- scriptUrl:'./Espomero.R?v=debil1',
+ scriptUrl:'./Espomero.R?v=abbott2',
  getInput:()=>{
-  const filas=records().filter(r=>r.p===p&&r.s===s);
+  const filas=records().filter(r=>r.p===p&&r.s===$('estadio-analisis').value);
   if(!filas.length)return null;
   return {csv:LemarR.csv(['Principio activo','Estado fenológico','Día','Horas desde inicio','Tratamiento','Maceta','Estado del insecto'],
    filas.map(r=>[m.products[r.p],r.s,r.d,r.h,m.groups[r.g],r.n,m.states[r.state]]))};
  },
  runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE)',
- outputs:[{file:'resumen_por_ronda.csv',label:'Resumen por ronda',type:'csv'},
-  {file:'mortalidad_por_producto_y_estadio.pdf',label:'Gráfico en PDF',type:'pdf'},
+ outputs:[{file:'mortalidad_corregida_abbott.csv',label:'Mortalidad corregida · Abbott por ronda',type:'csv'},
+  {file:'mortalidad_corregida_abbott.svg',label:'Gráfico de mortalidad corregida',type:'svg'},
+  {file:'resumen_por_ronda.csv',label:'Resumen de mortalidad observada por ronda',type:'csv'},
+  {file:'mortalidad_por_producto_y_estadio.pdf',label:'Gráfico de mortalidad observada en PDF',type:'pdf'},
   {file:'revisar_macetas.csv',label:'Lecturas para revisar',type:'csv',open:false},
   {file:'LEEME_resultados.txt',label:'Cómo leer los resultados',type:'txt',open:false}]
 });
+for(const id of m.stages)$('estadio-analisis').append(opt(id,id));
+$('estadio-analisis').onchange=()=>{$('estadio-analisis').dataset.elegido='1';analisisR?.update();};
 const sorted=list=>list.sort((a,b)=>a.s.localeCompare(b.s)||a.h-b.h||a.p.localeCompare(b.p)||a.g.localeCompare(b.g)||a.n-b.n);
 const rowsInView=()=>sorted(records().filter(r=>!$('table-filter').checked||(r.p===p&&r.s===s)));
 function tr(values){const row=E('tr');for(const v of values)row.append(E('td',v));return row;}
@@ -263,7 +269,6 @@ function drawReport(){
  for(const text of ['Ronda',...groups.map(g=>m.groups[g])])th.append(E('th',text));head.append(th);table.append(head,body);
  body.replaceChildren(...time.map(t=>tr([label(t),...groups.map(g=>{const a=m.summarize(list.filter(r=>r.h===t.h&&r.g===g));return a.n?a.dead+'/'+a.n+' · '+fmt(a.percent):m.activePots(deaths,{p,s,g,h:t.h}).length?'Pendiente':'Sin seguimiento';})])));
  $('report-table').replaceChildren(table);
- analisisR?.update();
 }
 for(const id of m.stages)$('config-stage').append(opt(id,id));
 let mesCalendario=null,diaElegido="";
