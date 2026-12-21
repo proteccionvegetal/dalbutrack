@@ -42,7 +42,7 @@
   if(p.caja.matches(':popover-open'))p.caja.hidePopover();
   if(foco&&p.b.isConnected&&!p.b.disabled)p.b.focus();
  }
- function bloque(p,lista,op,etiqueta){
+ function bloque(p,lista,op,etiqueta,soloGrupo=false){
   const filas=op.filter(habilitada);
   if(filas.length<2)return;
   const b=document.createElement('button'),t=document.createElement('span'),n=document.createElement('span');
@@ -50,7 +50,8 @@
   t.textContent=etiqueta;n.className='dal-picker-cuenta';
   b.append(t,n);b.setAttribute('aria-label',etiqueta);
   b.onclick=()=>{
-   const marcar=!filas.every(o=>o.selected);
+   const marcar=!filas.every(o=>o.selected)||soloGrupo&&opciones(p.s).some(o=>o.selected&&!filas.includes(o));
+   if(marcar&&soloGrupo)opciones(p.s).forEach(o=>{if(!filas.includes(o))o.selected=false;});
    filas.forEach(o=>{o.selected=marcar;});cambiar(p);
   };
   p.lotes.push({rows:filas,b});lista.append(b);
@@ -61,7 +62,7 @@
   if(p.s.multiple){
    bloque(p,p.lotesBar,ops.filter(o=>o.dataset.noGlobal!=='true'),'Todos los ensayos');
    for(const grupo of p.s.querySelectorAll('optgroup[data-lote]')){
-    bloque(p,p.lotesBar,ops.filter(o=>o.parentElement===grupo),grupo.dataset.lote);
+    bloque(p,p.lotesBar,ops.filter(o=>o.parentElement===grupo),grupo.dataset.lote,true);
    }
   }
   let grupoAnterior=null,destino=p.lista;

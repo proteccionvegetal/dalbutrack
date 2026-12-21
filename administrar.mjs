@@ -1,4 +1,4 @@
-import {iniciarDirectorio} from './cidex-directorio.mjs?v=fecha1';
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=lote1';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=sub1';
 const $=id=>document.getElementById(id), gestion=new URLSearchParams(location.search).get('pantalla')==='ensayos';
 let client;try{client=window.parent!==window?window.parent.dalbuSesionParaModulo?.(window):null;}catch{}

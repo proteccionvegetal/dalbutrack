@@ -8,6 +8,12 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  const grupo=()=>{const r=seleccionados();return r.length>1?r:null;};
  const valores=row=>modificados.get(row.ensayo_id)||row;
  const pending=id=>modificados.has(id);
+ function loteCurasemillas(rows){
+  if(!rows?.length||rows.some(r=>!r.producto||r.pausado))return null;
+  const cuenta=!!perfil?.correo&&(perfil.cuenta_confirmada||rows.every(r=>r.vinculado));
+  const elegibles=rows.filter(r=>r.guardado&&!r.aplicado);
+  return {cuenta,elegibles,pendientes:rows.some(r=>pending(r.ensayo_id)),vincular:!rows.every(r=>r.vinculado)};
+ }
  const texto=msg=>{info.textContent=msg;};
  function recrearOpciones(){
   const opciones=[];
@@ -38,13 +44,15 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
     (input.name==='calendario'&&(rows||[row]).every(r=>r&&!r.producto)&&!vals?.calendario&&!(rows||[]).some(r=>valores(r).calendario));
   }
   field.disabled=(!row&&!rows)||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
-  aplicar.hidden=!!row?.pausado||!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
-  aplicar.disabled=ocupado;
+  const lote=loteCurasemillas(rows);
+  aplicar.hidden=!lote&&(!!row?.pausado||!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id));
+  aplicar.disabled=ocupado||!!lote&&(!lote.cuenta||!lote.elegibles.length||lote.pendientes);
+  aplicar.textContent=lote?'Aplicar a cuenta ('+lote.elegibles.length+')':'Aplicar a cuenta';
   $('perm-inicio').hidden=!row||!!row.producto||row.pausado||!row.vinculado||!row.ver||!row.aplicado||pending(row.ensayo_id);
   autorizarInicio.disabled=ocupado;
   usarCorreo.hidden=!row||!row.producto||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
   usarCorreo.disabled=ocupado||!abrirConCorreo;
-  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?(row.producto?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'La cuenta debe estar vinculada al perfil antes de aplicar acceso.'):'Borrador: no habilita acceso.';
+  $('perm-etiqueta').textContent=lote?(!lote.cuenta?'El correo de esta ficha tiene que corresponder a una cuenta confirmada.':lote.pendientes?'Guardá los cambios antes de aplicar el acceso.':lote.elegibles.length?'Podés aplicar '+lote.elegibles.length+' curasemillas guardados de una sola vez.':rows.every(r=>r.aplicado)?'Los permisos de esta selección ya están aplicados.':'Marcá y guardá los permisos antes de aplicarlos.'):rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?(row.producto?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'La cuenta debe estar vinculada al perfil antes de aplicar acceso.'):'Borrador: no habilita acceso.';
  }
  async function abrir(){
   if(!perfil||ocupado||cargado)return;
@@ -89,7 +97,16 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   const v=valores(row);void abrirConCorreo({ensayo_id:row.ensayo_id,...Object.fromEntries(claves.map(k=>[k,!!v[k]]))});
  };
  aplicar.onclick=()=>{
-  const row=seleccionado();if(ocupado||aplicar.hidden||!row||!perfil?.correo)return;
+  const row=seleccionado(), lote=loteCurasemillas(grupo());
+  if(ocupado||aplicar.hidden||aplicar.disabled||!perfil?.correo)return;
+  if(lote){
+   aplicarClave={perfil:perfil.id,ensayos:lote.elegibles.map(x=>x.ensayo_id),correo:perfil.correo,vincular:lote.vincular,seq};
+   $('perm-confirmar-titulo').textContent=lote.vincular?'Vincular cuenta y aplicar acceso':'Aplicar acceso en varios ensayos';
+   $('perm-confirmar-accion').textContent=lote.vincular?'Vincular y aplicar':'Aplicar permisos';
+   $('perm-confirmar-texto').textContent=(lote.vincular?'Vincular el perfil a la cuenta confirmada '+perfil.correo+' y aplicar':'Aplicar a '+perfil.correo)+' los permisos guardados en '+lote.elegibles.length+' curasemillas. No cambia otros ensayos.';
+   modal.showModal();return;
+  }
+  if(!row)return;
   aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq,real:!row.producto,inicio:false};
   $('perm-confirmar-titulo').textContent='Aplicar acceso';$('perm-confirmar-accion').textContent='Aplicar permisos';
   $('perm-confirmar-texto').textContent='Aplicar los permisos guardados para '+perfil.correo+' en '+row.nombre+'. No modifica otros ensayos.';
@@ -108,6 +125,13 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   if(modal.returnValue!=='apply'||!a||a.seq!==seq||ocupado)return;
   ocupado=true;pintar();
   try{
+   if(a.ensayos){
+    const r=await client.rpc('dalbu_aplicar_curasemillas_lote',{p_perfil:a.perfil,p_ensayos:a.ensayos,p_correo_confirmado:a.correo,p_vincular:a.vincular});
+    if(a.seq!==seq)return;
+    if(r.error||r.data!==a.ensayos.length){texto('No se aplicó ningún permiso. Revisá el correo y que los curasemillas sigan activos.');return;}
+    for(const r of base){r.vinculado=true;if(a.ensayos.includes(r.ensayo_id))r.aplicado=true;}
+    texto('Permisos aplicados en '+a.ensayos.length+' curasemillas.');return;
+   }
    const r=await client.rpc(a.inicio?'dalbu_real_autorizar_inicio':a.real?'dalbu_real_aplicar_permiso':'dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
    if(a.seq!==seq)return;
    if(a.inicio){
