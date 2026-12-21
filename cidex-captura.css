@@ -1,0 +1,17 @@
+#cidex-captura .toolbar{align-items:start}#cidex-captura .toolbar .actions{margin-top:0}
+#cidex-form{margin:1rem 0;padding:.9rem 0;border-block:1px solid var(--line)}
+#cidex-form h3{margin:0 0 .25rem}.cidex-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+#cidex-form label{display:grid;gap:.22rem;color:var(--text);font-weight:650}#cidex-form input,#cidex-form textarea{font-weight:400}
+#cidex-nuevo,#cidex-guardar{background:var(--mint);color:#16251d}
+.cidex-scroll{overflow:auto;margin-top:1rem}.cidex-scroll table{width:100%;border-collapse:collapse}
+.cidex-scroll th,.cidex-scroll td{text-align:start;vertical-align:top;padding:.55rem .46rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.cidex-scroll caption{text-align:start;font-weight:750;padding:0 0 .5rem}.cidex-scroll th{font-size:.84rem;color:var(--soft)}.cidex-scroll td{font-size:.91rem}
+.cidex-fila-acciones button{margin:.16rem .16rem .16rem 0}.cidex-scroll td:nth-child(9){white-space:pre-wrap}
+#cidex-vacio{color:var(--soft)}
+@media(max-width:620px){
+ .cidex-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .cidex-scroll table,.cidex-scroll tbody{display:block}.cidex-scroll thead{block-size:1px;inline-size:1px;position:absolute;clip-path:inset(50%);overflow:hidden}
+ .cidex-scroll tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:.65rem;margin:.45rem 0;padding:.42rem}
+ .cidex-scroll td{border:0;padding:.3rem}.cidex-scroll td::before{content:attr(data-label);display:block;font-size:.73rem;color:var(--soft)}
+ .cidex-scroll td:nth-child(n+9){grid-column:1/-1}.cidex-scroll td:empty{display:none}
+}

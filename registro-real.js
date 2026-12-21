@@ -16,19 +16,20 @@ function bridge(){
  }catch{return null;}
 }
 const client=trial&&bridge();
+let cidex=null;
 let uid=null, rights=null, editing=null, target=null, baseline='', busy=false, epoch=0, refreshed=0, subscription, timer;
 const say=message=>{status.textContent=message;};
 const content=()=>JSON.stringify(fields.map(e=>e.value));
 const dateDirty=()=>!startForm.hidden&&startDate.value!==startBase;
 const entryDirty=()=>!panel.hidden&&content()!==baseline;
-Object.defineProperty(window,'dalbuRealSinGuardar',{value:()=>busy||entryDirty()||dateDirty()});
+Object.defineProperty(window,'dalbuRealSinGuardar',{value:()=>busy||entryDirty()||dateDirty()||!!cidex?.dirty()});
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 const authDenied=error=>['42501','PGRST301','PGRST302','PGRST303'].includes(error?.code)||[401,403].includes(error?.status);
 function clearEditor(){
  editing=null; baseline=''; form.reset(); panel.hidden=true;
 }
 function hide(message){
- epoch++; rights=null; target=null; busy=false; journal.hidden=true; list.replaceChildren(); clearEditor(); if(modal.open)modal.close(); clearStart(); say(message);
+ epoch++; rights=null; cidex?.reset(); target=null; busy=false; journal.hidden=true; list.replaceChildren(); clearEditor(); if(modal.open)modal.close(); clearStart(); say(message);
 }
 function release(message){
  hide(message);uid=null;
@@ -37,7 +38,7 @@ function release(message){
 }
 function lock(enabled){
  fields.forEach(e=>{e.disabled=enabled;});for(const id of ['nuevo','guardar','cancelar'])$(id).disabled=enabled;
- refreshStartControls();
+ refreshStartControls();cidex?.renderControls();
 }
 function clearStart(){
  start=null;startBase='';startRevision=null;startDate.value='';startForm.hidden=true;startPanel.hidden=true;
@@ -95,7 +96,7 @@ function edit(entry){
  if(!rights?.ver||busy||(entry?!rights.editar:!rights.cargar))return;
  if(entryDirty()&&!confirm('¿Descartar los cambios sin guardar?'))return;
  lock(false);editing=entry;
- $('form-titulo').textContent=entry?'Editar registro':'Nuevo registro';
+ $('form-titulo').textContent=entry?(key==='cidex'?'Editar nota':'Editar registro'):(key==='cidex'?'Nueva nota':'Nuevo registro');
  fields[0].value=entry?.fecha||localDay();fields[1].value=entry?.referencia||'';fields[2].value=entry?.observacion||'';
  baseline=content();panel.hidden=false;fields[1].focus();
 }
@@ -142,7 +143,7 @@ async function refresh(message='',startMessage){
   rights={ver:true,cargar:row.cargar===true,editar:row.editar===true,borrar:row.borrar===true,admin:row.admin===true};
   const actual=Array.isArray(inicio.data)&&inicio.data.length===1?inicio.data[0]:null;
   const validStart=actual&&(actual.fecha===null||(typeof actual.fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(actual.fecha)))&&Number.isInteger(actual.revision)&&actual.revision>=0&&typeof actual.puede_fijar==='boolean';
-  displayStart(validStart?actual:null,startMessage);
+  displayStart(validStart?actual:null,startMessage);cidex?.setAccess(rights,validStart?actual:null);
   if(!panel.hidden&&(editing?!rights.editar:!rights.cargar))clearEditor();
   if(modal.open&&!rights.borrar){target=null;modal.close();}
   journal.hidden=false;$('nuevo').hidden=!rights.cargar;$('rol').textContent=rights.cargar||rights.editar||rights.borrar?'Acceso autorizado':'Solo lectura';
@@ -165,6 +166,15 @@ async function write(name,args,success,next){
 }
 if(trial){$('titulo').textContent=trial.name;document.title=trial.name+' · Registro privado';}
 if(!client){hide('Entrá desde DalbuTrack para consultar el ensayo.');return;}
+if(key==='cidex'){
+ $('lista-titulo').textContent='Notas del ensayo';$('nuevo').textContent='Nueva nota';
+ $('vacio').textContent='Todavía no hay notas en esta edición.';
+ if(typeof window.dalbuPrepararCidex==='function')cidex=window.dalbuPrepararCidex({
+  client,current:()=>client===bridge()&&!!rights?.ver,busyGlobal:()=>busy,
+  onDenied:()=>hide('No se pudo comprobar el acceso a DalbuCidex. Volvé a abrir el ensayo.')
+ });
+ delete window.dalbuPrepararCidex;
+}
 startDate.oninput=refreshStartControls;
 $('inicio-restablecer').onclick=()=>{
  if(!start?.puede_fijar||busy)return;
