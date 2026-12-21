@@ -1,13 +1,21 @@
 <!doctype html>
-<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0b100e">
-<title>DalbuTrack · Acceso en pausa</title>
-
-<style>
-:root{color-scheme:dark;--fondo:#0b100e;--panel:#122018;--texto:#eef4e7;--suave:#c2d8b8;--acento:#b6f469}
-*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-items:center;padding:1rem 1rem 4rem;background:radial-gradient(ellipse at top,#1c2e22,var(--fondo) 60%);color:var(--texto);font:1rem/1.55 system-ui,sans-serif}
-main{width:min(100%,34rem);padding:clamp(1.3rem,6vw,2.3rem);background:var(--panel);border:1px solid #87a77388;border-radius:1rem;box-shadow:0 12px 48px #0007}
-.tag{margin:0;color:var(--acento);font-size:.82rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}h1{line-height:1.12;margin:.45rem 0 .9rem;font-size:clamp(1.65rem,6vw,2.55rem);letter-spacing:-.035em}.note{color:var(--suave);margin:0 0 1.25rem}
-a.action{display:inline-flex;align-items:center;min-height:44px;padding:.58rem .95rem;border-radius:.5rem;background:var(--acento);color:#142115;font-weight:750;text-decoration:none}a.action:hover{text-decoration:underline}a.action:focus-visible{outline:2px solid white;outline-offset:4px}
-</style></head>
-<body><main><p class="tag">DalbuTrack · Ensayo real</p><h1>El acceso al ensayo está en pausa</h1><p class="note">Por ahora no está disponible el ingreso al ensayo ni la activación de cuentas. El croquis 3D se puede seguir consultando.</p><a class="action" href="./croquis-3d.html">Abrir croquis 3D</a></main></body></html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1713"><title>DalbuTrack</title><link rel="manifest" href="./dalbutrack.webmanifest"><link rel="icon" href="./dalbutrack-192.png"><link rel="apple-touch-icon" href="./dalbutrack-192.png"><link rel="stylesheet" href="./dalbutrack-hub.css?v=1"></head>
+<body>
+<header class="mast"><a class="logo" href="#" aria-label="Inicio de DalbuTrack"><img src="./dalbutrack-192.png" alt="" width="35" height="35">DalbuTrack</a><button type="button" id="hub-back" hidden>← Módulos</button><button type="button" id="hub-install">Instalar</button></header>
+<main id="hub-home">
+ <section class="hero"><p class="eyebrow">Protección Vegetal</p><h1>Elegí tu ensayo</h1><p>Una sola app para entrar a cada sistema.</p></section>
+ <nav class="modules" aria-label="Módulos">
+  <a href="#dalbuseed" class="module seed"><span class="ordinal">01 · CURASEMILLAS</span><strong>DalbuSeed</strong><span>Macetas, lecturas y avance por estadio.</span><span class="action">Abrir DalbuSeed <span aria-hidden="true">↗</span></span></a>
+  <a href="#dalbucidex" class="module cidex"><span class="ordinal">02 · INSECTICIDAS</span><strong>DalbuCidex</strong><span>Simulador disponible. El ensayo real sigue en pausa.</span><span class="action">Abrir DalbuCidex <span aria-hidden="true">↗</span></span></a>
+  <a href="#infectivas" class="module field"><span class="ordinal">03 · INFECTIVAS</span><strong>DalbuTrack</strong><span>Croquis 3D del ensayo y estado del acceso.</span><span class="action">Abrir Infectivas <span aria-hidden="true">↗</span></span></a>
+ </nav>
+ <p id="hub-network" role="status"></p>
+</main>
+<section id="hub-module" hidden aria-label="Módulo seleccionado"></section>
+<dialog id="hub-install-help" aria-labelledby="install-title"><h2 id="install-title">Instalar DalbuTrack</h2>
+<p><strong>Android:</strong> abrí en Chrome y elegí ⋮ → Instalar app o Agregar a la pantalla principal.</p>
+<p><strong>PC:</strong> usá Chrome o Edge y elegí Instalar DalbuTrack en el menú de aplicaciones.</p>
+<p><strong>iPhone/iPad:</strong> en Safari, Compartir → Agregar a pantalla de inicio.</p>
+<form method="dialog"><button>Cerrar</button></form></dialog>
+<script src="./dalbutrack-hub.js?v=1" defer></script>
+</body></html>

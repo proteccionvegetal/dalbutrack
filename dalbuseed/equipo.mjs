@@ -1,0 +1,98 @@
+import {conectarEnsayo} from './comun.mjs';
+const createClient=window.supabase?.createClient;
+const config={url:window.DALBUTRACK_CONFIG?.url,key:window.DALBUTRACK_CONFIG?.publishableKey};
+if(createClient) iniciarConfiguracion();
+function iniciarConfiguracion(){
+if(/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(config.url||'') &&
+ /^sb_publishable_[A-Za-z0-9_-]+$/.test(config.key||'')) preparar(config);
+}
+
+function preparar({url,key}){
+ const client=createClient(url,key,{auth:{storageKey:'tagoseed-auth-session-v1',detectSessionInUrl:false}});
+ const $=id=>document.getElementById(id);
+ const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
+ const form=$('tagoseed-login'), launch=$('tagoseed-online');
+ let conectado, activo, cuenta, receptor, cambio=false, secuencia=0;
+ const text=(s)=>{aviso.textContent=s;};
+ const estado=(s)=>{$('tagoseed-estado').textContent=s;};
+ function failClosed(){
+   conectado?.cerrar();
+   const abierto=!!receptor;
+   receptor?.revocar();receptor=null;
+   activo=null;cuenta=null;
+   if(abierto)return;
+   $('tagoseed-modulos').hidden=true;
+   lista.replaceChildren();
+   form.hidden=false;
+   estado('Sesión cerrada');
+   if(!dialog.open)dialog.showModal();
+ }
+ launch.hidden=false;
+ launch.onclick=async()=>{
+   if(!dialog.open)dialog.showModal();
+   if(!activo)await refrescar();
+ };
+ async function refrescar(){
+   const turno=++secuencia;
+   const {data:{user}={},error}=await client.auth.getUser();
+   if(turno!==secuencia)return;
+   form.hidden=!!user&&!error;
+   $('tagoseed-salir').hidden=!user||!!error;
+   lista.replaceChildren();
+   if(!user||error){text('Ingresá con tu cuenta autorizada de Protección Vegetal.');return;}
+   cuenta=user.id;
+   text('Buscando ensayos disponibles…');
+   const {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol');
+   const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre');
+   if(turno!==secuencia)return;
+   if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
+   for(const item of data||[]){
+     const rol=miembros?.find(x=>x.ensayo_id===item.id)?.rol;
+     if(!rol)continue;
+     const b=document.createElement('button');b.type='button';b.textContent=item.nombre+' · '+(rol==='edicion'?'Editar':'Solo lectura');
+     b.onclick=()=>entrar(item,rol,b);lista.append(b);
+   }
+   text(lista.childElementCount?'Elegí el ensayo compartido.':'Esta cuenta todavía no tiene un ensayo asignado.');
+ }
+ async function entrar(item,rol,boton){
+   if(cambio||activo)return;
+   if(!window.DalbuSeedCaptura?.puedeCambiar()){text('Guardá primero las lecturas locales que tenés abiertas.');return;}
+   cambio=true;boton.disabled=true;
+   try{
+     const adapter=window.DalbuSeedCaptura;
+     let snapshot;
+     conectado=conectarEnsayo(client,item.id,{
+       validar:adapter.validar,onStatus:estado,
+       onSnapshot:(datos,revision)=>{snapshot={datos,revision};receptor?.actualizar(snapshot);},
+     });
+     const canal=conectado;
+     await canal.iniciar();
+     if(conectado!==canal||!cuenta||!snapshot)throw Error();
+     receptor=adapter.conectar(snapshot, rol, (...args)=>canal.guardar(...args));
+     activo=item.id;launch.textContent='Ensayo conectado';
+     $('tagoseed-modulos').hidden=false; form.hidden=true; lista.replaceChildren();
+     text(item.nombre);dialog.close();
+   }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar sin afectar los datos locales.');}
+   finally{cambio=false;boton.disabled=false;}
+ }
+ form.onsubmit=async e=>{
+   e.preventDefault();
+   if(cambio)return;
+   const b=form.querySelector('button[type=submit]');b.disabled=true;
+   try{
+     const {error}=await client.auth.signInWithPassword({email:form.elements.email.value.trim(),password:form.elements.password.value});
+     if(error){text('No se pudo ingresar. Revisá la cuenta y la contraseña.');return;}
+     await refrescar();
+   }catch{text('No se pudo contactar el servidor.');}
+   finally{form.elements.password.value='';b.disabled=false;}
+ };
+ $('tagoseed-salir').onclick=async()=>{
+   if(activo&&!window.DalbuSeedCaptura?.puedeCambiar()){
+     text('Guardá o descartá las lecturas pendientes antes de cerrar sesión.');return;
+   }
+   failClosed();await client.auth.signOut({scope:'local'});location.reload();
+ };
+ client.auth.onAuthStateChange((event,session)=>{
+   if(event==='SIGNED_OUT'||(cuenta&&session?.user?.id!==cuenta))setTimeout(()=>{const abierto=!!activo;failClosed();if(abierto)location.reload();},0);
+ });
+}

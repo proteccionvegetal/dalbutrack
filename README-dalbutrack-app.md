@@ -1,0 +1,3 @@
+# DalbuTrack instalable
+La portada de DalbuTrack es la única instalación necesaria. DalbuSeed (curasemillas), DalbuCidex (simulador de insecticidas) e Infectivas se eligen desde el panel. Los borradores permanecen abiertos al volver al selector durante la misma sesión. No se reabre el ensayo real pausado.
+DalbuSeed mantiene el guardado local anterior en este origen. Su opción Ensayo en vivo usa las tablas dedicadas de supabase/dalbuseed.sql: solo ven datos los integrantes asignados expresamente. El equipo administrador no necesita cambiar las tablas, fotos ni cuentas de los ensayos existentes. El selector no copia lecturas locales a Supabase.
