@@ -1,4 +1,4 @@
-import {prepararPermisos} from './admin.mjs?v=1';
+import {prepararPermisos} from './admin.mjs?v=sub1';
 import {conectarEnsayo} from './comun.mjs?v=2';
 let clienteDelPortal;
 try{clienteDelPortal=window.parent!==window?window.parent.dalbuSesionParaModulo?.(window):null;}catch{}
@@ -16,6 +16,10 @@ function preparar({url,key}){
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const form=$('tagoseed-login'), launch=$('tagoseed-online');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
+ const alternar=$('tagoseed-cambiar');
+ const llaveElegida='dalbuseed-ensayo-elegido-v1';
+ function leerElegido(){try{let x=window.parent.sessionStorage.getItem(llaveElegida);return /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(x??'')?x:null;}catch{return null;}}
+ function borrarElegido(){try{window.parent.sessionStorage.removeItem(llaveElegida);}catch{}}
  let enlacePendiente=location.hash.match(/^#activar:([0-9a-f]{64})$/i)?.[1];
  if(enlacePendiente){history.replaceState(null,'',location.pathname+location.search);launch.textContent='Activar acceso';}
  const permisos=prepararPermisos(client);
@@ -25,7 +29,7 @@ function preparar({url,key}){
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
-   activo=null;cuenta=null;admin=false;permisos.ocultar();
+   activo=null;cuenta=null;admin=false;permisos.ocultar();if(alternar)alternar.hidden=true;
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
    lista.replaceChildren();
@@ -59,9 +63,11 @@ function preparar({url,key}){
    admin=esAdmin===true;
    let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
    if(sinRol?.code==='42703')({data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol').eq('usuario_id',user.id));
-   const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre');
+   let {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').order('nombre');
+   if(sinLista?.code==='42703')({data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre'));
    if(turno!==secuencia)return;
    if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
+   const preferido=leerElegido();let elegido=null;
    for(const item of data||[]){
      const integrante=miembros?.find(x=>x.ensayo_id===item.id);
      if(!admin&&!integrante)continue;
@@ -69,8 +75,11 @@ function preparar({url,key}){
      const rol={cargar:admin||(integrante?.puede_cargar??base),editar:admin||(integrante?.puede_editar??base),borrar:admin||!!integrante?.puede_borrar,calendario:admin||(integrante?.puede_calendario??base)};
      const b=document.createElement('button');b.type='button';
      b.textContent=item.nombre+' · '+(admin?'Administrador':Object.values(rol).some(Boolean)?'Equipo':'Solo lectura');
-     b.onclick=()=>entrar(item,rol,b);lista.append(b);
+     b.onclick=()=>entrar(item,rol,b);lista.append(b);if(preferido===item.id)elegido={item,rol,b};
    }
+   if(preferido)borrarElegido();
+   if(elegido){await entrar(elegido.item,elegido.rol,elegido.b);return;}
+   if(preferido)mensaje='El ensayo elegido no está disponible para esta cuenta. ';
    text(mensaje+(lista.childElementCount?'Elegí el ensayo compartido.':'Esta cuenta todavía no tiene un ensayo asignado.'));
  }
  async function entrar(item,rol,boton){
@@ -87,12 +96,32 @@ function preparar({url,key}){
      const canal=conectado;
      await canal.iniciar();
      if(conectado!==canal||!cuenta||!snapshot)throw Error();
-     receptor=adapter.conectar(snapshot, rol, (...args)=>canal.guardar(...args));
-     activo=item.id;launch.textContent='Ensayo conectado';
+     receptor=adapter.conectar(snapshot, rol, (...args)=>canal.guardar(...args),item.producto??null);
+     activo=item.id;launch.textContent='Ensayo conectado';if(alternar)alternar.hidden=false;
      $('tagoseed-modulos').hidden=false; form.hidden=true; lista.replaceChildren();
      text(item.nombre);dialog.close();if(admin)permisos.abrir(item.id);
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar sin afectar los datos locales.');}
    finally{cambio=false;boton.disabled=false;}
+ }
+ async function elegirOtro(){
+  if(cambio||!activo||!receptor)return;
+  if(!window.DalbuSeedCaptura.puedeCambiar()){text('Guardá o descartá las lecturas pendientes antes de cambiar.');return;}
+  cambio=true;alternar.disabled=true;
+  try{await conectado?.cerrar();conectado=null;receptor.desconectar();receptor=null;activo=null;permisos.ocultar();alternar.hidden=true;launch.textContent='Ensayo en vivo';$('tagoseed-modulos').hidden=true;await refrescar();}
+  catch{text('No se pudo cambiar de ensayo.');}
+  finally{cambio=false;alternar.disabled=false;}
+ }
+ if(alternar)alternar.onclick=elegirOtro;
+ async function abrirElegido(){
+  if(!leerElegido()||$('esp-entry')?.open||$('esp-intro')?.open||cambio)return;
+  if(!dialog.open)dialog.showModal();
+  if(activo){if(activo===leerElegido()){borrarElegido();text('Este ensayo ya está abierto.');return;}await elegirOtro();}
+  else await refrescar();
+ }
+ if(clienteDelPortal){
+  $('esp-entry')?.addEventListener('close',()=>queueMicrotask(abrirElegido));
+  $('esp-intro')?.addEventListener('close',abrirElegido);
+  window.parent.addEventListener('hashchange',()=>{if(window.parent.location.hash==='#dalbuseed')void abrirElegido();});
  }
  form.onsubmit=async e=>{
    e.preventDefault();

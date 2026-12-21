@@ -16,10 +16,11 @@
 </form>
 <p id="cidex-aviso" role="status" aria-live="polite"></p>
 </section>
-<section id="admin-seleccion" hidden><label>Ensayo <select id="admin-ensayo"></select></label> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a></section>
+<section id="admin-seleccion" hidden><label>Ensayo o curasemillas <select id="admin-ensayo"></select></label> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a> <button type="button" id="admin-subdividir" hidden>Separar por curasemillas</button><p id="admin-subensayos-aviso" role="status"></p></section>
 <section id="dalbu-admin" hidden>
  <h2>Equipo y permisos</h2><p>Elegí un correo confirmado para agregarlo al ensayo o cambiar sus permisos.</p>
  <div id="dalbu-integrantes"></div>
+ <details id="dalbu-actividad"><summary>Actividad de este ensayo</summary><button id="dalbu-actividad-actualizar" type="button">Actualizar actividad</button><ul id="dalbu-actividad-lista"></ul></details>
  <form id="dalbu-permiso">
  <label>Correo del integrante<input name="email" type="email" maxlength="254" required></label>
 
@@ -34,4 +35,4 @@
  <input id="dalbu-enlace-activacion" aria-label="Enlace de activación de un solo uso" type="text" readonly hidden>
  </form><p id="dalbu-admin-aviso" role="status" aria-live="polite"></p><p class="admin-nota">Para inscribir a alguien sin cuenta, primero hay que habilitar el envío de correos de confirmación.</p></section>
 <p><a id="admin-volver" href="./" target="_top">Volver a DalbuTrack</a></p></main>
-<script type="module" src="./administrar.mjs?v=2"></script></body></html>
+<script type="module" src="./administrar.mjs?v=sub1"></script></body></html>

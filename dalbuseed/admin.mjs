@@ -3,7 +3,22 @@ export function prepararPermisos(client, doc=document){
  const $=id=>doc.getElementById(id);
  const panel=$('dalbu-admin'), form=$('dalbu-permiso'), aviso=$('dalbu-admin-aviso'), list=$('dalbu-integrantes');
  if(!panel||!form)return {abrir:()=>{},ocultar:()=>{}};
- let ensayo=null, sec=0;
+ let ensayo=null, sec=0, actividadSec=0;
+ const detalles=$('dalbu-actividad'), actividad=$('dalbu-actividad-lista'), actualizar=$('dalbu-actividad-actualizar');
+ async function refrescarActividad(){
+  if(!actividad||!ensayo)return;
+  const ticket=++actividadSec,id=ensayo;
+  const {data,error}=await client.rpc('dalbuseed_actividad',{p_ensayo:id,p_limite:30});
+  if(ticket!==actividadSec||id!==ensayo)return;
+  actividad.replaceChildren();
+  const etiquetas={guardado:'Guardó lecturas o calendario',acceso_alta:'Agregó un integrante',acceso_cambio:'Cambió permisos',acceso_baja:'Quitó un acceso'};
+  for(const row of error?[]:data||[]){
+   const li=doc.createElement('li');li.textContent=new Date(row.fecha).toLocaleString('es-AR')+' · '+(etiquetas[row.evento]||'Actividad')+' · '+row.actor;actividad.append(li);
+  }
+  if(!actividad.childElementCount){const li=doc.createElement('li');li.textContent=error?'Actividad no disponible.':'Todavía no hay actividad registrada.';actividad.append(li);}
+ }
+ if(actualizar)actualizar.onclick=()=>void refrescarActividad();
+ if(detalles)detalles.ontoggle=()=>{if(detalles.open)void refrescarActividad();};
  const botonEnlace=$('dalbu-generar-enlace'), campoEnlace=$('dalbu-enlace-activacion');
  const alta=$('dalbu-generar-alta');
  alta?.addEventListener('click',async()=>{
@@ -77,6 +92,6 @@ export function prepararPermisos(client, doc=document){
   }catch{if(ensayo===id)texto('No pude guardar. El correo debe tener una cuenta confirmada y vos necesitás ser administrador.');}
   finally{b.disabled=false;}
  };
- return {async abrir(id){ensayo=id;panel.hidden=false;form.reset();await refrescar();},
- ocultar(){ensayo=null;++sec;panel.hidden=true;list.replaceChildren();form.reset();campoEnlace.value='';campoEnlace.hidden=true;texto('');}};
+ return {async abrir(id){ensayo=id;++actividadSec;actividad?.replaceChildren();panel.hidden=false;form.reset();await refrescar();if(detalles?.open)await refrescarActividad();},
+ ocultar(){ensayo=null;++sec;++actividadSec;actividad?.replaceChildren();panel.hidden=true;list.replaceChildren();form.reset();campoEnlace.value='';campoEnlace.hidden=true;texto('');}};
 }

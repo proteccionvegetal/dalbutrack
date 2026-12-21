@@ -37,7 +37,7 @@ function show(v){
 function render(){
  const plans=data.plan[s];if(!plans.some(r=>r.h===h))h=plans[0]?.h??null;
  $('stage').replaceChildren(...m.stages.map((id,i)=>button((i+1)+'. '+id,s===id,()=>{if(s!==id){s=id;h=data.plan[s][0]?.h??null;choosePot();render();}})));
- $('product').replaceChildren(...Object.entries(m.products).map(([id,name])=>opt(id,name)));$('product').value=p;
+ $('product').replaceChildren(...Object.entries(m.products).filter(([id])=>!remoto?.producto||id===remoto.producto).map(([id,name])=>opt(id,name)));$('product').value=p;$('product').disabled=!!remoto?.producto;
  $('round').replaceChildren(...(plans.length?plans.map(r=>opt(r.h,label(r))):[opt('','Sin rondas configuradas')]));if(h!==null)$('round').value=String(h);$('round').disabled=!plans.length;
  $('round-hint').textContent=round()?'Horarios desde la hora de inicio del ensayo.':'Definí los horarios de '+s+' en Calendario.';
  $('no-plan').hidden=!!plans.length;$('progress-box').hidden=!plans.length;
@@ -86,7 +86,7 @@ function render(){
  $('save').disabled=blocked||$('save').hidden||!!remoto&&!remoto.rol.cargar;
 }
 $('round').onchange=e=>{h=Number(e.target.value);choosePot();render();};
-$('product').onchange=e=>{p=e.target.value;choosePot();render();};
+$('product').onchange=e=>{if(remoto?.producto)return;p=e.target.value;choosePot();render();};
 $('notes-open').onclick=()=>$('notes-dialog').showModal();
 $('notes-close').onclick=()=>$('notes-dialog').close();
 $('user').value=data.user;
@@ -283,19 +283,28 @@ function estadoRemoto(value){
 window.DalbuSeedCaptura={
  validar:estadoRemoto,
  puedeCambiar:()=>!guardando&&![...drafts.values()].some(x=>x.state||x.note),
- conectar(inicial,rol,guardar){
+ conectar(inicial,rol,guardar,producto=null){
   if(remoto||!this.puedeCambiar())throw Error('El registro no se puede cambiar ahora.');
-  remoto={rol,guardar,revision:-1};
+  if(producto!==null&&!Object.hasOwn(m.products,producto))throw Error('Curasemillas no válido.');
+  const local={data,p,s,h,g,n};
+  remoto={rol,guardar,revision:-1,producto};
+  if(producto)p=producto;
   $('user').value='';
   const actualizar=({datos,revision})=>{
    if(!remoto||revision<=remoto.revision)return;
+   if(producto&&Object.values(datos.rows).some(r=>r.p!==producto))throw Error('Lecturas fuera de este subensayo.');
    data=datos;remoto.revision=revision;
    if(!round())h=data.plan[s][0]?.h??null;
    if(round()&&(n===null||!m.activePots(m.firstDeaths(data.rows),context()).includes(n)))choosePot();
    render();
   };
   actualizar(inicial);
-  return {actualizar,revocar(){
+  return {actualizar,desconectar(){
+   remoto=null;drafts.clear();({data,p,s,h,g,n}=local);
+   $('user').value=data.user||'';$('note').value='';
+   document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
+   choosePot();show('capture');render();
+  },revocar(){
    remoto=null;drafts.clear();data=m.init();
    $('user').value='';$('note').value='';
    document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
