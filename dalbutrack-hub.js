@@ -5,6 +5,7 @@
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;
+ const cargando=$('hub-verificando');let verificando=false;
  const mantener=$('hub-keep-session');let privado=false,administrador=false,ocupado=false,client,sandboxLink,usuarioActivo=null;
  mantener.checked=false;
  const avisoSalida=e=>{if(privado){e.preventDefault();e.returnValue='';}};
@@ -97,7 +98,8 @@
    tomarEnlace();
    if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
   }
-  if(!privado){mast.hidden=false;cabecera.hidden=true;gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
+  if(!privado){mast.hidden=false;cabecera.hidden=true;gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=verificando;cargando.hidden=!verificando;return;}
+  cargando.hidden=true;
   const id=location.hash.slice(1),exigeReal=Object.hasOwn(ensayoIdReal,id);
   const autorizado=!exigeReal||habilitadosReales.has(ensayoIdReal[id]);
   const actual=Object.hasOwn(mod,id)&&autorizado&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
@@ -165,22 +167,24 @@
  async function restaurar(){
   if(!dispositivo.guardada()||sandboxLink||privado||ocupado)return;
   if(!navigator.onLine){mensaje('Conectate a Internet para comprobar la sesión guardada.');return;}
-  ocupado=true;submit.disabled=true;mensaje('Comprobando la sesión guardada…');
+  ocupado=true;verificando=true;submit.disabled=true;route();
+  let reloj;
+  const limite=new Promise((_,reject)=>{reloj=setTimeout(()=>reject(Error('Tiempo de espera')),12000);});
   try{
    // Server authority: never use the stored SDK session as proof of identity.
-   const {data,error}=await client.auth.getUser(),user=data?.user;
+   const {data,error}=await Promise.race([client.auth.getUser(),limite]),user=data?.user;
    if(error||!user?.id||user.is_anonymous===true){
     if(error?.name==='AuthRetryableFetchError'){mensaje('No pude comprobar la sesión guardada. Probá recargar cuando tengas conexión.');return;}
     await salirAuth();mensaje('La sesión guardada ya no es válida. Volvé a entrar.');return;
    }
-   const roles=await permisosComprobados(user);
+   const roles=await Promise.race([permisosComprobados(user),limite]);
    if(!roles){mensaje('No pude verificar los permisos. Probá recargar.');return;}
    if(!roles.autoriza){await salirAuth();mensaje('Esta cuenta todavía no tiene acceso a los ensayos.');return;}
    // Sign-out from another tab, or storage blocked, during either request.
    if(!dispositivo.guardada()||!dispositivo.conservar()){mensaje('Volvé a entrar para confirmar la sesión.');return;}
    mantener.checked=true;mostrarSesion(user,roles);
   }catch{mensaje('No pude comprobar la sesión guardada. Volvé a entrar o probá recargar.');}
-  finally{ocupado=false;submit.disabled=false;}
+  finally{clearTimeout(reloj);verificando=false;ocupado=false;submit.disabled=false;route();}
  }
  try{
   if(config?.url!=='https://bazvxqrhyerqvpkdsutk.supabase.co'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config?.publishableKey||'')||!dispositivo)throw Error();
@@ -243,7 +247,8 @@
  back.onclick=()=>{
   if(location.hash==='#administracion'&&frames.get('administracion')?.contentWindow?.dalbuPerfilSinGuardar?.()&&!window.confirm('Hay cambios en la ficha o permisos sin guardar. ¿Volver al inicio igual?'))return;
   location.hash='';
- };window.addEventListener('hashchange',route);route();
+ };window.addEventListener('hashchange',route);
+ verificando=Boolean(client&&dispositivo.guardada()&&!sandboxLink&&navigator.onLine);route();
  const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone), (display-mode: fullscreen)');
  let prompt,installed=false;
  const state=()=>{const yes=(app.matches&&!document.fullscreenElement)||navigator.standalone===true||installed;install.disabled=yes;install.textContent=yes?'Instalada':'Instalar';};
