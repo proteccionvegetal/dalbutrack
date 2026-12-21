@@ -1,0 +1,26 @@
+/* DalbuCidex UI pickers: avoid the platform's unrelated calendar and option palette. */
+.cid-picker-source:not([hidden]){position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;margin:0!important;padding:0!important}
+#programa .cid-picker-trigger{width:100%;max-width:100%;min-width:0;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:.34rem;background:#142820;border-color:#52745c;color:#edf7e8;text-align:start;font-size:.86rem;border-radius:.62rem;padding:.36rem .55rem}
+#programa .cid-picker-trigger[hidden]{display:none!important}
+#programa #fecha-inicio+.cid-picker-trigger{width:auto;min-width:min(9rem,100%)}
+.cid-picker-value{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cid-picker-icon{color:#c9f589;font-size:1.17rem;line-height:1}
+.cid-picker{width:min(calc(100vw - 1.4rem),26rem);max-width:100%;max-height:calc(100dvh - 1.4rem);padding:.78rem;border-radius:.85rem;border:1px solid #59765f;background:#14241d;color:#eef8ed;box-shadow:0 15px 48px #0008;overflow:auto;overscroll-behavior:contain}
+.cid-picker::backdrop{background:#050c09c9}
+.cid-picker-head,.cid-picker-nav{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.cid-picker-head{border-bottom:1px solid #44604b;padding-bottom:.55rem;margin-bottom:.58rem}
+.cid-picker-head h2{font-size:clamp(.94rem,4.5vw,1.2rem);margin:0;line-height:1.15}
+.cid-picker button{min-height:41px;background:#23392b;color:#eff8ed;border:1px solid #52745c;border-radius:.5rem;padding:.27rem .5rem;font-size:.86rem}
+.cid-picker button[aria-pressed=true],.cid-picker .cid-picker-primary{background:#c8f482;color:#162317;border-color:#c8f482}
+.cid-picker button:focus-visible,.cid-picker input:focus-visible,#programa .cid-picker-trigger:focus-visible{outline:2px solid #daf8a2;outline-offset:2px}
+.cid-picker-nav strong{text-transform:capitalize;text-align:center;font-size:.94rem}
+.cid-picker-nav button{min-width:42px;font-size:1.3rem}
+.cid-picker-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.18rem;margin-top:.45rem}
+.cid-picker-grid button{min-width:0;padding:.12rem;font-variant-numeric:tabular-nums}
+.cid-picker-weekday{text-align:center;font-size:.76rem;color:#b9cfb8;padding-block:.22rem}
+.cid-picker .cid-picker-today:not([aria-pressed=true]){border-color:#c8f482;color:#daf8a2}
+.cid-picker-list{display:grid;gap:.32rem}
+.cid-picker-list button{text-align:start;white-space:normal;overflow-wrap:anywhere}
+.cid-picker-time{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem;margin-bottom:.65rem}
+.cid-picker input{width:100%;min-width:0}
+@media(max-height:500px){.cid-picker-grid button{min-height:33px}.cid-picker{padding:.55rem}}

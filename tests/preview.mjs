@@ -125,6 +125,46 @@ if(process.argv.includes('--visual')){
  await direct.getByText(/Entrá desde DalbuTrack/).waitFor();
  assert.equal(await direct.locator('#mam-intro').count(),0);
  assert.deepEqual(errors,[]);
+}else if(process.argv.includes('--menus')){
+ await check('admin','dalbu_real_autorizar_inicio',grant);
+ for(const mobile of [false,true]){
+   const {f,ctx}=await login('operador',mobile);
+   await f.locator('#mam-intro').waitFor({state:'detached',timeout:6500});
+   const dlg=f.locator('#cid-picker[open]');
+   await f.locator('#fecha-inicio+.cid-picker-trigger').click();
+   await dlg.getByRole('button',{name:'Mes anterior'}).click();
+   const choice=dlg.locator('.cid-picker-grid button').first();
+   const isoBefore=await f.locator('#fecha-inicio').inputValue();
+   assert.ok(await dlg.evaluate(e=>e.getBoundingClientRect().width<innerWidth));
+   await choice.click();
+   assert.notEqual(await f.locator('#fecha-inicio').inputValue(),isoBefore);
+   assert.equal(await f.locator('#fijar-fecha').isEnabled(),true);
+   await f.getByRole('button',{name:'Cuaderno',exact:true}).click();
+   await f.locator('.dt-journal button[name=new]').click();
+   await f.locator('.dt-journal input[name=fecha]+.cid-picker-trigger').click();
+   await dlg.locator('.cid-picker-today').click();
+   assert.match(await f.locator('.dt-journal input[name=fecha]').inputValue(),/^\d{4}-\d{2}-\d{2}$/);
+   await f.locator('.dt-journal button[name=cancel]').click();
+   await f.locator('.dt-journal button[name=close]').click();
+   await f.locator('#start-data').click();
+   await f.locator('#hour+.cid-picker-trigger').click();
+   await dlg.getByLabel('Hora',{exact:true}).fill('9');
+   await dlg.getByLabel('Minutos',{exact:true}).fill('25');
+   await dlg.getByRole('button',{name:'Usar hora'}).click();
+   assert.equal(await f.locator('#hour').inputValue(),'09:25');
+   await ctx.close();
+   const sheet=await login('operador',mobile);
+   await sheet.f.locator('#mam-intro').waitFor({state:'detached',timeout:6500});
+   await sheet.f.locator('#start-table').click();
+   await sheet.f.locator('#round-filter+.cid-picker-trigger').click();
+   const rounds=sheet.f.locator('#cid-picker[open] .cid-picker-list button');
+   assert.ok(await rounds.count()>=2);
+   await rounds.nth(1).click();
+   assert.notEqual(await sheet.f.locator('#round-filter').inputValue(),'');
+   await sheet.ctx.close();
+   console.log('Menús adaptados: fecha, hora, cuaderno y filtro ('+(mobile?'móvil':'PC')+')');
+ }
+ assert.deepEqual(errors,[]);
 }else if(process.argv.includes('--catalogo')){
  const pc=await login('admin');
  const cel=await login('admin',true);
