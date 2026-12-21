@@ -27,7 +27,7 @@ function choosePot(){const deaths=m.firstDeaths(data.rows),q=context();n=m.remai
 function reset(){elegirVivo=null;$('save-status').textContent='';}
 function show(v){
  view=v;document.body.dataset.view=v;for(const name of Object.keys(names))$(name).hidden=name!==v;
- document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
+ document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
  $('screen-title').textContent=names[v];
  if(v==='ledger')drawTable();else if(v==='report')drawReport();else if(v==='setup')loadConfig();
  if(v!=="report")analisisR?.update();
@@ -113,7 +113,7 @@ document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
 });
 $('seed-sin-marca').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,false));
 $('seed-debil').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,true));
-document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
+document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.querySelector('[data-jump-setup]').onclick=()=>show('setup');
 let confirmKeys=[];
 $('save').onclick=()=>{

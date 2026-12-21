@@ -12,21 +12,8 @@ footer{border-top:1px solid #2c4835;color:var(--soft);font-size:.83rem;padding:.
 .esp-install-link{font-size:.85rem;min-height:38px;padding:.35rem .75rem}.esp-entry .esp-install-link{margin-top:.48rem}.esp-install-actions{display:flex;justify-content:center;margin:0 auto .48rem}.esp-install-guide{max-width:min(33rem,calc(100vw - 1.5rem))}
 body[data-en-vivo="no"]>main,body[data-en-vivo="no"] header .tabs{display:none!important}
 @media(hover:none) and (pointer:coarse){#fs{display:none!important}}
-</style><link rel="stylesheet" href="./marca.css?v=debil1"></head>
-<body data-view="capture" data-en-vivo="no">
-<dialog class="esp-entry" id="esp-entry" aria-labelledby="esp-entry-title">
- <svg class="mark esp-entry-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-  <defs><linearGradient id="esp-entry-gradient" x1="10" y1="8" x2="41" y2="40" gradientUnits="userSpaceOnUse"><stop stop-color="#f4caff"/><stop offset=".48" stop-color="#e591f3"/><stop offset="1" stop-color="#ff6f90"/></linearGradient></defs>
-  <rect x="3" y="3" width="42" height="42" rx="13" fill="#382044" stroke="url(#esp-entry-gradient)" stroke-width="1.5"/>
-  <path fill-rule="evenodd" d="M13 12h10.5C31.5 12 36 16.2 36 23c0 7-5.2 12-13.1 12H13V12zm5.5 5v13h4.1c4.9 0 7.8-2.6 7.8-6.8 0-4-2.6-6.2-7.5-6.2h-4.4z" fill="url(#esp-entry-gradient)"/>
-  <path d="M11 35.5c6.8-.4 15.3-4.9 20.1-9.5 2.8-2.7 4.4-5.3 4.4-7.5" stroke="#ff99ba" stroke-width="1.25" stroke-linecap="round"/>
- </svg>
- <h1 id="esp-entry-title">DalbuSeed</h1>
- <p>Curasemillas · Registro de datos</p>
- <button id="esp-enter" type="button" class="main" autofocus>Entrar</button>
- 
-</dialog>
-
+</style><link rel="stylesheet" href="../cidex/menus-cidex.css?v=1"><link rel="stylesheet" href="./marca.css?v=menus2"></head>
+<body class="seed-menu" data-view="capture" data-en-vivo="no">
 <dialog class="esp-intro" id="esp-intro" aria-label="Presentación de DalbuSeed"><div class="esp-intro-stage">
  <svg class="mark esp-intro-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
 <defs><linearGradient id="esp-intro-gradient" x1="13" y1="9" x2="37" y2="38" gradientUnits="userSpaceOnUse"><stop stop-color="#f4caff"/><stop offset=".5" stop-color="#e591f3"/><stop offset="1" stop-color="#ff6f90"/></linearGradient></defs>
@@ -36,7 +23,7 @@ body[data-en-vivo="no"]>main,body[data-en-vivo="no"] header .tabs{display:none!i
 <path class="wordmark-orbit" d="M11 35.5c6.8-.4 15.3-4.9 20.1-9.5 2.8-2.7 4.4-5.3 4.4-7.5" stroke-width="1.6" stroke-linecap="round"/><circle cx="35.5" cy="18" r="1.7" fill="#ffc2e5"/>
 </svg>
  <span class="esp-intro-word" aria-hidden="true"><span style="--i:0">D</span><span style="--i:1">a</span><span style="--i:2">l</span><span style="--i:3">b</span><span style="--i:4">u</span><span style="--i:5">S</span><span style="--i:6">e</span><span style="--i:7">e</span><span style="--i:8">d</span></span>
- <span class="esp-intro-sub" aria-hidden="true">Curasemillas · Registro de datos</span>
+ <span class="esp-intro-sub" aria-hidden="true">Curasemillas</span>
 </div></dialog>
 <header><div class="wrap"><div class="brand-row"><div class="identity"><div class="esp-wordmark" role="img" aria-label="DalbuSeed">
 <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -79,15 +66,9 @@ body[data-en-vivo="no"]>main,body[data-en-vivo="no"] header .tabs{display:none!i
 </main><dialog id="dalbu-correccion" class="quick-notes" aria-labelledby="dalbu-correccion-titulo"><form class="stack" id="dalbu-correccion-form"><h2 id="dalbu-correccion-titulo">Corregir lectura</h2><label>Estado <select name="estado" required></select></label><label>Observación <textarea name="nota" maxlength="220"></textarea></label><p id="dalbu-correccion-aviso" role="status"></p><div class="bar"><button type="button" id="dalbu-correccion-cancelar">Cancelar</button><button type="submit" class="main">Guardar corrección</button></div></form></dialog><dialog id="notes-dialog" class="quick-notes" aria-labelledby="notes-title"><div class="stack"><div class="micro"><h2 id="notes-title">Quién registra y observaciones</h2><button id="notes-close" type="button">Listo</button></div><label class="field">Quién registra <input id="user" maxlength="60" placeholder="Nombre o iniciales"></label><label class="field">Observación opcional<textarea id="note" rows="2" maxlength="220" placeholder="Si no la viste, podés dejar la maceta pendiente."></textarea></label><small>La observación se guarda con la lectura de la maceta seleccionada.</small></div></dialog><dialog id="batch-dialog" class="quick-notes" aria-labelledby="batch-question"><div class="stack"><h2 id="batch-question"></h2><p id="batch-edit-help" class="muted"></p><ul id="batch-list"></ul><div class="bar"><button id="batch-back" type="button" autofocus>Volver a corregir</button><button id="batch-yes" type="button" class="main">Sí, guardar</button></div></div></dialog><footer class="esp-page-footer"><div class="esp-install-actions"></div><div class="esp-ticker" aria-label="Información institucional">
 <div class="esp-ticker-track"><div class="esp-ticker-group"><span>DalbuSeed</span><span>Curasemillas</span><span>Registro de datos</span><span>VE · V1 · V2 · V3</span><span>Dosis alta · Dosis baja · Testigo</span><span>DalbuTrack</span><span>© 2026</span><span>Facultad de Ciencias Agrarias</span><span>Universidad Nacional del Nordeste</span><span>Departamento de Protección Vegetal</span><span>Zoología Agrícola</span><span>Terapéutica Vegetal</span></div><div class="esp-ticker-group" aria-hidden="true"><span>DalbuSeed</span><span>Curasemillas</span><span>Registro de datos</span><span>VE · V1 · V2 · V3</span><span>Dosis alta · Dosis baja · Testigo</span><span>DalbuTrack</span><span>© 2026</span><span>Facultad de Ciencias Agrarias</span><span>Universidad Nacional del Nordeste</span><span>Departamento de Protección Vegetal</span><span>Zoología Agrícola</span><span>Terapéutica Vegetal</span></div></div>
 </div></footer>
-<script src="./modelo.js?v=debil1"></script><script src="./analisis-r.js?v=2"></script><script src="./feedback.js?v=1"></script><script src="./app.js?v=debil1"></script><script src="./intro.js?v=dalbu1"></script><dialog id="tagoseed-equipo" aria-labelledby="tagoseed-equipo-titulo"><div class="stack">
+<script src="./modelo.js?v=debil1"></script><script src="./analisis-r.js?v=2"></script><script src="./feedback.js?v=1"></script><script src="./app.js?v=menus2"></script><script src="./intro.js?v=directa2"></script><dialog id="tagoseed-equipo" aria-labelledby="tagoseed-equipo-titulo"><div class="stack">
  <h2 id="tagoseed-equipo-titulo">DalbuSeed · Ensayo en vivo</h2>
  <p id="tagoseed-aviso" role="status"></p>
- <form id="tagoseed-login" class="stack">
-  <label>Correo <input name="email" type="email" autocomplete="username" required></label>
-  <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
-  <button type="submit" class="main">Ingresar</button>
-  <a href="../recuperar.html" target="_top">Olvidé mi contraseña</a>
- </form>
  <div id="tagoseed-lista" class="stack"></div>
 <section id="dalbu-admin" hidden>
 <h3>Equipo y permisos</h3><p>Agregá a personas cuya cuenta ya esté confirmada.</p>
@@ -103,7 +84,6 @@ body[data-en-vivo="no"]>main,body[data-en-vivo="no"] header .tabs{display:none!i
 </fieldset><button type="submit">Guardar permisos</button><button type="button" id="dalbu-generar-enlace">Crear enlace de activación</button><input id="dalbu-enlace-activacion" aria-label="Enlace de activación de un solo uso" readonly hidden></form>
 <p id="dalbu-admin-aviso" role="status"></p></section>
  <p id="tagoseed-modulos" hidden>Las lecturas nuevas de este ensayo se guardan en línea. El historial anterior se mantiene separado.</p>
- <button id="tagoseed-salir" type="button" hidden>Cerrar sesión</button>
  <form method="dialog"><button type="submit">Cerrar</button></form>
 </div></dialog>
-<script src="../vendor/supabase.js"></script><script src="../online-config.js"></script><script type="module" src="./equipo.mjs?v=selector2"></script></body></html>
+<script src="../vendor/supabase.js"></script><script src="../online-config.js"></script><script type="module" src="./equipo.mjs?v=directa2"></script><script src="../cidex/menus-cidex.js?v=2"></script></body></html>

@@ -301,3 +301,18 @@ footer{border-color:#65425b;background:linear-gradient(90deg,#281737,#1c1428,#33
 #seed-condicion[hidden]{display:none}
 #seed-condicion{margin-block:.4rem;grid-template-columns:repeat(2,minmax(0,1fr))}
 #seed-debil{border-color:#39ccba;color:#bffff3;background:#102e2c}
+
+/* The shared calendar and option lists use DalbuSeed's own palette here. */
+.seed-menu .cid-picker-trigger{display:flex;align-items:center;justify-content:space-between;text-align:start;gap:.35rem;min-height:43px;min-width:0;width:100%;border:1px solid #794b83;border-radius:.68rem;background:#2c1938;color:#fae9ff;padding:.36rem .62rem}
+.seed-menu .cid-picker-trigger[hidden]{display:none!important}
+.seed-menu .cid-picker-icon{color:#ff9cbd}
+.seed-menu .cid-picker{background:#281935;border-color:#875c91;color:#fae9ff}
+.seed-menu .cid-picker::backdrop{background:#10091cd6}
+.seed-menu .cid-picker-head{border-color:#654473}
+.seed-menu .cid-picker button{border-color:#825787;background:#3a244b;color:#f9e5ff}
+.seed-menu .cid-picker button[aria-pressed=true],.seed-menu .cid-picker .cid-picker-primary{border-color:#f6a7cf;background:#f6a7cf;color:#35192d}
+.seed-menu .cid-picker button:focus-visible,.seed-menu .cid-picker-trigger:focus-visible,.seed-menu .cid-picker input:focus-visible{outline:2px solid #ffacd2;outline-offset:2px}
+.seed-menu .cid-picker-weekday{color:#dcc2e7}
+.seed-menu .cid-picker .cid-picker-today:not([aria-pressed=true]){border-color:#ffacd2;color:#ffc7e6}
+.seed-menu .cid-picker-time{margin-top:.5rem}
+.seed-menu .cid-picker-list button{min-height:45px;line-height:1.28}

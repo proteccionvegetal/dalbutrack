@@ -28,7 +28,8 @@ function display(el){
  if(el.tagName==='SELECT')return el.selectedOptions[0]?.label||'Elegir';
  if(!el.value)return el.type==='time'?'Elegir hora':'Elegir fecha';
  if(el.type==='time')return el.value.slice(0,5);
- return el.value.split('-').reverse().join('/');
+ const [date,clock]=el.value.split('T');
+ return date.split('-').reverse().join('/')+(clock?' · '+clock.slice(0,5):'');
 }
 function sync(el,b){
  b.querySelector('.cid-picker-value').textContent=display(el);
@@ -37,6 +38,7 @@ function sync(el,b){
 }
 let active=null;
 dlg.addEventListener('close',()=>{
+ if(dlg.open)return;
  const prev=active;active=null;body.replaceChildren();
  if(prev?.btn.isConnected&&!prev.btn.hidden)prev.btn.focus({preventScroll:true});
 });
@@ -51,7 +53,7 @@ function commit(v){
 function calendar(el){
  const today=new Date();
  const fallback=new Date(Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()));
- const picked=el.value?new Date(el.value+'T00:00:00Z'):fallback;
+ const picked=el.value?new Date(el.value.slice(0,10)+'T00:00:00Z'):fallback;
  const month=new Date(picked);month.setUTCDate(1);
  function render(focus){
   const nav=create('div','','cid-picker-nav');
@@ -66,11 +68,14 @@ function calendar(el){
   for(let i=0;i<diff;i++)grid.append(create('span'));
   const cursor=new Date(month);let selected,first;
   while(cursor.getUTCMonth()===month.getUTCMonth()){
-   const val=dateIso(cursor), b=button(String(cursor.getUTCDate()),'',()=>commit(val));
-   b.setAttribute('aria-label',dateFmt.format(cursor));b.setAttribute('aria-pressed',String(val===el.value));
+   const val=dateIso(cursor), b=button(String(cursor.getUTCDate()),'',()=>{
+    if(el.type!=='datetime-local'){commit(val);return;}
+    body.replaceChildren();hours(el,val).focus();
+   });
+   b.setAttribute('aria-label',dateFmt.format(cursor));b.setAttribute('aria-pressed',String(val===el.value.slice(0,10)));
    b.disabled=!!(el.min&&val<el.min||el.max&&val>el.max);
    if(val===dateIso(fallback))b.classList.add('cid-picker-today');
-   if(!b.disabled){first??=b;if(val===(el.value||dateIso(fallback)))selected=b;}
+   if(!b.disabled){first??=b;if(val===(el.value.slice(0,10)||dateIso(fallback)))selected=b;}
    grid.append(b);cursor.setUTCDate(cursor.getUTCDate()+1);
   }
   body.replaceChildren(nav,grid);
@@ -78,9 +83,9 @@ function calendar(el){
  }
  return render();
 }
-function hours(el){
+function hours(el,date){
  const row=create('div','','cid-picker-time'), fields=[];
- const val=el.value.slice(0,5).split(':');
+ const val=(date?el.value.split('T')[1]||'':el.value).slice(0,5).split(':');
  const info=create('p','Formato de 24 horas.','muted');
  const form=create('form');
  for(const [i,part] of ['Hora','Minutos'].entries()){
@@ -90,7 +95,8 @@ function hours(el){
    label.append(field);row.append(label);fields.push(field);
  }
  const ok=button('Usar hora','cid-picker-primary');ok.type='submit';
- form.append(info,row,ok);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())commit(fields.map(x=>pad(Number(x.value))).join(':'));});
+ if(date)form.append(create('p','Fecha elegida: '+dateFmt.format(new Date(date+'T00:00:00Z'))),button('Cambiar fecha','',()=>{body.replaceChildren();calendar(el).focus();}));
+ form.append(info,row,ok);form.addEventListener('submit',e=>{e.preventDefault();if(form.reportValidity())commit((date?date+'T':'')+fields.map(x=>pad(Number(x.value))).join(':'));});
  body.append(form);
  return fields[0];
 }
@@ -121,7 +127,7 @@ function upgrade(el){
  function open(e){
   e?.preventDefault();if(el.disabled||el.hidden||dlg.open)return;
   sync(el,b);title.textContent=titleText;body.replaceChildren();active={el,btn:b};
-  const focus=el.tagName==='SELECT'?options(el):el.type==='date'?calendar(el):hours(el);
+  const focus=el.tagName==='SELECT'?options(el):el.type==='time'?hours(el):calendar(el);
   dlg.showModal();focus?.focus({preventScroll:true});
  }
  b.addEventListener('click',open);
@@ -131,7 +137,7 @@ function upgrade(el){
  el.addEventListener('input',()=>sync(el,b));
  sync(el,b);
 }
-const target='input[type=date],input[type=time],select';
+const target='input[type=date],input[type=time],input[type=datetime-local],select';
 document.querySelectorAll(target).forEach(upgrade);
 let raf=0;
 new MutationObserver(list=>{

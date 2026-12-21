@@ -91,11 +91,8 @@ if(process.argv.includes('--visual')){
    const intro=f.locator('#mam-intro[open]');
    await intro.waitFor({timeout:4000});
    assert.equal(await intro.getByText('DalbuCidex',{exact:true}).count(),1);
-   const leaf=intro.locator('.cidex-intro-leaf');
-   const box=await leaf.boundingBox();
-   assert.ok(box && box.width>=22 && box.height>=22,JSON.stringify(box));
-   assert.equal(await leaf.getAttribute('fill'),'#d9ff81');
-   assert.equal(await intro.locator('.cidex-intro-leaf-vein').count(),1);
+   assert.equal(await intro.locator('.mi-solid path').count(),1);
+   assert.equal(await intro.locator('.cidex-intro-leaf').count(),0);
 
    await f.locator('#mam-intro').waitFor({state:'detached',timeout:4800});
    if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/cidex-pie-'+(mobile?'cel':'pc')+'.png'});
@@ -225,7 +222,6 @@ if(process.argv.includes('--visual')){
    await p.click('#hub-exit-trial button[value=salir]');
    await p.locator('#hub-home').waitFor();
  };
- await f.locator('#esp-enter').click();
  await f.getByText(/Prueba habilitada/).waitFor();
  assert.equal(await f.getByText(/Prueba sin permiso/).count(),0);
  assert.equal(await f.locator('#tagoseed-login').isVisible(),false);
