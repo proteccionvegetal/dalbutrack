@@ -11,7 +11,7 @@ export function prepararPermisosPerfil(client){
   field.disabled=!row||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
   aplicar.hidden=!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
   aplicar.disabled=ocupado;
-  $('perm-etiqueta').textContent=!row?'Sin ensayos disponibles.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá los cambios y aplicalos a ese ensayo.':'Guardalo como borrador. No da acceso hasta vincular la cuenta.';
+  $('perm-etiqueta').textContent=!row?'Sin ensayos disponibles.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá los cambios y aplicalos a ese ensayo.':'Borrador: no habilita acceso.';
  }
  async function abrir(){
   if(!perfil||ocupado||cargado)return;

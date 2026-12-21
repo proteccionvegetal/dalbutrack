@@ -1,4 +1,4 @@
-import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola1';
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola2';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=sub1';
 const $=id=>document.getElementById(id);
 let client;

@@ -1,5 +1,5 @@
 import {esFoto,reducirFoto} from './foto-perfil.mjs?v=1';
-import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=1';
+import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=2';
 export function iniciarDirectorio(client){
  const $=id=>document.getElementById(id), raiz=$('admin-workspace');
  const lista=$('cidex-lista'),form=$('cidex-perfil'),aviso=$('cidex-aviso'),fotoView=$('cidex-foto-preview'),fotoFile=$('cidex-foto-file'),busca=$('cidex-buscar');
