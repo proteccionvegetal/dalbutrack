@@ -1,4 +1,5 @@
-import {conectarEnsayo} from './comun.mjs';
+import {prepararPermisos} from './admin.mjs?v=1';
+import {conectarEnsayo} from './comun.mjs?v=2';
 const createClient=window.supabase?.createClient;
 const config={url:window.DALBUTRACK_CONFIG?.url,key:window.DALBUTRACK_CONFIG?.publishableKey};
 if(createClient) iniciarConfiguracion();
@@ -12,14 +13,17 @@ function preparar({url,key}){
  const $=id=>document.getElementById(id);
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const form=$('tagoseed-login'), launch=$('tagoseed-online');
- let conectado, activo, cuenta, receptor, cambio=false, secuencia=0;
+ let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
+ let enlacePendiente=location.hash.match(/^#activar:([0-9a-f]{64})$/i)?.[1];
+ if(enlacePendiente){history.replaceState(null,'',location.pathname+location.search);launch.textContent='Activar acceso';}
+ const permisos=prepararPermisos(client);
  const text=(s)=>{aviso.textContent=s;};
  const estado=(s)=>{$('tagoseed-estado').textContent=s;};
  function failClosed(){
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
-   activo=null;cuenta=null;
+   activo=null;cuenta=null;admin=false;permisos.ocultar();
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
    lista.replaceChildren();
@@ -41,18 +45,31 @@ function preparar({url,key}){
    lista.replaceChildren();
    if(!user||error){text('Ingresá con tu cuenta autorizada de Protección Vegetal.');return;}
    cuenta=user.id;
+   let mensaje='';
+   if(enlacePendiente){
+    const {error:err}=await client.rpc('dalbuseed_activar_enlace',{p_token:enlacePendiente});
+    if(turno!==secuencia)return;
+    if(!err){enlacePendiente=undefined;launch.textContent='Ensayo en vivo';mensaje='Acceso activado. ';}
+    else mensaje='No se pudo activar el enlace con esta cuenta. ';
+   }
    text('Buscando ensayos disponibles…');
-   const {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol');
+   const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
+   admin=esAdmin===true;
+   let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
+   if(sinRol?.code==='42703')({data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol').eq('usuario_id',user.id));
    const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre');
    if(turno!==secuencia)return;
    if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
    for(const item of data||[]){
-     const rol=miembros?.find(x=>x.ensayo_id===item.id)?.rol;
-     if(!rol)continue;
-     const b=document.createElement('button');b.type='button';b.textContent=item.nombre+' · '+(rol==='edicion'?'Editar':'Solo lectura');
+     const integrante=miembros?.find(x=>x.ensayo_id===item.id);
+     if(!admin&&!integrante)continue;
+     const base=integrante?.rol==='edicion';
+     const rol={cargar:admin||(integrante?.puede_cargar??base),editar:admin||(integrante?.puede_editar??base),borrar:admin||!!integrante?.puede_borrar,calendario:admin||(integrante?.puede_calendario??base)};
+     const b=document.createElement('button');b.type='button';
+     b.textContent=item.nombre+' · '+(admin?'Administrador':Object.values(rol).some(Boolean)?'Equipo':'Solo lectura');
      b.onclick=()=>entrar(item,rol,b);lista.append(b);
    }
-   text(lista.childElementCount?'Elegí el ensayo compartido.':'Esta cuenta todavía no tiene un ensayo asignado.');
+   text(mensaje+(lista.childElementCount?'Elegí el ensayo compartido.':'Esta cuenta todavía no tiene un ensayo asignado.'));
  }
  async function entrar(item,rol,boton){
    if(cambio||activo)return;
@@ -62,7 +79,7 @@ function preparar({url,key}){
      const adapter=window.DalbuSeedCaptura;
      let snapshot;
      conectado=conectarEnsayo(client,item.id,{
-       validar:adapter.validar,onStatus:estado,
+       validar:adapter.validar,onStatus:estado,onDenied:()=>{if(activo){failClosed();location.reload();}},
        onSnapshot:(datos,revision)=>{snapshot={datos,revision};receptor?.actualizar(snapshot);},
      });
      const canal=conectado;
@@ -71,7 +88,7 @@ function preparar({url,key}){
      receptor=adapter.conectar(snapshot, rol, (...args)=>canal.guardar(...args));
      activo=item.id;launch.textContent='Ensayo conectado';
      $('tagoseed-modulos').hidden=false; form.hidden=true; lista.replaceChildren();
-     text(item.nombre);dialog.close();
+     text(item.nombre);dialog.close();if(admin)permisos.abrir(item.id);
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar sin afectar los datos locales.');}
    finally{cambio=false;boton.disabled=false;}
  }

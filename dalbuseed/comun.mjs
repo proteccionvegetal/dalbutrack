@@ -1,4 +1,4 @@
-export function conectarEnsayo(client, ensayo, { onSnapshot, onStatus, validar, intervalo=15000 }) {
+export function conectarEnsayo(client, ensayo, { onSnapshot, onStatus, onDenied=()=>{}, validar, intervalo=15000 }) {
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(ensayo)) throw Error('Ensayo inválido.');
   let aplicado=-1, cerrado=false, pendiente, repetir=false, canal, reloj;
   const status=(texto)=>{if(!cerrado)onStatus(texto);};
@@ -10,6 +10,7 @@ export function conectarEnsayo(client, ensayo, { onSnapshot, onStatus, validar, 
       const {data,error:err}=await client.from('dalbuseed_ensayos')
         .select('revision,estado').eq('id',ensayo).maybeSingle();
       if(cerrado)return;
+      if((!err&&!data)||['42501','PGRST301','PGRST302'].includes(err?.code)){onDenied();throw error();}
       if(err||!data||!Number.isInteger(data.revision)||data.revision<0)throw error();
       if(data.revision>aplicado){
         const estado=validar(data.estado);

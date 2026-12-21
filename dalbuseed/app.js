@@ -9,7 +9,7 @@ let remoto=null, guardando=false;
 try{data=m.decode(localStorage.getItem(key));}catch{blocked=true;$('global').textContent='No se pudo abrir el guardado local. No se sobrescribieron tus datos.';}
 async function saveData(next){
  if(remoto){
-  if(remoto.rol!=='edicion')throw Error('Tu acceso es de solo lectura.');
+  if(!Object.values(remoto.rol).some(Boolean))throw Error('Tu acceso es de solo lectura.');
   if(guardando)throw Error('Esperá a que termine el guardado anterior.');
   guardando=true;
   try{await remoto.guardar(next,remoto.revision);}finally{guardando=false;}
@@ -83,7 +83,7 @@ function render(){
  $('note').value=existing?.note??draft?.note??'';
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
  $('save').hidden=!!groupLeft||!groupMissing||!round();
- $('save').disabled=blocked||$('save').hidden;
+ $('save').disabled=blocked||$('save').hidden||!!remoto&&!remoto.rol.cargar;
 }
 $('round').onchange=e=>{h=Number(e.target.value);choosePot();render();};
 $('product').onchange=e=>{p=e.target.value;choosePot();render();};
@@ -123,7 +123,7 @@ $('save').onclick=()=>{
 };
 $('batch-back').onclick=()=>$('batch-dialog').close();
 $('batch-yes').onclick=async()=>{
- if(!$('batch-dialog').open||guardando)return;
+ if(!$('batch-dialog').open||guardando||(remoto&&!remoto.rol.cargar))return;
  const q=context();
  try{
   const latest=remoto?data:m.decode(localStorage.getItem(key)), expected=m.missing(latest.rows,q).map(num=>m.key({...q,n:num}));
@@ -171,7 +171,49 @@ function tr(values){const row=E('tr');for(const v of values)row.append(E('td',v)
 function drawTable(){
  const list=rowsInView();$('table-count').textContent=list.length+' lecturas'+($('table-filter').checked?' · '+m.products[p]+' · '+s:' · todos los curasemillas');
  $('no-rows').hidden=!!list.length;$('table-wrap').hidden=!list.length;$('csv').disabled=!list.length;
- $('rows').replaceChildren(...list.map(r=>tr([m.products[r.p],r.s,label(r),m.groups[r.g],r.n,m.states[r.state],r.user||'—',new Date(r.at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}),r.note||'—'])));
+ const acciones=!!remoto&&(remoto.rol.editar||remoto.rol.borrar);
+ $('dalbu-table-actions').hidden=!acciones;
+ $('rows').replaceChildren(...list.map(r=>{
+   const fila=tr([m.products[r.p],r.s,label(r),m.groups[r.g],r.n,m.states[r.state],r.user||'—',new Date(r.at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}),r.note||'—']);
+   if(acciones){
+    const control=E('td');
+    if(remoto.rol.editar)control.append(button('Corregir',false,()=>editarLectura(r)));
+    if(remoto.rol.borrar)control.append(button('Borrar',false,()=>borrarLectura(r)));
+    fila.append(control);
+   }
+   return fila;
+ }));
+}
+const editarForm=$('dalbu-correccion-form'), editarDlg=$('dalbu-correccion');
+let correccion=null;
+function coincide(r){return JSON.stringify(data.rows[m.key(r)])===JSON.stringify(r);}
+function editarLectura(r){
+ if(!remoto?.rol.editar||!coincide(r))return;
+ correccion=r;editarForm.elements.estado.replaceChildren(...Object.entries(m.states).map(([k,v])=>opt(k,v)));
+ editarForm.elements.estado.value=r.state;editarForm.elements.nota.value=r.note;
+ $('dalbu-correccion-aviso').textContent='';editarDlg.showModal();
+}
+$('dalbu-correccion-cancelar').onclick=()=>editarDlg.close();
+editarForm.onsubmit=async e=>{
+ e.preventDefault();const previo=correccion,b=editarForm.querySelector('[type=submit]');
+ if(b.disabled)return;
+ if(!remoto?.rol.editar||!previo||!coincide(previo)){$('dalbu-correccion-aviso').textContent='La lectura cambió. Volvé a abrirla antes de corregir.';return;}
+ b.disabled=true;
+ try{
+  const cambio=m.makeRow(previo,editarForm.elements.estado.value,previo.user,editarForm.elements.nota.value,previo.at);
+  await saveData({...data,rows:{...data.rows,[m.key(previo)]:cambio}});
+  editarDlg.close();$('dalbu-tabla-aviso').textContent='Corrección confirmada.';
+ }catch(e){$('dalbu-correccion-aviso').textContent=e.message;}
+ finally{b.disabled=false;}
+};
+async function borrarLectura(r){
+ if(!remoto?.rol.borrar||!coincide(r))return;
+ if(!window.confirm('¿Borrar la lectura de la maceta '+r.n+' ('+r.s+', +'+r.h+' h)?'))return;
+ if(!remoto?.rol.borrar||!coincide(r))return;
+ try{
+  const rows={...data.rows};delete rows[m.key(r)];
+  await saveData({...data,rows});$('dalbu-tabla-aviso').textContent='Lectura borrada de la planilla.';
+ }catch(e){$('dalbu-tabla-aviso').textContent=e.message;}
 }
 $('table-filter').onchange=drawTable;
 $('csv').onclick=()=>{
@@ -212,12 +254,13 @@ function drawReport(){
  analisisR?.update();
 }
 for(const id of m.stages)$('config-stage').append(opt(id,id));
-function configRead(){const id=$('config-stage').value;$('start-date').value=data.dates[id];$('plan').value=m.planText(data.plan[id]);$('copy-plan').disabled=id==='VE';$('config-status').textContent='';}
+function configRead(){const sinPermiso=!!remoto&&!remoto.rol.calendario;$('save-date').disabled=sinPermiso;$('save-plan').disabled=sinPermiso;const id=$('config-stage').value;$('start-date').value=data.dates[id];$('plan').value=m.planText(data.plan[id]);$('copy-plan').disabled=id==='VE';$('config-status').textContent='';}
 function loadConfig(){$('config-stage').value=s;configRead();}
 $('config-stage').onchange=configRead;
 $('copy-plan').onclick=()=>{$('plan').value=m.planText(data.plan.VE);$('config-status').textContent='Horarios copiados. Guardá el calendario para aplicarlos.';};
 $('save-plan').onclick=async()=>{
  try{
+  if(remoto&&!remoto.rol.calendario)throw Error('No tenés permiso para cambiar el calendario.');
   const id=$('config-stage').value,plan=m.parsePlan($('plan').value);
   const used=records().filter(r=>r.s===id);
   if(used.some(r=>!plan.some(t=>t.h===r.h&&t.d===r.d)))throw Error('No se puede cambiar o quitar una ronda que ya tiene lecturas.');
@@ -226,7 +269,7 @@ $('save-plan').onclick=async()=>{
   render();$('config-status').textContent=id+': '+plan.length+' rondas guardadas.';
  }catch(e){$('config-status').textContent=e.message;}
 };
-$('save-date').onclick=async()=>{try{await saveData({...data,dates:{...data.dates,[$('config-stage').value]:$('start-date').value}});render();$('config-status').textContent='Fecha de inicio guardada.';}catch(e){$('config-status').textContent=e.message;}};
+$('save-date').onclick=async()=>{try{if(remoto&&!remoto.rol.calendario)throw Error('No tenés permiso para cambiar el calendario.');await saveData({...data,dates:{...data.dates,[$('config-stage').value]:$('start-date').value}});render();$('config-status').textContent='Fecha de inicio guardada.';}catch(e){$('config-status').textContent=e.message;}};
 $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else throw Error();}catch{$('global').textContent='Este navegador no permitió activar pantalla completa.';}};
 document.addEventListener('fullscreenchange',()=>{$('fs').setAttribute('aria-label',document.fullscreenElement?'Salir de pantalla completa':'Pantalla completa');$('fs').querySelector('span').textContent=$('fs').getAttribute('aria-label');});
 function estadoRemoto(value){

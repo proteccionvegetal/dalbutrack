@@ -7,11 +7,21 @@
  });
  const frames=new Map(), home=$('hub-home'), section=$('hub-module'), back=$('hub-back');
  function route(){
-  const id=location.hash.slice(1),current=Object.hasOwn(mod,id)?mod[id]:null;
+  const activation=location.hash.match(/^#dalbuseed:activar:([0-9a-f]{64})$/i)?.[1];
+  const id=activation?'dalbuseed':location.hash.slice(1),current=Object.hasOwn(mod,id)?mod[id]:null;
+  if(activation){
+   const anterior=frames.get(id);
+   if(anterior&&anterior.contentWindow?.DalbuSeedCaptura?.puedeCambiar()===false){
+    window.alert('Guardá las lecturas que tenés abiertas y volvé a abrir el enlace.');
+    location.hash='dalbuseed';return;
+   }
+   history.replaceState(null,'','#dalbuseed');
+  }
   home.hidden=!!current;section.hidden=!current;back.hidden=!current;
+  if(activation&&frames.has(id)){frames.get(id).remove();frames.delete(id);}
   if(current&&!frames.has(id)){
    const f=document.createElement('iframe');f.title=current.name;
-   f.src=current.url;
+   f.src=current.url+(activation?'#activar:'+activation:'');
    frames.set(id,f);section.append(f);
   }
   for(const [key,f] of frames) f.hidden=key!==id;
