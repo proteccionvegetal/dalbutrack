@@ -1,7 +1,7 @@
 const claves=['ver','cargar','editar','borrar','calendario'];
 export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  const $=id=>document.getElementById(id), select=$('perm-ensayo'), field=$('perm-opciones'), info=$('perm-aviso'), guardar=$('perm-guardar'), aplicar=$('perm-aplicar'), usarCorreo=$('perm-usar-correo'), modal=$('perm-confirmar');
- const controles=[...field.querySelectorAll('input')];
+ const controles=[...field.querySelectorAll('input')],autorizarInicio=$('perm-autorizar-inicio');
  let perfil=null,base=[],modificados=new Map(),seq=0,ocupado=false,cargado=false,aplicarClave=null;
  const seleccionados=()=>{const ids=new Set([...select.selectedOptions].map(o=>o.value));return base.filter(r=>ids.has(r.ensayo_id));};
  const seleccionado=()=>{const r=seleccionados();return r.length===1?r[0]:null;};
@@ -40,6 +40,8 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   field.disabled=(!row&&!rows)||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
   aplicar.hidden=!!row?.pausado||!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
   aplicar.disabled=ocupado;
+  $('perm-inicio').hidden=!row||!!row.producto||row.pausado||!row.vinculado||!row.ver||!row.aplicado||pending(row.ensayo_id);
+  autorizarInicio.disabled=ocupado;
   usarCorreo.hidden=!row||!row.producto||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
   usarCorreo.disabled=ocupado||!abrirConCorreo;
   $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' ensayos seleccionados.'+(rows.some(r=>r.pausado)?' Los pausados quedan en borrador.':'')):!row?(base.length?'Elegí uno o varios ensayos.':'Sin ensayos disponibles.'):row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?(row.producto?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'La cuenta debe estar vinculada al perfil antes de aplicar acceso.'):'Borrador: no habilita acceso.';
@@ -88,8 +90,17 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
  };
  aplicar.onclick=()=>{
   const row=seleccionado();if(ocupado||aplicar.hidden||!row||!perfil?.correo)return;
-  aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq,real:!row.producto};
+  aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq,real:!row.producto,inicio:false};
+  $('perm-confirmar-titulo').textContent='Aplicar acceso';$('perm-confirmar-accion').textContent='Aplicar permisos';
   $('perm-confirmar-texto').textContent='Aplicar los permisos guardados para '+perfil.correo+' en '+row.nombre+'. No modifica otros ensayos.';
+  modal.showModal();
+ };
+ autorizarInicio.onclick=()=>{
+  const row=seleccionado();if(ocupado||$('perm-inicio').hidden||!row||!perfil?.correo)return;
+  aplicarClave={perfil:perfil.id,ensayo:row.ensayo_id,correo:perfil.correo,seq,real:true,inicio:true};
+  $('perm-confirmar-titulo').textContent='Autorizar fecha de inicio';
+  $('perm-confirmar-accion').textContent='Autorizar una vez';
+  $('perm-confirmar-texto').textContent='Autorizar a '+perfil.correo+' a fijar o cambiar una sola vez la fecha de inicio de '+row.nombre+'. Después tendrá que pedirte otro permiso.';
   modal.showModal();
  };
  modal.onclose=async()=>{
@@ -97,8 +108,12 @@ export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
   if(modal.returnValue!=='apply'||!a||a.seq!==seq||ocupado)return;
   ocupado=true;pintar();
   try{
-   const r=await client.rpc(a.real?'dalbu_real_aplicar_permiso':'dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
+   const r=await client.rpc(a.inicio?'dalbu_real_autorizar_inicio':a.real?'dalbu_real_aplicar_permiso':'dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
    if(a.seq!==seq)return;
+   if(a.inicio){
+    if(r.error||r.data!==true){texto(r.error?.code==='23505'?'Esta cuenta ya tiene un permiso sin usar para la fecha de inicio.':'No se pudo autorizar la fecha. Revisá que la cuenta siga vinculada y con acceso.');return;}
+    texto('Permiso de fecha autorizado para un solo uso.');return;
+   }
    if(r.error){texto(a.real&&r.error.code==='22023'?'No se aplicó el permiso. Desactivá Calendario para este registro y volvé a guardar.':'No se aplicó el permiso. Verificá que la cuenta siga vinculada y activa.');return;}
    const row=base.find(x=>x.ensayo_id===a.ensayo);if(row)row.aplicado=true;texto('Permisos aplicados a ese ensayo.');
   }catch{if(a.seq===seq)texto('No se pudo confirmar el acceso. Volvé a revisar el ensayo.');}

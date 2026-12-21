@@ -4,12 +4,21 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#0d1713">
 <title>Registro privado</title>
-<link rel="stylesheet" href="./registro-real.css?v=1"><script src="./registro-real.js?v=1" defer></script>
+<link rel="stylesheet" href="./registro-real.css?v=2"><script src="./registro-real.js?v=2" defer></script>
 </head>
 <body>
 <header><div class="wrap ensayo-encabezado"><div><p class="eyebrow">Registro privado</p><h1 id="titulo">Ensayo</h1></div></div></header>
 <main class="wrap">
 <p id="estado" class="notice" role="status" aria-live="polite">Comprobando el acceso…</p>
+<section id="inicio-panel" class="panel" aria-labelledby="inicio-titulo" hidden>
+<div class="toolbar"><div><h2 id="inicio-titulo">Fecha de inicio del ensayo</h2><p id="inicio-vigente">Consultando…</p></div><button id="inicio-autorizar" type="button" hidden>Autorizarme a fijar la fecha</button></div>
+<p id="inicio-estado" class="notice" role="status" aria-live="polite"></p>
+<form id="inicio-form" hidden>
+<label for="inicio-fecha">Fecha de inicio</label><input id="inicio-fecha" type="date" required>
+<p class="inicio-ayuda">Al guardar se consume la autorización. Para corregir la fecha necesitás una nueva.</p>
+<div class="actions"><button id="inicio-guardar" type="submit">Guardar fecha de inicio</button><button id="inicio-restablecer" type="button">Deshacer cambio</button></div>
+</form>
+</section>
 <section id="cuaderno" class="panel" aria-labelledby="lista-titulo" hidden>
 <div class="toolbar"><div><h2 id="lista-titulo">Registros de esta edición</h2><p id="rol"></p></div><button type="button" id="nuevo" hidden>Nuevo registro</button></div>
 <p id="vacio">Todavía no hay registros en esta edición.</p>
@@ -27,6 +36,10 @@
 <dialog id="confirmar" aria-labelledby="confirmar-titulo">
 <h2 id="confirmar-titulo">¿Archivar este registro?</h2><p>Dejará de aparecer en esta planilla. No se borra del historial.</p>
 <form method="dialog" class="actions"><button value="cancelar" autofocus>Cancelar</button><button value="archivar">Archivar</button></form>
+</dialog>
+<dialog id="inicio-confirmar" aria-labelledby="inicio-confirmar-titulo">
+<h2 id="inicio-confirmar-titulo">¿Querés darte permiso para fijar la fecha?</h2><p>La autorización se asignará a tu cuenta y podrá usarse una sola vez para este ensayo.</p>
+<form method="dialog" class="actions"><button value="cancelar" autofocus>Cancelar</button><button value="autorizar">Autorizarme</button></form>
 </dialog>
 </body>
 </html>

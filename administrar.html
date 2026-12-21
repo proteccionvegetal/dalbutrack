@@ -49,6 +49,7 @@
 <label><span>Borrar</span><input type="checkbox" role="switch" name="borrar"></label>
 <label><span>Calendario</span><input type="checkbox" role="switch" name="calendario"></label></fieldset>
 <div class="actions"><button id="perm-guardar" type="button" class="primary" disabled>Guardar permisos</button><button id="perm-aplicar" type="button" hidden>Aplicar a cuenta</button><button id="perm-usar-correo" type="button" hidden>Abrir gestión con este correo</button></div>
+<div class="actions" id="perm-inicio" hidden><button type="button" id="perm-autorizar-inicio">Autorizar fecha de inicio</button><small>Autoriza una sola vez para este ensayo. No cambia las fechas de los registros.</small></div>
 <p id="perm-aviso" class="status" role="status"></p>
 </div>
 <p id="cidex-aviso" role="status" class="status"></p>
@@ -76,6 +77,6 @@
 </section>
 </div>
 </div>
-<dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" class="primary">Aplicar permisos</button></form></dialog>
+<dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" id="perm-confirmar-accion" class="primary">Aplicar permisos</button></form></dialog>
 </main>
-<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=equipos2"></script></body></html>
+<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=fecha1"></script></body></html>

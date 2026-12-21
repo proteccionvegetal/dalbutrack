@@ -2,6 +2,8 @@
 'use strict';
 const $=id=>document.getElementById(id), status=$('estado'), journal=$('cuaderno'), panel=$('captura'), form=$('registro');
 const fields=[$('fecha'),$('referencia'),$('observacion')], list=$('lista'), modal=$('confirmar');
+const startPanel=$('inicio-panel'), startForm=$('inicio-form'), startDate=$('inicio-fecha'), startModal=$('inicio-confirmar'), startStatus=$('inicio-estado');
+let start=null, startBase='', startRevision=null;
 const modules=Object.freeze({
  cidex:{id:'7a27b03a-ef3c-4dc9-a55e-fca8693d5541',name:'DalbuCidex'},
  bacter:{id:'37a34d12-fb56-437d-a3d8-ff394791bd0f',name:'Dalbubacter'}
@@ -17,25 +19,81 @@ const client=trial&&bridge();
 let uid=null, rights=null, editing=null, target=null, baseline='', busy=false, epoch=0, refreshed=0, subscription, timer;
 const say=message=>{status.textContent=message;};
 const content=()=>JSON.stringify(fields.map(e=>e.value));
-Object.defineProperty(window,'dalbuRealSinGuardar',{value:()=>busy||(!panel.hidden&&content()!==baseline)});
+const dateDirty=()=>!startForm.hidden&&startDate.value!==startBase;
+const entryDirty=()=>!panel.hidden&&content()!==baseline;
+Object.defineProperty(window,'dalbuRealSinGuardar',{value:()=>busy||entryDirty()||dateDirty()});
 const validId=id=>typeof id==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id);
 const authDenied=error=>['42501','PGRST301','PGRST302','PGRST303'].includes(error?.code)||[401,403].includes(error?.status);
 function clearEditor(){
  editing=null; baseline=''; form.reset(); panel.hidden=true;
 }
 function hide(message){
- epoch++; rights=null; target=null; busy=false; journal.hidden=true; list.replaceChildren(); clearEditor(); if(modal.open)modal.close(); say(message);
+ epoch++; rights=null; target=null; busy=false; journal.hidden=true; list.replaceChildren(); clearEditor(); if(modal.open)modal.close(); clearStart(); say(message);
 }
 function release(message){
  hide(message);uid=null;
  if(timer)clearInterval(timer);
  subscription?.unsubscribe?.();
 }
-function lock(enabled){fields.forEach(e=>{e.disabled=enabled;});for(const id of ['nuevo','guardar','cancelar'])$(id).disabled=enabled;}
+function lock(enabled){
+ fields.forEach(e=>{e.disabled=enabled;});for(const id of ['nuevo','guardar','cancelar'])$(id).disabled=enabled;
+ refreshStartControls();
+}
+function clearStart(){
+ start=null;startBase='';startRevision=null;startDate.value='';startForm.hidden=true;startPanel.hidden=true;
+ $('inicio-autorizar').hidden=true;startStatus.textContent='';
+ if(startModal.open){startModal.returnValue='';startModal.close();}
+}
+function refreshStartControls(){
+ $('inicio-autorizar').disabled=busy;
+ startDate.disabled=busy;
+ $('inicio-restablecer').disabled=busy||(!dateDirty()&&startRevision===start?.revision);
+ $('inicio-guardar').disabled=busy||!start?.puede_fijar||startRevision!==start.revision||!dateDirty()||!startDate.value;
+}
+function displayStart(record,message){
+ const edited=dateDirty();
+ start=record;
+ startPanel.hidden=false;
+ $('inicio-vigente').textContent=!record?'No pude consultar la fecha de inicio.':record.fecha?'Fecha registrada: '+record.fecha.split('-').reverse().join('/'):'Todavía no se fijó una fecha.';
+ $('inicio-autorizar').hidden=!rights?.admin||!record||record.puede_fijar;
+ if(!rights?.admin&&startModal.open){startModal.returnValue='';startModal.close();}
+ if(!record?.puede_fijar){
+  startForm.hidden=true;startDate.value='';startBase='';startRevision=null;
+ }else{
+  startForm.hidden=false;
+  if(!edited){startBase=record.fecha||'';startDate.value=startBase;startRevision=record.revision;}
+ }
+ if(message!==undefined){startStatus.textContent=message;}
+ else if(edited&&record?.puede_fijar&&record.revision!==startRevision){
+  startStatus.textContent='La fecha cambió en otro equipo. Tocá «Deshacer cambio» para revisar la versión vigente antes de volver a editar.';
+ }
+ refreshStartControls();
+}
+async function writeStart(name,args,success){
+ if(!rights?.ver||busy||client!==bridge())return;
+ const turn=epoch;
+ busy=true;lock(true);startStatus.textContent='Enviando el cambio…';
+ let message;
+ try{
+  const result=await client.rpc(name,args);
+  if(turn!==epoch||client!==bridge())return;
+  if(result.error||result.data!==true){
+   message=authDenied(result.error)?'No hay autorización vigente para fijar la fecha.':result.error?.code==='40001'?'La fecha o el permiso cambiaron. Revisá la versión vigente.':'No pude confirmar el cambio. Revisá la fecha antes de volver a intentar.';
+  }else{
+   startDate.value=startBase;
+   message=success;
+  }
+  await refresh('',message);
+ }catch{
+  if(turn===epoch){startStatus.textContent='No pude confirmar el cambio. Revisá la conexión y la fecha vigente.';}
+ }finally{
+  if(turn===epoch){busy=false;lock(false);}
+ }
+}
 function localDay(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 function edit(entry){
  if(!rights?.ver||busy||(entry?!rights.editar:!rights.cargar))return;
- if(window.dalbuRealSinGuardar()&&!confirm('¿Descartar los cambios sin guardar?'))return;
+ if(entryDirty()&&!confirm('¿Descartar los cambios sin guardar?'))return;
  lock(false);editing=entry;
  $('form-titulo').textContent=entry?'Editar registro':'Nuevo registro';
  fields[0].value=entry?.fecha||localDay();fields[1].value=entry?.referencia||'';fields[2].value=entry?.observacion||'';
@@ -57,7 +115,7 @@ function render(items){
   list.append(li);
  }
 }
-async function refresh(message=''){
+async function refresh(message='',startMessage){
  const request=++refreshed, turn=epoch;let result, access, rows;
  const stale=()=>request!==refreshed||turn!==epoch;
  if(!client||client!==bridge()){release('Entrá desde DalbuTrack para consultar el ensayo.');return;}
@@ -72,12 +130,19 @@ async function refresh(message=''){
   if(stale())return;
   const row=Array.isArray(access.data)?access.data.find(r=>r.ensayo_id===trial.id):null;
   if(access.error||row?.ver!==true){hide('Tu cuenta no tiene acceso a este ensayo o no se pudo verificar.');return;}
-  rows=await client.rpc('dalbu_real_listar',{p_ensayo:trial.id});
+  const resultPair=await Promise.allSettled([client.rpc('dalbu_real_listar',{p_ensayo:trial.id}),client.rpc('dalbu_real_inicio',{p_ensayo:trial.id})]);
+  rows=resultPair[0].status==='fulfilled'?resultPair[0].value:{};
+  const inicio=resultPair[1].status==='fulfilled'?resultPair[1].value:{};
+  if(stale())return;
+  if(authDenied(inicio.error)){hide('La sesión no tiene acceso a este ensayo.');return;}
   if(stale())return;
   if(rows.error||!Array.isArray(rows.data)){hide('No se pudo consultar el ensayo con esta sesión.');return;}
   const items=rows.data.filter(item=>validId(item.id)&&Number.isInteger(item.revision)&&typeof item.fecha==='string'&&typeof item.referencia==='string'&&typeof item.observacion==='string');
   if(items.length!==rows.data.length){hide('No se pudo validar la planilla del ensayo.');return;}
-  rights={ver:true,cargar:row.cargar===true,editar:row.editar===true,borrar:row.borrar===true};
+  rights={ver:true,cargar:row.cargar===true,editar:row.editar===true,borrar:row.borrar===true,admin:row.admin===true};
+  const actual=Array.isArray(inicio.data)&&inicio.data.length===1?inicio.data[0]:null;
+  const validStart=actual&&(actual.fecha===null||(typeof actual.fecha==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(actual.fecha)))&&Number.isInteger(actual.revision)&&actual.revision>=0&&typeof actual.puede_fijar==='boolean';
+  displayStart(validStart?actual:null,startMessage);
   if(!panel.hidden&&(editing?!rights.editar:!rights.cargar))clearEditor();
   if(modal.open&&!rights.borrar){target=null;modal.close();}
   journal.hidden=false;$('nuevo').hidden=!rights.cargar;$('rol').textContent=rights.cargar||rights.editar||rights.borrar?'Acceso autorizado':'Solo lectura';
@@ -100,8 +165,27 @@ async function write(name,args,success,next){
 }
 if(trial){$('titulo').textContent=trial.name;document.title=trial.name+' · Registro privado';}
 if(!client){hide('Entrá desde DalbuTrack para consultar el ensayo.');return;}
+startDate.oninput=refreshStartControls;
+$('inicio-restablecer').onclick=()=>{
+ if(!start?.puede_fijar||busy)return;
+ startDate.value=startBase;
+ displayStart(start,'');
+};
+$('inicio-autorizar').onclick=()=>{
+ if(!rights?.admin||!start||start.puede_fijar||busy)return;
+ startModal.returnValue='';startModal.showModal();
+};
+startModal.onclose=()=>{
+ if(startModal.returnValue==='autorizar'&&rights?.admin&&start&&!start.puede_fijar)
+  void writeStart('dalbu_real_autorizar_inicio',{p_ensayo:trial.id,p_perfil:null,p_correo_confirmado:null},'Autorización vigente para un guardado.');
+};
+startForm.onsubmit=event=>{
+ event.preventDefault();
+ if(!start?.puede_fijar||startRevision!==start.revision||!dateDirty()||!startDate.value)return;
+ void writeStart('dalbu_real_fijar_inicio',{p_ensayo:trial.id,p_revision:startRevision,p_fecha:startDate.value},'Fecha de inicio guardada. La autorización ya se usó.');
+};
 $('nuevo').onclick=()=>edit(null);
-$('cancelar').onclick=()=>{if(!window.dalbuRealSinGuardar()||confirm('¿Descartar los cambios sin guardar?'))clearEditor();};
+$('cancelar').onclick=()=>{if(!entryDirty()||confirm('¿Descartar los cambios sin guardar?'))clearEditor();};
 form.onsubmit=event=>{
  event.preventDefault();
  if(!rights||busy||(editing?!rights.editar:!rights.cargar))return;
