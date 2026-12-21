@@ -12,6 +12,8 @@ const el=(tag,txt)=>{const x=document.createElement(tag);if(txt!=null)x.textCont
 const btn=(txt,fn,pressed)=>{const b=el('button',txt);b.type='button';if(pressed!=null)b.setAttribute('aria-pressed',String(pressed));b.addEventListener('click',fn);return b};
 const uid=()=>crypto.randomUUID();
 const name=id=>db.t.find(t=>t.id===id)?.name||'Sin nombre';
+const displayName=id=>db.t.find(t=>t.id===id)?.label||name(id);
+const activeTreatments=()=>orderedTreatments().filter(t=>!t.archived);
 const isControlTreatment=t=>/^testigo\b/i.test(t.name.trim());
 function orderedTreatments(){
  const control=db.t.find(isControlTreatment);
@@ -19,7 +21,7 @@ function orderedTreatments(){
 }
 function treatmentLabel(id){
  const n=orderedTreatments().findIndex(t=>t.id===id);
- return n<0?name(id):(n+1)+'. '+name(id);
+ return n<0?displayName(id):(n+1)+'. '+displayName(id);
 }
 
 const keyOf=(t,p,m)=>[t,p,m].join('|');
@@ -93,7 +95,7 @@ function roundCandidate(){
 }
 function roundSnapshot(at){
  const queued=at.day==null?[]:window.mambrinPendingForRound?.(at.day,at.hour)||[];
- return roundReview.review(orderedTreatments(),knownReadings(),queued,r=>slot(r)===slot(at));
+ return roundReview.review(activeTreatments(),knownReadings(),queued,r=>slot(r)===slot(at));
 }
 function roundGroupText(x){
  return [x.missing.length?'Sin cargar: maceta'+(x.missing.length>1?'s ':' ')+x.missing.join(', '):'',
@@ -196,7 +198,7 @@ function select(t,p,n){if(potPending||busy)return;if((t!==treatment||p!==pot)&&d
 }
 function paintChoices(){
  paintRoundProgress();
- $('treatments').replaceChildren(...orderedTreatments().map(t=>btn(treatmentLabel(t.id),()=>select(t.id,t.id===treatment?pot:0,2),treatment===t.id)));
+ $('treatments').replaceChildren(...activeTreatments().map(t=>btn(treatmentLabel(t.id),()=>select(t.id,t.id===treatment?pot:0,2),treatment===t.id)));
  paintPots();
  const f=$('filter').value;const o=(value,text)=>{const a=el('option',text);a.value=value;return a};$('filter').replaceChildren(o('','Todos'),...orderedTreatments().map(t=>o(t.id,treatmentLabel(t.id))));$('filter').value=f;
 }
@@ -328,7 +330,7 @@ function summarizeMamStats(rows){
  const chosen=valid.filter(x=>x.scale===scale);
  const rounds=[...new Map(chosen.map(x=>[x.minute,momentText(x.r)])).entries()].sort((a,b)=>a[0]-b[0]);
  const origin=rounds[0]?.[0]??0, groups=new Map();
- const data=chosen.map(({r,minute,c})=>({id:r.t,label:name(r.t),pot:r.p,minute,hr:(minute-origin)/60,alive:c.alive,dead:c.dead,missing:c.missing}));
+ const data=chosen.map(({r,minute,c})=>({id:r.t,label:displayName(r.t),pot:r.p,minute,hr:(minute-origin)/60,alive:c.alive,dead:c.dead,missing:c.missing}));
  for(const p of data){
   const key=JSON.stringify([p.id,p.minute]);
   if(!groups.has(key))groups.set(key,{id:p.id,label:p.label,minute:p.minute,hr:p.hr,pots:new Set(),alive:0,dead:0,missing:0});
@@ -491,7 +493,7 @@ function paintRows(){if(campoSession)return;rounds();if(!$("mam-stats").hidden)p
 function csvCell(x){let s=String(x??'');if(/^[\s]*[=+\-@\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
 function exportData(){
  const cols=[...(selectedRun?['Ensayo','Repeticion']:[]),'Tratamiento','Maceta','Dia','Fecha_observacion','Hora','Tiempo_transcurrido_min_legado','Registró','Última_edición_por','Motivo_última_edición','Vivos','Muertos','No_encontrados','En_planta','Fuera','Ubic_no_anotada',...[1,2,3,4,5].flatMap(j=>['Insecto_'+j+'_Estado','Insecto_'+j+'_Ubicacion']),'Fecha_UTC','Nota','Fecha_hora_captura_UTC','Fecha_hora_captura_Argentina','Insectos_extra_no_incluidos'];
- return [cols,...visibleRows().map(r=>{const c=count(r.b),audit=obsInfo(r);return [...(selectedRun?[selectedLabel(),selectedRun]:[]),name(r.t),r.p,r.day??'',observationDate(r.day),r.hour??'',r.m??'',r.observer??'',r.edited_by??'',roundReview.decodeReason(r).reason,c.alive,c.dead,c.missing,c.on,c.off,c.unknown,...r.b.flatMap(b=>potCounts.isAggregate(r.b)?['','']:[bytxt[b.s],bytxt[b.p]||'']),r.date,audit.note,roundReview.captureISO(audit.capturedAt),audit.capturedAt==null?'':roundReview.captureLabel(audit.capturedAt),audit.extra??'']})];
+ return [cols,...visibleRows().map(r=>{const c=count(r.b),audit=obsInfo(r);return [...(selectedRun?[selectedLabel(),selectedRun]:[]),displayName(r.t),r.p,r.day??'',observationDate(r.day),r.hour??'',r.m??'',r.observer??'',r.edited_by??'',roundReview.decodeReason(r).reason,c.alive,c.dead,c.missing,c.on,c.off,c.unknown,...r.b.flatMap(b=>potCounts.isAggregate(r.b)?['','']:[bytxt[b.s],bytxt[b.p]||'']),r.date,audit.note,roundReview.captureISO(audit.capturedAt),audit.capturedAt==null?'':roundReview.captureLabel(audit.capturedAt),audit.extra??'']})];
 }
 function download(content,filename,type){const a=el('a');const url=URL.createObjectURL(new Blob(content,{type}));a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)}
 function exportCsv(){const data=exportData();if(data.length<=1)return;download(['\ufeff'+data.map(r=>r.map(csvCell).join(';')).join('\r\n')],'mambrincidex-lecturas'+scopeSuffix()+'.csv','text/csv;charset=utf-8')}

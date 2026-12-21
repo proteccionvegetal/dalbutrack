@@ -1277,14 +1277,15 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
  <form id="cidex-catalog-form">
   <label for="cidex-catalog-name">Nombre del tratamiento</label>
   <input id="cidex-catalog-name" maxlength="120" autocomplete="off" required>
-  <div class="review-actions"><button id="cidex-catalog-close" type="button">Cerrar</button><button id="cidex-catalog-submit" type="submit">Guardar tratamiento</button></div>
+  <div class="review-actions"><button id="cidex-catalog-cancel-edit" type="button" hidden>Cancelar edición</button><button id="cidex-catalog-close" type="button">Cerrar</button><button id="cidex-catalog-submit" type="submit">Guardar tratamiento</button></div>
  </form>
  <p id="cidex-catalog-status" role="status" aria-live="polite"></p>
 </dialog>
 <style>
 #cidex-open-catalog[hidden],#cidex-open-catalog-entry[hidden]{display:none}
 #cidex-catalog{max-width:min(30rem,calc(100vw - 2rem));max-height:calc(100dvh - 2rem);overflow:auto}
-#cidex-catalog-list{max-height:9rem;overflow:auto;padding-inline-start:1.5rem;overflow-wrap:anywhere}
+#cidex-catalog-list{max-height:13rem;overflow:auto;padding-inline-start:1.5rem;overflow-wrap:anywhere}
+.cidex-catalog-actions{display:flex;gap:.4rem;flex-wrap:wrap;margin-block:.25rem .5rem}
 #cidex-catalog-form label,#cidex-catalog-name{display:block;width:100%;box-sizing:border-box;margin-block:.4rem}
 </style>
 <dialog id="round-calendar" aria-labelledby="round-calendar-title">
@@ -1303,4 +1304,4 @@ body:has(#mam-intro[open]) .mh-glint,body:has(#mam-intro[open]) .mh-word *{anima
 
 
 
-</div><script src="conteo-maceta.js"></script><script src="revisar-ronda.js"></script><script src="observacion.js"></script><script src="informe-tesis.js"></script><script src="../cuaderno-ensayo.js"></script><script src="../ensayo-sesion.js"></script><script src="original.js"></script><script src="fotos.js"></script><script src="almacen.js"></script><script src="pendientes.js"></script><script src="adaptador.js?v=catalogo1"></script></body></html>
+</div><script src="conteo-maceta.js"></script><script src="revisar-ronda.js"></script><script src="observacion.js"></script><script src="informe-tesis.js"></script><script src="../cuaderno-ensayo.js"></script><script src="../ensayo-sesion.js"></script><script src="original.js?v=catalogo2"></script><script src="fotos.js"></script><script src="almacen.js"></script><script src="pendientes.js"></script><script src="adaptador.js?v=catalogo2"></script></body></html>

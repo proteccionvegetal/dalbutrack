@@ -40,6 +40,7 @@ function syncCaptureLock(){
 }
 function pickPot(n,automatic=false){
  if(busy||editing||!capturaHabilitada()||!rights.cargar||!session||!treatment)return 'cancelled';
+ if(db.t.find(t=>t.id===treatment)?.archived){tell('El tratamiento está archivado. Elegí otro.');return 'cancelled';}
  if(db.r.some(x=>x.p===n&&x.t===treatment&&slot(x)===slot(session)))return 'saved';
  if(!automatic&&draft()&&!confirm('¿Descartar la lectura sin guardar?'))return 'cancelled';
  clearDraft();pot=n;setBase();paintPots();stage(3);tell('');return 'opened';
@@ -77,6 +78,7 @@ async function save(){
  if(fotoCidex.loading||campo.writing||!capturaHabilitada()||busy||!teamStart||!pot||!session||!c||!(editing?rights.editar:rights.cargar))return;
  if(c.missing>1)return tell('La planilla admite hasta un no encontrado.');
  if(baseCaptura!==fechaRevision||labelCaptura!==name(treatment))return tell('Cambió la fecha o el tratamiento. Revisá la ronda antes de enviar.');
+ if(!editing&&db.t.find(t=>t.id===treatment)?.archived)return tell('El tratamiento está archivado. Elegí otro.');
  if(!db.t.some(t=>t.id===treatment))return tell('Tratamiento no identificado.');
  const extra=obs.extras(Number($('obs-extra').value));
  if($('obs-extra').value && extra===null)return tell('Revisá las observaciones.');
@@ -120,12 +122,16 @@ function adapt(rows,catalogo=[]){
    if(!b||count(b).dead!==r.muertos||seen.has(krecord(item)))throw Object.assign(Error(),{code:'AMBIGUA'});
    seen.add(krecord(item));list.push(item);
  }
+ const meta=new Map();
  for(const row of catalogo){
    if(typeof row?.nombre!=='string'||!row.nombre.trim())throw Error('Catálogo no válido');
    const key=row.nombre.toLowerCase();
    if(!labels.has(key))labels.set(key,row.nombre);
+   meta.set(key,row);
  }
- return {r:list,t:[...labels].map(([id,name])=>({id,name})).sort((a,b)=>a.name.localeCompare(b.name,'es'))};
+ return {r:list,t:[...labels].map(([id,name])=>{const t=meta.get(id);return {
+   id,name,label:t?.etiqueta||name,archived:t?.archivado===true,revision:t?.revision
+ };}).sort((a,b)=>a.label.localeCompare(b.label,'es'))};
 }
 $('save').onclick=save;
 $('table-back').onclick=()=>show('start');
@@ -141,7 +147,7 @@ $('pot-release').addEventListener('click',e=>{
 $('entry').addEventListener('click',e=>{
  if(editing&&e.target.closest('.msteps button[id^=s]'))e.stopImmediatePropagation();
 },true);
-let catalogAvailable=false, catalogSending=false;
+let catalogAvailable=false, catalogSending=false, catalogEdit=null;
 const catalogDialog=$('cidex-catalog'), catalogName=$('cidex-catalog-name'),catalogStatus=$('cidex-catalog-status');
 function catalogControls(){
  for(const id of ['cidex-open-catalog','cidex-open-catalog-entry']){
@@ -151,10 +157,41 @@ function catalogControls(){
  $('cidex-catalog-submit').disabled=catalogSending||busy||!rights.admin||!catalogAvailable||!navigator.onLine||!api?.vigente();
  $('cidex-catalog-close').disabled=catalogSending;
  catalogName.disabled=catalogSending;
+ for(const b of $('cidex-catalog-list').querySelectorAll('button')){
+   b.disabled=catalogSending||busy||!rights.admin||!navigator.onLine||!api?.vigente();
+ }
+}
+function setCatalogEdit(t=null){
+ catalogEdit=t;
+ catalogName.value=t?.label||'';
+ $('cidex-catalog-submit').textContent=t?'Guardar nombre':'Guardar tratamiento';
+ $('cidex-catalog-cancel-edit').hidden=!t;
+}
+$('cidex-catalog-cancel-edit').onclick=()=>{setCatalogEdit();catalogStatus.textContent='';catalogName.focus()};
+function renderCatalog(){
+ $('cidex-catalog-list').replaceChildren(...db.t.map(t=>{
+   const li=el('li');li.append(el('strong',t.label+(t.archived?' · Archivado':'')));
+   if(!Number.isInteger(t.revision))return li;
+   const actions=el('div');actions.className='cidex-catalog-actions';
+   actions.append(btn('Modificar',()=>{setCatalogEdit(t);catalogStatus.textContent='Editando: '+t.label;catalogName.focus()}),
+     btn(t.archived?'Restaurar':'Quitar',()=>void archiveTreatment(t)));
+   li.append(actions);return li;
+ }));
+}
+async function archiveTreatment(t){
+ if(catalogSending||busy||!rights.admin||!navigator.onLine||!api?.vigente())return;
+ if(!t.archived&&!confirm('¿Quitar «'+t.label+'» de Toma de datos? Se conservan sus lecturas y podrás restaurarlo.'))return;
+ catalogSending=true;catalogControls();catalogStatus.textContent='Guardando…';
+ try{
+   const ok=await api.guardar('dalbu_cidex_editar_tratamiento',{p_clave:t.id,p_revision:t.revision,p_etiqueta:null,p_archivado:!t.archived},r=>r===true);
+   if(!api.vigente())return;
+   if(ok&&catalogEdit?.id===t.id)setCatalogEdit();
+   catalogStatus.textContent=ok?(t.archived?'Tratamiento restaurado.':'Tratamiento archivado. Sus lecturas se conservan.'):'No se confirmó. Actualizá la lista antes de reintentar.';
+ }finally{catalogSending=false;if(api?.vigente())catalogControls()}
 }
 function openCatalog(){
  if(!rights.admin||!catalogAvailable||busy||!api?.vigente())return;
- catalogName.value='';catalogStatus.textContent='';
+ setCatalogEdit();catalogStatus.textContent='';
  catalogDialog.showModal();catalogName.focus();
 }
 $('cidex-open-catalog').onclick=$('cidex-open-catalog-entry').onclick=openCatalog;
@@ -165,19 +202,23 @@ $('cidex-catalog-form').onsubmit=async e=>{
  const nombre=catalogName.value.trim(),key=nombre.toLowerCase();
  if($('cidex-catalog-submit').disabled)return;
  if(!nombre||nombre.length>120||/[\x00-\x1f\x7f]/.test(nombre)){catalogStatus.textContent='Ingresá un nombre válido.';return}
- if(db.t.some(t=>t.id===key)){catalogStatus.textContent='Ese tratamiento ya figura en el ensayo.';return}
+ if(db.t.some(t=>t.id!==catalogEdit?.id&&(t.id===key||t.label.toLowerCase()===key))){catalogStatus.textContent='Ese tratamiento ya figura en el ensayo.';return}
  catalogSending=true;catalogControls();catalogStatus.textContent='Guardando…';
  try{
-   const ok=await api.guardar('dalbu_cidex_agregar_tratamiento',{p_nombre:nombre},r=>typeof r==='string'&&r.toLowerCase()===key);
+   const changing=catalogEdit;
+   const ok=changing?await api.guardar('dalbu_cidex_editar_tratamiento',{p_clave:changing.id,p_revision:changing.revision,p_etiqueta:nombre,p_archivado:null},r=>r===true):
+     await api.guardar('dalbu_cidex_agregar_tratamiento',{p_nombre:nombre},r=>typeof r==='string'&&r.toLowerCase()===key);
    if(!api.vigente())return;
    if(!ok){catalogStatus.textContent='No se confirmó el guardado. Revisá la conexión y los permisos.';return}
-   catalogName.value='';
-   catalogStatus.textContent=db.t.some(t=>t.id===key)?'Guardado. Ya aparece en Toma de datos.':'Guardado. La lista se actualizará al sincronizar.';
+   setCatalogEdit();
+   catalogStatus.textContent=changing?'Nombre modificado.':db.t.some(t=>t.id===key)?'Guardado. Ya aparece en Toma de datos.':'Guardado. La lista se actualizará al sincronizar.';
  }finally{
    catalogSending=false;if(api?.vigente())catalogControls();
  }
 };
 async function leerCatalogo(rpc){
+ try{return await rpc('dalbu_cidex_catalogo_v2')}
+ catch(e){if(!['PGRST202','42883'].includes(e.code))throw e}
  try{return await rpc('dalbu_cidex_catalogo')}
  catch(e){if(['PGRST202','42883'].includes(e.code))return null;throw e}
 }
@@ -194,8 +235,8 @@ abrirEnsayo(scope,{
    incomplete=rows.length>=1000||rows.some(x=>x.maceta>5||x.dia>999);
    db=next;days();paintChoices();paintRows();
    if(view==='entry')paintHistory();
-   $('sin-catalogo').hidden=!!db.t.length;
-   $('cidex-catalog-list').replaceChildren(...db.t.map(t=>el('li',t.name)));
+   $('sin-catalogo').hidden=!!activeTreatments().length;
+   renderCatalog();
    if(!rights.admin&&catalogDialog.open)catalogDialog.close();
    catalogControls();
    if(!teamStart)tell('Se necesita una fecha autorizada para iniciar la toma.');

@@ -114,6 +114,23 @@ if(process.argv.includes('--catalogo')){
  await f.locator('#save').click();
  await f.getByText(/Ahora: maceta 2/).first().waitFor({timeout:8000});
  assert.deepEqual((await check('lector','dalbu_cidex_lecturas')).map(r=>r.tratamiento),['Producto ficticio A']);
+ await deny('operador','dalbu_cidex_editar_tratamiento',{p_clave:'producto ficticio a',p_revision:1,p_etiqueta:'Cambio no permitido',p_archivado:null});
+ const pf=pc.f;
+ await pf.locator('#cidex-open-catalog').click();
+ const tratamiento=pf.locator('#cidex-catalog-list li').filter({hasText:'Producto ficticio A'});
+ await tratamiento.getByRole('button',{name:'Modificar'}).click();
+ await pf.getByLabel('Nombre del tratamiento').fill('Nombre actualizado');
+ await pf.getByRole('button',{name:'Guardar nombre'}).click();
+ await pf.getByText('Nombre modificado.',{exact:true}).waitFor();
+ await pf.locator('#cidex-catalog-list li').filter({hasText:'Nombre actualizado'}).getByRole('button',{name:'Quitar'}).click();
+ await pf.getByText('Tratamiento archivado. Sus lecturas se conservan.',{exact:true}).waitFor();
+ const archived=(await check('lector','dalbu_cidex_catalogo_v2')).find(t=>t.clave==='producto ficticio a');
+ assert.equal(archived.etiqueta,'Nombre actualizado'); assert.equal(archived.archivado,true);
+ assert.equal((await rpc('carga','dalbu_cidex_guardar',{...row,p_tratamiento:'Producto ficticio A',p_maceta:3})).error?.code,'40001');
+ assert.deepEqual((await check('lector','dalbu_cidex_lecturas')).map(r=>r.tratamiento),['Producto ficticio A']);
+ await pf.locator('#cidex-catalog-list li').filter({hasText:'Nombre actualizado'}).getByRole('button',{name:'Restaurar'}).click();
+ await pf.getByText('Tratamiento restaurado.',{exact:true}).waitFor();
+ assert.equal((await check('lector','dalbu_cidex_catalogo_v2')).find(t=>t.clave==='producto ficticio a').archivado,false);
  assert.equal(errors.length,0,JSON.stringify(errors));
  console.log('Catálogo OK: alta PC/móvil, lectura sin permiso de alta, deduplicación y selector con cero lecturas.');
 }else if(process.argv.includes('--interactivo')){
