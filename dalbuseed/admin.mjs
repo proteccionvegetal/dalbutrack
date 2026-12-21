@@ -5,6 +5,23 @@ export function prepararPermisos(client, doc=document){
  if(!panel||!form)return {abrir:()=>{},ocultar:()=>{}};
  let ensayo=null, sec=0;
  const botonEnlace=$('dalbu-generar-enlace'), campoEnlace=$('dalbu-enlace-activacion');
+ const alta=$('dalbu-generar-alta');
+ alta?.addEventListener('click',async()=>{
+  const id=ensayo, e=form.elements.email, u=form.elements.usuario;
+  if(!id||!e.value.trim()||!e.reportValidity()||!u.value.trim()||!u.reportValidity()||!form.elements.ver.checked){texto('Ingresá un correo y un nombre de usuario válidos.');return;}
+  const args={p_ensayo:id,p_usuario:u.value.trim(),p_email:e.value.trim()};
+  for(const p of habilitados.slice(1))args['p_'+p]=form.elements[p].checked;
+  alta.disabled=true;campoEnlace.hidden=true;campoEnlace.value='';
+  try{
+   const {data,error}=await client.rpc('dalbuseed_crear_alta',args);
+   if(error||typeof data!=='string'||!/^[0-9a-f]{64}$/.test(data))throw error||Error();
+   if(ensayo!==id)return;
+   const link=new URL('./inscribir.html',location.href);link.hash='alta='+data;
+   campoEnlace.value=link.href;campoEnlace.hidden=false;campoEnlace.select();
+   texto('Copiá este enlace y mandáselo a esa persona. Solo ese correo puede terminar el alta.');
+  }catch{if(ensayo===id)texto('No se pudo preparar el alta. Probá otro usuario o verificá que el correo no tenga ya una cuenta.');}
+  finally{alta.disabled=false;}
+ });
  botonEnlace.onclick=async()=>{
   const id=ensayo,email=form.elements.email.value.trim();
   if(!id||!email||!form.elements.email.reportValidity()||!form.elements.ver.checked){texto('Ingresá un correo válido y elegí al menos Ver.');return;}
@@ -15,7 +32,7 @@ export function prepararPermisos(client, doc=document){
    const {data,error}=await client.rpc('dalbuseed_crear_enlace',args);
    if(error||typeof data!=='string'||!/^[0-9a-f]{64}$/i.test(data))throw error||Error();
    if(ensayo!==id)return;
-   const enlace=new URL('../',location.href);enlace.hash='dalbuseed:activar:'+data;
+   const enlace=new URL(location.pathname.endsWith('/administrar.html')?'./':'../',location.href);enlace.hash='dalbuseed:activar:'+data;
    campoEnlace.value=enlace.href;campoEnlace.hidden=false;campoEnlace.select();
    texto('Copiá este enlace. Caduca en 15 minutos y se usa una sola vez.');
   }catch{texto('No se pudo crear el enlace. El correo debe tener una cuenta confirmada.');}

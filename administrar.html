@@ -1,0 +1,23 @@
+<!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
+<link rel="stylesheet" href="./administrar.css?v=1"></head><body>
+<main><h1>Administración</h1><p>Invitá integrantes y ajustá las actividades que pueden hacer en cada ensayo.</p>
+<p id="admin-entrada" role="status">Verificando el acceso de administrador…</p>
+<section id="admin-seleccion" hidden><label>Ensayo <select id="admin-ensayo"></select></label> <a id="admin-abrir-planilla" href="./#dalbuseed" target="_top">Abrir planilla del ensayo</a></section>
+<section id="dalbu-admin" hidden>
+ <h2>Equipo y permisos</h2><p>Elegí un correo confirmado para agregarlo al ensayo o cambiar sus permisos.</p>
+ <div id="dalbu-integrantes"></div>
+ <form id="dalbu-permiso">
+ <label>Correo del integrante<input name="email" type="email" maxlength="254" required></label>
+
+ <fieldset><legend>Permisos del ensayo</legend>
+ <label><input name="ver" type="checkbox" checked> Ver</label>
+ <label><input name="cargar" type="checkbox"> Cargar</label>
+ <label><input name="editar" type="checkbox"> Corregir</label>
+ <label><input name="borrar" type="checkbox"> Borrar lecturas</label>
+ <label><input name="calendario" type="checkbox"> Cambiar calendario</label>
+ </fieldset>
+ <div class="actions"><button type="submit">Guardar permisos</button><button id="dalbu-generar-enlace" type="button">Enlace para cuenta existente</button></div>
+ <input id="dalbu-enlace-activacion" aria-label="Enlace de activación de un solo uso" type="text" readonly hidden>
+ </form><p id="dalbu-admin-aviso" role="status" aria-live="polite"></p><p class="admin-nota">Para inscribir a alguien sin cuenta, primero hay que habilitar el envío de correos de confirmación.</p></section>
+<p><a id="admin-volver" href="./" target="_top">Volver a DalbuTrack</a></p></main>
+<script type="module" src="./administrar.mjs?v=1"></script></body></html>

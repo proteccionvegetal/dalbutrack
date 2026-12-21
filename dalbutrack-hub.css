@@ -13,3 +13,5 @@
 #hub-login-form .remember{display:flex;align-items:center;gap:.35rem;padding:.4rem 0}
 #hub-auth-status:empty{display:none}#hub-auth-status{color:#ffda91}
 @media(max-width:380px){.mast button{font-size:.76rem;padding:.36rem}.mast .logo{font-size:.86rem}}
+
+@media(max-width:500px){.mast{flex-wrap:wrap}.mast .logo{min-width:max-content}.mast button{flex:0 0 auto;font-size:.76rem;padding:.36rem .48rem}}

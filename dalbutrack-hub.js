@@ -1,10 +1,11 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
- const remembered='dalbutrack-correo-v1';let privado=false,ocupado=false,client,sandboxLink;
+ const remembered='dalbutrack-correo-v1';let privado=false,administrador=false,ocupado=false,client,sandboxLink;
+ const admin=$('hub-admin');
  function mensaje(t){notice.textContent=t;}
  try{const email=localStorage.getItem(remembered);if(email){correo.value=email;remember.checked=true;}}catch{}
  remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem(remembered);}catch{}};
@@ -19,9 +20,9 @@
    tomarEnlace();
    if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
   }
-  if(!privado){home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;login.hidden=false;return;}
-  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)?mod[id]:null;
-  login.hidden=true;logout.hidden=false;home.hidden=!!actual;section.hidden=!actual;back.hidden=!actual;
+  if(!privado){home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
+  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)&&(id!=='administracion'||administrador)?mod[id]:null;
+  login.hidden=true;logout.hidden=false;admin.hidden=!administrador||id==='administracion';home.hidden=!!actual;section.hidden=!actual;back.hidden=!actual;
   if(actual&&!frames.has(id)){
    const frame=document.createElement('iframe');frame.title=actual.name;
    frame.src=actual.url;frames.set(id,frame);section.append(frame);
@@ -30,12 +31,12 @@
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
-  privado=false;
+  privado=false;administrador=false;
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
  }
  Object.defineProperty(window,'dalbuSesionParaModulo',{value:(solicitante)=>
-   privado&&solicitante===frames.get('dalbuseed')?.contentWindow?client:null});
+   privado&&(solicitante===frames.get('dalbuseed')?.contentWindow||(administrador&&solicitante===frames.get('administracion')?.contentWindow))?client:null});
  const config=window.DALBUTRACK_CONFIG;
  try{
   if(config?.url!=='https://bazvxqrhyerqvpkdsutk.supabase.co'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config?.publishableKey||''))throw Error();
@@ -50,10 +51,20 @@
   ocupado=true;submit.disabled=true;mensaje('Verificando el acceso…');
   const mail=correo.value.trim();
   try{
-   const {data,error}=await client.auth.signInWithPassword({email:mail,password:pass.value});
+   let data,error;
+   if(mail.includes('@'))({data,error}=await client.auth.signInWithPassword({email:mail,password:pass.value}));
+   else if(/^[a-z0-9][a-z0-9_.-]{2,39}$/i.test(mail)){
+    const result=await fetch(config.url+'/functions/v1/dalbu-login',{
+      method:'POST',headers:{'Content-Type':'application/json',apikey:config.publishableKey,Authorization:'Bearer '+config.publishableKey},
+      body:JSON.stringify({username:mail.toLowerCase(),password:pass.value}),credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(16000)
+    });
+    const alias=result.ok?await result.json():null;
+    if(typeof alias?.access_token!=='string'||typeof alias?.refresh_token!=='string')error=true;
+    else ({data,error}=await client.auth.setSession({access_token:alias.access_token,refresh_token:alias.refresh_token}));
+   }else error=true;
    pass.value='';
    const user=data?.user;
-   if(error||!user?.id||user.is_anonymous===true){mensaje('No pude iniciar sesión. Revisá el correo y la contraseña.');return;}
+   if(error||!user?.id||user.is_anonymous===true){mensaje('No pude iniciar sesión. Revisá el usuario o correo y la contraseña.');return;}
    if(sandboxLink){
     const {error:err}=await client.rpc('dalbuseed_activar_enlace',{p_token:sandboxLink});
     if(err){await client.auth.signOut({scope:'local'});mensaje('No pude activar el enlace con esa cuenta. Revisá el correo o pedí otro enlace.');return;}
@@ -64,7 +75,7 @@
     await client.auth.signOut({scope:'local'});mensaje('Esta cuenta todavía no tiene acceso a los ensayos.');return;
    }
    try{if(remember.checked)localStorage.setItem(remembered,mail);else localStorage.removeItem(remembered);}catch{}
-   privado=true;mensaje('');route();
+   administrador=a.data===true;privado=true;mensaje('');if(administrador&&!location.hash)history.replaceState(null,'','#administracion');route();
   }catch{try{await client.auth.signOut({scope:'local'});}catch{}mensaje('No se pudo verificar el acceso. Probá de nuevo.');}
   finally{pass.value='';ocupado=false;submit.disabled=false;}
  });
@@ -73,6 +84,7 @@
   cerrar();try{await client.auth.signOut({scope:'local'});}catch{}
   mensaje('Sesión cerrada.');correo.focus();
  };
+ admin.onclick=()=>{location.hash='administracion';};
  back.onclick=()=>{location.hash='';};window.addEventListener('hashchange',route);route();
  const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone)');
  let prompt,installed=false;
