@@ -1,11 +1,13 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=9',name:'Administración'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=10',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=10&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/',name:'DalbuSeed'},dalbucidex:{url:'../mambrincidex/simulacion-v2.html?en=dalbutrack',name:'DalbuCidex'},infectivas:{url:'./ensayo-real.html',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1';let privado=false,administrador=false,ocupado=false,client,sandboxLink;
- const admin=$('hub-admin');
+ const admin=$('hub-admin'),gestionAcceso=$('hub-gestion-acceso');
+ const adminRoutes=new Set(['administracion','gestion-ensayos']);
+ let preseleccionEnsayo=null;
  function mensaje(t){notice.textContent=t;}
  try{const email=localStorage.getItem(remembered);if(email){correo.value=email;remember.checked=true;}}catch{}
  remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem(remembered);}catch{}};
@@ -20,8 +22,9 @@
    tomarEnlace();
    if(privado)mensaje('Cerrá sesión y volvé a abrir el enlace para activarlo con tu cuenta.');
   }
-  if(!privado){home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
-  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)&&(id!=='administracion'||administrador)?mod[id]:null;
+  if(!privado){gestionAcceso.hidden=true;home.hidden=true;section.hidden=true;back.hidden=true;logout.hidden=true;admin.hidden=true;login.hidden=false;return;}
+  const id=location.hash.slice(1),actual=Object.hasOwn(mod,id)&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
+  gestionAcceso.hidden=!administrador;
   login.hidden=true;logout.hidden=false;admin.hidden=!administrador||id==='administracion';home.hidden=!!actual;section.hidden=!actual;back.hidden=!actual;
   if(actual&&!frames.has(id)){
    const frame=document.createElement('iframe');frame.title=actual.name;
@@ -31,12 +34,25 @@
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
-  privado=false;administrador=false;window.dalbuMiPerfil?.borrar();
+  privado=false;administrador=false;preseleccionEnsayo=null;window.dalbuMiPerfil?.borrar();
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
  }
  Object.defineProperty(window,'dalbuSesionParaModulo',{value:(solicitante)=>
-   privado&&(solicitante===frames.get('dalbuseed')?.contentWindow||(administrador&&solicitante===frames.get('administracion')?.contentWindow))?client:null});
+   privado&&(solicitante===frames.get('dalbuseed')?.contentWindow||(administrador&&['administracion','gestion-ensayos'].some(r=>solicitante===frames.get(r)?.contentWindow)))?client:null});
+ const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x);
+ Object.defineProperty(window,'dalbuAbrirGestionEnsayos',{value:(solicitante,datos)=>{
+  if(!privado||!administrador||solicitante!==frames.get('administracion')?.contentWindow||
+   !uuid(datos?.perfil_id)||!uuid(datos.ensayo_id)||typeof datos.correo!=='string'||datos.correo.length>254||!datos.correo.includes('@'))return false;
+  preseleccionEnsayo={perfil_id:datos.perfil_id,ensayo_id:datos.ensayo_id,correo:datos.correo,
+   permisos:Object.fromEntries(['ver','cargar','editar','borrar','calendario'].map(k=>[k,datos[k]===true])),vence:Date.now()+45000};
+  frames.get('gestion-ensayos')?.remove();frames.delete('gestion-ensayos');
+  location.hash='gestion-ensayos';return true;
+ }});
+ Object.defineProperty(window,'dalbuTomarGestionEnsayo',{value:solicitante=>{
+  if(!privado||!administrador||solicitante!==frames.get('gestion-ensayos')?.contentWindow)return null;
+  const listo=preseleccionEnsayo;preseleccionEnsayo=null;return listo?.vence>Date.now()?listo:null;
+ }});
  const config=window.DALBUTRACK_CONFIG;
  try{
   if(config?.url!=='https://bazvxqrhyerqvpkdsutk.supabase.co'||!/^sb_publishable_[A-Za-z0-9_-]+$/.test(config?.publishableKey||''))throw Error();
@@ -85,7 +101,10 @@
   mensaje('Sesión cerrada.');correo.focus();
  };
  admin.onclick=()=>{location.hash='administracion';};
- back.onclick=()=>{location.hash='';};window.addEventListener('hashchange',route);route();
+ back.onclick=()=>{
+  if(location.hash==='#administracion'&&frames.get('administracion')?.contentWindow?.dalbuPerfilSinGuardar?.()&&!window.confirm('Hay cambios en la ficha o permisos sin guardar. ¿Volver al inicio igual?'))return;
+  location.hash='';
+ };window.addEventListener('hashchange',route);route();
  const install=$('hub-install'),guide=$('hub-install-help'),app=matchMedia('(display-mode: standalone)');
  let prompt,installed=false;
  const state=()=>{const yes=app.matches||navigator.standalone===true||installed;install.disabled=yes;install.textContent=yes?'Instalada':'Instalar';};

@@ -4,31 +4,13 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  const $=id=>document.getElementById(id), raiz=$('admin-workspace');
  const lista=$('cidex-lista'),form=$('cidex-perfil'),aviso=$('cidex-aviso'),fotoView=$('cidex-foto-preview'),fotoFile=$('cidex-foto-file'),busca=$('cidex-buscar');
  const botones=[...raiz.querySelectorAll('[data-vista-ir]')], campo=name=>form.elements.namedItem(name);
- const selectorCuenta=$('admin-cuenta-directorio'), emailEnsayo=$('dalbu-permiso').elements.email;
- let correoElegido=null;
- const permisos=prepararPermisosPerfil(client,{abrirConCorreo:async datos=>{
-  if(!seleccionado||!seleccionado.cuenta_confirmada||!seleccionado.correo)return;
-  correoElegido=seleccionado.id;navegar('ensayos');
-  const ok=await abrirEnsayo?.(datos.ensayo_id);
-  if(!ok){$('dalbu-admin-aviso').textContent='No pude abrir ese ensayo. Revisá el selector antes de guardar.';return;}
-  if(correoElegido!==seleccionado?.id||raiz.dataset.vista!=='ensayos')return;
-  copiarCorreo();
-  for(const nombre of ['ver','cargar','editar','borrar','calendario'])$('dalbu-permiso').elements[nombre].checked=!!datos[nombre];
-  $('dalbu-admin-aviso').textContent='Revisá el ensayo y la cuenta. No se aplicó ningún permiso todavía.';
+ const permisos=prepararPermisosPerfil(client,{abrirConCorreo:datos=>{
+  if(!seleccionado?.cuenta_confirmada||!seleccionado.correo)return;
+  try{
+   const listo=abrirEnsayo?.({...datos,perfil_id:seleccionado.id,correo:seleccionado.correo});
+   if(listo!==true)$('perm-aviso').textContent='No pude abrir la gestión de ese ensayo. Podés abrirla desde Inicio.';
+  }catch{$('perm-aviso').textContent='No pude abrir la gestión de ese ensayo.';}
  }});
- function copiarCorreo(){
-  const p=registros.find(r=>r.id===correoElegido&&r.cuenta_confirmada&&r.correo);
-  selectorCuenta.value=p?.id||'';selectorCuenta.dispatchEvent(new Event('dal:seleccion-refresco'));
-  if(p)emailEnsayo.value=p.correo;
- }
- function cargarSelectorCuenta(){
-  const cuentas=registros.filter(r=>r.cuenta_confirmada&&r.correo);
-  selectorCuenta.replaceChildren(new Option('Elegí un perfil con correo confirmado',''),...cuentas.map(r=>new Option(r.nombre+' · '+r.correo,r.id)));
-  $('admin-cuenta-label').hidden=!cuentas.length;copiarCorreo();
- }
- selectorCuenta.onchange=()=>{correoElegido=selectorCuenta.value||null;if(!correoElegido)emailEnsayo.value='';copiarCorreo();};
- emailEnsayo.oninput=()=>{if(correoElegido&&emailEnsayo.value!==registros.find(r=>r.id===correoElegido)?.correo){correoElegido=null;selectorCuenta.value='';selectorCuenta.dispatchEvent(new Event('dal:seleccion-refresco'));}};
-
  const fotos=new Map(),procesandoFotos=new Map();
  function leerFoto(id){
   if(fotos.has(id))return Promise.resolve(fotos.get(id));
@@ -45,7 +27,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  const inicial=x=>String(x??'').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toLocaleUpperCase('es')||'+';
  const ficha=()=>({nombre:campo('nombre').value.trim(),usuario:campo('usuario').value.trim(),correo:campo('correo').value.trim()});
  const invitar=$('cidex-invitar'),contenidoInvitacion=$('cidex-invitacion'),urlInvitacion=$('cidex-invitacion-url'),borradorInvitacion=$('cidex-invitacion-borrador');
- let versionInvitacion=0;
+ let versionInvitacion=0,enviandoInvitacion=false;
  function limpiarInvitacion(){
   versionInvitacion++;contenidoInvitacion.hidden=true;urlInvitacion.value='';
   borradorInvitacion.removeAttribute('href');$('cidex-invitacion-resumen').textContent='';
@@ -55,10 +37,18 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
    !seleccionado.cuenta_confirmada&&typeof seleccionado.correo==='string'&&seleccionado.correo.length>0&&
    /^[a-z0-9][a-z0-9._-]{2,39}$/i.test(seleccionado.usuario??'')&&JSON.stringify(ficha())===estable;
  }
- function mostrarInvitacion(){invitar.hidden=!puedeInvitar();}
+ function mostrarInvitacion(){
+  invitar.disabled=enviandoInvitacion||!puedeInvitar();
+  $('cidex-invitar-nota').textContent=enviandoInvitacion?'Preparando el enlace privado…':
+   seleccionado?.cuenta_confirmada?'La persona ya tiene una cuenta confirmada; no necesita otra invitación.':
+   !seleccionado?.id||JSON.stringify(ficha())!==estable?'Completá y guardá la ficha para habilitar la invitación.':
+   !seleccionado.correo?'Agregá el correo y guardá la ficha.':
+   !/^[a-z0-9][a-z0-9._-]{2,39}$/i.test(seleccionado.usuario??'')?'Guardá un usuario de al menos 3 caracteres.':
+   'Genera un enlace privado. Vos decidís cuándo enviar el correo.';
+ }
  invitar.onclick=async()=>{
   if(ocupado||preparandoFoto||!puedeInvitar())return;
-  limpiarInvitacion();const sec=versionInvitacion,p=seleccionado;invitar.disabled=true;
+  limpiarInvitacion();const sec=versionInvitacion,p=seleccionado;enviandoInvitacion=true;mostrarInvitacion();
   aviso.textContent='Preparando un enlace privado…';
   try{
    const {data,error}=await client.rpc('dalbu_emitir_inscripcion',{p_id:p.id,p_correo:p.correo,p_usuario:p.usuario});
@@ -78,7 +68,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
    contenidoInvitacion.hidden=false;
    aviso.textContent='Invitación lista. Podés copiarla o abrir el borrador y enviarlo vos. No se mandó ningún correo.';
   }catch{if(sec===versionInvitacion)aviso.textContent='No pude comunicarme con el servicio de invitaciones.';}
-  finally{invitar.disabled=false;}
+  finally{enviandoInvitacion=false;mostrarInvitacion();}
  };
  $('cidex-invitacion-copiar').onclick=async()=>{
   if(contenidoInvitacion.hidden||!urlInvitacion.value)return;
@@ -93,8 +83,6 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
   if(v==='ensayos'||v==='permisos'||v==='equipo')limpiarInvitacion();
   raiz.dataset.vista=v;mostrarInvitacion();
   botones.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vistaIr===v)));
-  $('ensayos-pane').hidden=v!=='ensayos';
-  if(v==='ensayos'){if(seleccionado?.cuenta_confirmada&&seleccionado.correo)correoElegido=seleccionado.id;copiarCorreo();}
   $('profile-empty').hidden=editando;
   $('profile-head').hidden=!editando;
   $('profile-overline').textContent=v==='permisos'?'02 / PERMISOS POR ENSAYO':'02 / FICHA DEL INTEGRANTE';
@@ -165,7 +153,7 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  async function cargar(){
   const {data,error}=await client.rpc('dalbu_cidex_listar_directorio');
   if(error||!Array.isArray(data))throw Error('No se pudo cargar el equipo. Volvé a abrir el panel.');
-  registros=data; cargarSelectorCuenta();$('cidex-nuevo').disabled=false;render();
+  registros=data;$('cidex-nuevo').disabled=false;render();
  }
  $('cidex-nuevo').onclick=()=>editar(null);
  form.onsubmit=async e=>{
@@ -192,5 +180,5 @@ export function iniciarDirectorio(client,{abrirEnsayo}={}){
  };
  $('cidex-directorio').hidden=false;raiz.hidden=false;
  cargar().catch(e=>{$('cidex-equipo-aviso').textContent=e.message;});
- return {limpiarPerfil,copiarCorreo};
+ return {limpiarPerfil,pendiente:()=>cambio()||permisos.pendiente()};
 }

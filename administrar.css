@@ -16,3 +16,11 @@
 #cidex-invitacion-resumen { margin:.15rem 0; }
 #cidex-invitacion .actions { align-items:center }
 @media(max-width:640px){.invitacion-campo{grid-template-columns:1fr}.invitacion-campo #cidex-invitar{justify-self:start}}
+.view-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workspace.solo-ensayos{grid-template-rows:minmax(0,1fr)}
+.invitacion-estado{display:grid;align-items:start;gap:.25rem;margin-top:.43rem;padding:.5rem .58rem;border:1px solid var(--b);border-radius:.47rem;background:var(--surface)}
+.invitacion-titulo{font-size:.68rem;font-weight:850;text-transform:uppercase;letter-spacing:.05em;color:var(--g)}
+#cidex-invitar{justify-self:start;margin:0;min-height:34px;color:var(--g);font-size:.79rem;font-weight:750}
+.invitacion-estado:has(button:disabled){gap:.17rem;padding:.33rem .48rem}
+.invitacion-estado:has(button:disabled) #cidex-invitar{min-height:29px;font-size:.75rem;padding:.27rem .4rem}
+#cidex-invitar-nota{margin:0}

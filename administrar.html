@@ -1,14 +1,13 @@
 <!doctype html><html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Administración · DalbuTrack</title>
-<link rel="stylesheet" href="./administrar.css?v=8"><link rel="stylesheet" href="./selectores-dalbu.css?v=1"></head><body>
+<link rel="stylesheet" href="./administrar.css?v=9"><link rel="stylesheet" href="./selectores-dalbu.css?v=1"></head><body>
 <main class="console">
-<header class="console-head"><div><span class="overline">DALBUTRACK / CONTROL DE ACCESO</span><h1>Administración</h1></div><a id="admin-volver" href="./" target="_top" class="return">← Volver</a></header>
+<header class="console-head"><div><span class="overline">DALBUTRACK / CONTROL DE ACCESO</span><h1 id="consola-titulo">Administración</h1></div><a id="admin-volver" href="./" target="_top" class="return">← Volver</a></header>
 <p id="admin-entrada" role="status" class="session">Verificando el acceso de administrador…</p>
 <div id="admin-workspace" hidden data-vista="equipo" class="workspace">
-<nav class="view-tabs" aria-label="Administración">
+<nav id="admin-perfiles-tabs" class="view-tabs" aria-label="Administración de perfiles">
 <button type="button" data-vista-ir="equipo" aria-pressed="true">Equipo</button>
 <button type="button" data-vista-ir="ficha" aria-pressed="false" disabled>Ficha</button>
 <button type="button" data-vista-ir="permisos" aria-pressed="false" disabled>Permisos</button>
-<button type="button" data-vista-ir="ensayos" aria-pressed="false">Ensayos</button>
 </nav>
 <div class="console-grid">
 <section id="cidex-directorio" hidden class="console-pane people" aria-labelledby="equipo-tit">
@@ -28,7 +27,9 @@
 <label>Usuario<input name="usuario" minlength="2" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._\-]{1,39}" autocapitalize="none" autocomplete="off"></label>
 <div class="wide invitacion-campo">
 <label>Correo<input name="correo" type="email" maxlength="254" autocomplete="off"></label>
-<button class="quiet" id="cidex-invitar" type="button" hidden>Preparar invitación por correo</button>
+<div class="invitacion-estado"><span class="invitacion-titulo">Invitación</span>
+<button id="cidex-invitar" type="button" aria-describedby="cidex-invitar-nota" disabled>Preparar invitación por correo</button>
+<p class="muted" id="cidex-invitar-nota">Guardá el usuario y el correo para habilitarla.</p></div>
 <div id="cidex-invitacion" hidden>
   <p id="cidex-invitacion-resumen" class="muted"></p>
   <label>Enlace privado de activación<input id="cidex-invitacion-url" type="text" readonly></label>
@@ -47,7 +48,7 @@
 <label><span>Corregir</span><input type="checkbox" role="switch" name="editar"></label>
 <label><span>Borrar</span><input type="checkbox" role="switch" name="borrar"></label>
 <label><span>Calendario</span><input type="checkbox" role="switch" name="calendario"></label></fieldset>
-<div class="actions"><button id="perm-guardar" type="button" class="primary" disabled>Guardar permisos</button><button id="perm-aplicar" type="button" hidden>Aplicar a cuenta</button><button id="perm-usar-correo" type="button" hidden>Usar correo en Ensayos</button></div>
+<div class="actions"><button id="perm-guardar" type="button" class="primary" disabled>Guardar permisos</button><button id="perm-aplicar" type="button" hidden>Aplicar a cuenta</button><button id="perm-usar-correo" type="button" hidden>Abrir gestión con este correo</button></div>
 <p id="perm-aviso" class="status" role="status"></p>
 </div>
 <p id="cidex-aviso" role="status" class="status"></p>
@@ -77,4 +78,4 @@
 </div>
 <dialog id="perm-confirmar" aria-labelledby="perm-confirmar-titulo"><h2 id="perm-confirmar-titulo">Aplicar acceso</h2><p id="perm-confirmar-texto"></p><form method="dialog" class="actions"><button value="cancel">Cancelar</button><button value="apply" class="primary">Aplicar permisos</button></form></dialog>
 </main>
-<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=invitar1"></script></body></html>
+<script src="./selectores-dalbu.js?v=1" defer></script><script type="module" src="./administrar.mjs?v=perfiles1"></script></body></html>
