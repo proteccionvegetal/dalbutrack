@@ -1,3 +1,4 @@
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=1';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=2';
 const $=id=>document.getElementById(id);
 let client;
@@ -9,6 +10,7 @@ else{
  const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
  if(esAdmin!==true)$('admin-entrada').textContent='Tu cuenta no tiene permisos de administrador.';
  else{
+  iniciarDirectorio(client);
   const {data,error}=await client.from('dalbuseed_ensayos').select('id,nombre').order('nombre');
   const lista=$('admin-ensayo'),control=prepararPermisos(client);
   if(error||!data?.length)$('admin-entrada').textContent='Todavía no hay ensayos compartidos disponibles.';
