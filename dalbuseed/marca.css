@@ -316,3 +316,25 @@ footer{border-color:#65425b;background:linear-gradient(90deg,#281737,#1c1428,#33
 .seed-menu .cid-picker .cid-picker-today:not([aria-pressed=true]){border-color:#ffacd2;color:#ffc7e6}
 .seed-menu .cid-picker-time{margin-top:.5rem}
 .seed-menu .cid-picker-list button{min-height:45px;line-height:1.28}
+
+.seed-menu .seed-inline-picker{position:relative;min-width:0;padding:.24rem .82rem .24rem .24rem;background:#281935;border:1px solid #875c91;border-radius:.6rem}
+.seed-inline-options{position:relative;display:grid;gap:.22rem;max-height:min(42dvh,16rem);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+.seed-inline-options::-webkit-scrollbar{display:none}
+.seed-menu .seed-inline-options button{min-height:43px;text-align:left;line-height:1.3;white-space:normal;border:1px solid #825787;background:#3a244b;color:#f9e5ff;padding:.34rem .54rem}
+.seed-menu .seed-inline-options button[aria-pressed=true]{border-color:#f6a7cf;background:#f6a7cf;color:#35192d}
+.seed-inline-track{position:absolute;right:.15rem;inset-block:.32rem;width:.56rem;border-radius:1rem;touch-action:none;background:#42264c;cursor:ns-resize}
+.seed-inline-track>span{position:absolute;inset-inline:.09rem;border-radius:.8rem;background:#e290ba;pointer-events:none}
+.seed-inicio{grid-column:1/-1}
+
+.seed-cal{border:1px solid #76517e;border-radius:.72rem;background:#261632;padding:clamp(.35rem,2vw,.75rem);min-width:0}
+.seed-cal-head{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.5rem}
+.seed-cal-head h3{font-size:1.03rem;margin:0;text-transform:capitalize;text-align:center}
+.seed-cal-head button{min-height:40px;min-width:43px;font-size:1.35rem}
+.seed-cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.2rem}
+.seed-cal-grid>span{color:#dac3e5;font-size:.76rem;text-align:center}
+.seed-cal-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;min-width:0;padding:.12rem;border:1px solid #65416e;background:#352342;color:#f2def7;line-height:1}
+.seed-cal-grid button:disabled{opacity:1;cursor:default}
+.seed-cal-grid button small{color:#ffc0df;font-weight:760;font-size:.64rem;line-height:1.1}
+.seed-cal-grid .seed-cal-marca{border-color:#f1a5d1;background:#562d59}
+.seed-inicios{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.24rem;margin-top:.55rem}
+.seed-inicios button{min-height:37px;padding:.25rem .35rem;text-align:left;font-size:.76rem}

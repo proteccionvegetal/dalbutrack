@@ -8,21 +8,21 @@ const mock=()=>{
  const user={id:'aaaa0000-0000-4000-8000-000000000000',email:'prueba@example.test'};
  const ensayo=(n,nombre,producto)=>({id:'11111111-0000-4000-9000-00000000000'+n,nombre,producto});
  const filas=[ensayo(1,'Prueba A','thiodicarb'),ensayo(2,'Prueba B','tiametoxam'),ensayo(3,'Prueba C','imidacloprid')];
- let logins=0,lecturas=[];
+ let logins=0,lecturas=[], configured=null, revision=1;
  window.pruebaSeed={get logins(){return logins},lecturas};
  window.supabase={createClient(){
   if(window!==parent)throw Error('Hub session required');
   const integrantes=[{ensayo_id:filas[0].id,rol:'lectura'},{ensayo_id:filas[1].id,rol:'lectura',puede_calendario:true}];
   return {
    auth:{onAuthStateChange(){},signInWithPassword:async()=>{logins++;return {data:{user}}},getUser:async()=>({data:{user}})},
-   rpc:(name)=>({data:name==='dalbuseed_es_admin'?false:[]}),
+   rpc:(name,args)=>{if(name==='dalbuseed_guardar'){if(args.p_ensayo!==filas[1].id||!args.p_estado.dates.VE)throw Error('VE not saved');configured=args.p_estado;return {data:++revision};}return {data:name==='dalbuseed_es_admin'?false:[]};},
    channel:()=>({on(){return this},subscribe(){}}),removeChannel:async()=>{},
    from(table){let id;return {
     select(){return this},not(){return this},eq(k,v){id=v;return this},
     then(resolve){resolve({data:table==='dalbuseed_integrantes'&&id===user.id?integrantes:[]})},
     limit(){return {data:integrantes.slice(0,1)}},
     order(){return {data:filas}},
-    maybeSingle(){lecturas.push(id);assertAuthorized(id);return {data:{revision:1,estado:{}}}}
+    maybeSingle(){lecturas.push(id);assertAuthorized(id);return {data:id===filas[0].id?{revision:1,estado:{protocol2:true,plan:{},dates:{VE:'2026-12-21T09:00'},rows:{}}}:{revision,estado:configured||{}}}}
    }}
   };
   function assertAuthorized(id){if(!integrantes.some(x=>x.ensayo_id===id))throw Error('Unassigned trial')}
@@ -69,18 +69,57 @@ try{
   await f.locator('.tabs [data-view=setup]').click();
   assert.equal(await f.locator('#save-date').isDisabled(),false);
   await f.locator('.tabs [data-view=capture]').click();
-  await f.locator('#round+.cid-picker-trigger').click();
+  await f.getByRole('heading',{name:'Primero fijá el inicio de VE'}).waitFor();
+  assert.equal(await f.locator('#seed-panel-carga').isVisible(),false);
+  await f.getByRole('button',{name:'Fijar fecha y hora de VE'}).click();
+  assert.equal(await f.locator('#config-stage').isDisabled(),true);
+  assert.equal(await f.locator('#config-stage').inputValue(),'VE');
   const menu=f.locator('#cid-picker[open]');
-  await menu.getByRole('button',{name:/Día 1 · \+4 h/}).click();
+  await f.locator('#start-date+.cid-picker-trigger').click();
+  await menu.locator('.cid-picker-today').click();
+  await menu.getByLabel('Hora',{exact:true}).fill('19');
+  await menu.getByLabel('Minutos',{exact:true}).fill('5');
+  await menu.getByRole('button',{name:'Usar hora'}).click();
+  await f.locator('#save-date').click();
+  await f.getByText('Fecha de inicio guardada.').waitFor();
+  assert.match(await f.locator('#seed-inicios [data-estado=VE]').innerText(),/VE · /);
+  for(const [i,stage] of ['V1','V2','V3'].entries()){
+    await f.locator('.tabs [data-view=capture]').click();
+    await f.locator('#stage button').filter({hasText:stage}).click();
+    await f.getByRole('heading',{name:'Primero fijá el inicio de '+stage}).waitFor();
+    assert.equal(await f.locator('#seed-panel-carga').isVisible(),false);
+    await f.getByRole('button',{name:'Fijar fecha y hora de '+stage}).click();
+    assert.equal(await f.locator('#config-stage').inputValue(),stage);
+    const day=f.locator('#seed-cal-grid button').nth(i+1);
+    const iso=await day.getAttribute('data-dia');await day.click();
+    await menu.getByLabel('Hora',{exact:true}).fill('13');
+    await menu.getByLabel('Minutos',{exact:true}).fill('0');
+    await menu.getByRole('button',{name:'Usar hora'}).click();
+    assert.equal(await f.locator('#start-date').inputValue(),iso+'T13:00');
+    await f.locator('#save-date').click();
+    await f.getByText('Fecha de inicio guardada.').waitFor();
+    assert.match(await f.locator('#seed-cal-grid button[data-dia="'+iso+'"]').innerText(),new RegExp(stage));
+    await f.locator('.tabs [data-view=capture]').click();
+    await f.locator('#seed-panel-carga').waitFor();
+    assert.match(await f.locator('#round+.cid-picker-trigger').innerText(),/ · .*\//);
+  }
+  await f.locator('#stage button').filter({hasText:'VE'}).click();
+
+  await f.locator('.tabs [data-view=capture]').click();
+  await f.locator('#round+.cid-picker-trigger').click();
+  const rounds=f.locator('#round+.cid-picker-trigger+.seed-inline-picker');
+  await rounds.locator('.seed-inline-track').waitFor();
+  assert.equal(await rounds.locator('.seed-inline-options').evaluate(e=>e.scrollHeight>e.clientHeight),true);
+  await rounds.getByRole('button',{name:/Día 1 · \+4 h/}).click();
   await menu.waitFor({state:'detached'});
   assert.equal(await f.locator('#round').inputValue(),'4');
   await f.locator('#round+.cid-picker-trigger').click();
-  await menu.getByRole('button',{name:/Día 1 · \+2 h/}).click();
+  await rounds.getByRole('button',{name:/Día 1 · \+2 h/}).click();
   await menu.waitFor({state:'detached'});
   assert.equal(await f.locator('#round').inputValue(),'2');
   await f.locator('.tabs [data-view=setup]').click();
   await f.locator('#config-stage+.cid-picker-trigger').click();
-  await menu.getByRole('button',{name:'V1',exact:true}).click();
+  await f.locator('#config-stage+.cid-picker-trigger+.seed-inline-picker').getByRole('button',{name:'V1',exact:true}).click();
   await menu.waitFor({state:'detached'});
   assert.equal(await f.locator('#config-stage').inputValue(),'V1');
   await f.locator('#start-date+.cid-picker-trigger').click();
@@ -95,7 +134,7 @@ try{
   await opciones.first().click();
   await f.locator('#dalbuseed-actual').filter({hasText:'Prueba A'}).waitFor();
   assert.equal(await p.evaluate(()=>pruebaSeed.logins),1);
-  assert.deepEqual(await p.evaluate(()=>pruebaSeed.lecturas.map(id=>id.at(-1))),['1','2','1']);
+  assert.deepEqual(await p.evaluate(()=>pruebaSeed.lecturas.map(id=>id.at(-1)).filter((x,i,a)=>!i||x!==a[i-1])),['1','2','1']);
   await f.locator('.tabs [data-view=capture]').click();
   await f.getByRole('button',{name:'Viva en planta',exact:true}).click();
   await f.getByRole('button',{name:'Débil',exact:true}).click();
