@@ -91,13 +91,14 @@ Object.defineProperty(window,'dalbuPrepararBacter',{configurable:true,value:({cl
    if(denied(response.error)){reset();onDenied();return;}
    if(response.error||!Array.isArray(response.data)||!response.data.every(valid))throw Error();
    items=response.data;loaded=true;render();
+   if(items.length>=1000)msg('Se muestran solo las 1000 observaciones más recientes.');
   }catch{
    if(serial===version&&turn===generation){items=[];loaded=false;render();msg('No pude comprobar el historial de plantas. Actualizá la planilla para reintentar.');}
   }
  }
  async function mutate(proc, args){
   if(!available())return;
-  const turn=generation;pending=true;controls();msg('Enviando la observación…');
+  const turn=generation;pending=true;controls();msg('Pendiente de confirmación…');
   try{
    const response=await client.rpc(proc,args);
    if(turn!==generation||!current())return;

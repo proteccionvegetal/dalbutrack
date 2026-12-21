@@ -10,22 +10,25 @@
 <script defer src="fenologia.js?v=1"></script>
 <script defer src="croquis-3d-materiales.js?v=7"></script>
 <script defer src="croquis-solar.js?v=2"></script><script defer src="croquis-3d.js?v=16"></script>
-<link rel="stylesheet" href="plant-observation.css?v=1">
-<script defer src="plant-observation.js?v=7"></script>
-<link rel="stylesheet" href="plant-bulk.css?v=1">
-<script defer src="plant-bulk.js?v=5"></script>
-<link rel="stylesheet" href="field-monitor.css?v=1">
-<script defer src="field-stats.js?v=1"></script>
-<script defer src="field-monitor.js?v=3"></script>
+<link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css"><script defer src="cuaderno-ensayo.js"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=2"></script><script defer src="bacter-croquis.js"></script>
+
+
+
+
+
+
 <link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script></head>
-<body>
+<body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
-<a class="brand" href="./" aria-label="Volver a DalbuTrack"><span class="mark" aria-hidden="true">D</span> DalbuTrack</a>
-<div class="top-tools"><button type="button" data-dal-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.9A9 9 0 0 1 9.1 3.1 9 9 0 1 0 20.9 14.9Z"></path></svg><span>Modo oscuro</span></button><a class="back" href="./">‹ Ensayos</a></div>
+<strong>Dalbubacter</strong>
+<div class="top-tools"><button type="button" data-dal-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.9A9 9 0 0 1 9.1 3.1 9 9 0 1 0 20.9 14.9Z"></path></svg><span>Modo oscuro</span></button></div>
 </div></header>
-<main class="container">
+<main class="container"><section class="dt-time"><span id="fecha-actual"></span>
+<button id="autorizar-fecha" hidden>Autorizar una fecha</button>
+<input type="date" id="fecha-inicio" aria-label="Fecha de inicio" required hidden>
+<button id="fijar-fecha" hidden>Fijar fecha</button></section>
 <section class="intro" aria-labelledby="title">
-<div><p class="eyebrow">INFECTIVAS · DISEÑO DEL ENSAYO</p><h1 id="title">Croquis 3D</h1><p>Recorré el predio completo o elegí uno de los cuatro invernaderos delanteros para ubicar cada hilera, grupo y planta.</p></div>
+<div><p class="eyebrow">DALBUBACTER · OBSERVACIONES</p><h1 id="title">Croquis 3D</h1><p>Recorré el predio completo o elegí uno de los cuatro invernaderos delanteros para ubicar cada hilera, grupo y planta.</p></div>
 <span class="note-badge">Cuatro del frente · ubicación provisoria</span>
 </section>
 <dialog class="workspace-dialog" id="guide-dialog" aria-label="Guía visual del maíz"><div class="dialog-bar"><strong>Guía visual del maíz</strong><button type="button" data-close-workspace>Cerrar</button></div><details class="maize-guide" id="maize-guide">
@@ -69,8 +72,8 @@
 <div class="plant-dock" id="plant-dock" aria-label="Información de planta"><p id="plant-dock-hint">Pasá el mouse o tocá una planta para ver sus datos acá.</p></div>
 <section id="record-panel" class="record-panel" aria-labelledby="record-panel-heading">
 <h3 id="record-panel-heading" class="sr-only">Registrar fenología</h3><p id="sync-status" role="status" hidden>No se pudo actualizar el historial del visor. Los cambios confirmados siguen visibles.</p>
-<div id="record-entry"><p>Este enlace muestra el croquis. Los registros se cargan en tu sesión de DalbuTrack.</p><a href="./">Entrar a DalbuTrack para cargar registros</a></div>
-<div id="record-actions" hidden><p id="record-selection" aria-live="polite" class="sr-only"></p><div class="record-actions-buttons" id="record-buttons"><button type="button" id="record-individual">Cargar estado</button></div></div>
+<div id="record-entry"></div>
+<div id="record-actions" hidden><p id="record-selection" aria-live="polite" class="sr-only"></p><div class="record-actions-buttons" id="record-buttons"><button type="button" id="record-individual">Abrir ficha</button></div></div>
 </section>
 </section>
 <dialog class="workspace-dialog" id="locate-dialog" aria-label="Ubicar posición"><div class="dialog-bar"><strong>Ubicar planta</strong><button type="button" data-close-workspace>Cerrar</button></div><aside class="inspector" aria-label="Posición y referencias">
@@ -93,10 +96,33 @@
 </section>
 </aside></dialog>
 </div>
-<section class="materials" aria-label="Materiales previstos">
-<div><p class="eyebrow">MATERIALES PREVISTOS</p><h2>5 híbridos + testigo</h2></div>
-<p>Los grupos de cuatro son referencias de ubicación. Hay siete grupos por hilera: seis corresponden a los materiales previstos y queda un grupo por definir. El croquis no asigna materiales a posiciones.</p>
+<div id="ficha" hidden>
+<section id="bacter-panel" class="panel" aria-labelledby="bacter-titulo" hidden>
+<div class="toolbar"><div><h2 id="bacter-titulo">Seguimiento de plantas</h2><p>Historial de la planta seleccionada en el croquis.</p></div><button id="bacter-vista" type="button" aria-pressed="false">Ver en perspectiva</button></div>
+<fieldset class="bacter-sector" id="bacter-sector"><legend>Sectores del plano esquemático</legend><div class="bacter-grid">
+<button type="button" data-bacter-sector="1" aria-pressed="true"><strong>B1</strong><small>Sector 1</small></button><button type="button" data-bacter-sector="2" aria-pressed="false"><strong>B2</strong><small>Sector 2</small></button><button type="button" data-bacter-sector="3" aria-pressed="false"><strong>B3</strong><small>Sector 3</small></button><button type="button" data-bacter-sector="4" aria-pressed="false"><strong>B4</strong><small>Sector 4</small></button>
+</div></fieldset>
+<div class="bacter-filtros"><label for="bacter-hilera">Hilera <input id="bacter-hilera" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" readonly inputmode="numeric"></label>
+<label for="bacter-planta">Planta <input id="bacter-planta" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" readonly inputmode="numeric"></label></div>
+<p class="inicio-ayuda" id="bacter-filtro-ayuda">Podés dejar hilera y planta en blanco para consultar todo el sector.</p>
+<p class="notice" id="bacter-fecha-aviso" hidden>Primero hay que fijar la fecha de inicio para guardar, editar o archivar observaciones.</p>
+<div class="actions"><button id="bacter-nuevo" type="button" hidden>Nueva observación</button><button id="bacter-actualizar" type="button">Actualizar planilla</button></div>
+<p id="bacter-estado" class="notice" role="status" aria-live="polite"></p>
+<form id="bacter-form" aria-labelledby="bacter-form-titulo" hidden>
+<h3 id="bacter-form-titulo">Nueva observación</h3><p id="bacter-ubicacion"></p>
+<label for="bacter-fecha">Fecha de observación</label><input id="bacter-fecha" name="fecha" type="date" required>
+<label for="bacter-condicion">Estado</label><select id="bacter-condicion" name="estado" required>
+<option value="">Elegí un estado</option><option value="sin_observaciones">Sin observaciones</option><option value="con_observaciones">Con observaciones</option><option value="no_evaluada">No evaluada</option>
+</select>
+<label for="bacter-altura">Altura en cm (opcional)</label><input id="bacter-altura" name="altura_cm" type="number" min="0" max="1000" step="0.01" inputmode="decimal">
+<label for="bacter-nota">Nota (opcional)</label><textarea id="bacter-nota" name="nota" rows="3" maxlength="2000"></textarea>
+<div class="actions"><button id="bacter-guardar" type="submit">Guardar observación</button><button id="bacter-cancelar" type="button">Cancelar</button></div>
+</form>
+<h3 id="bacter-historial-titulo">Planilla del sector B1</h3><p id="bacter-vacio" hidden>No hay observaciones guardadas para esta ubicación.</p>
+<ul id="bacter-lista" class="lista bacter-lista" aria-labelledby="bacter-historial-titulo" hidden></ul>
 </section>
+<dialog id="bacter-confirmar" aria-labelledby="bacter-confirmar-titulo"><h2 id="bacter-confirmar-titulo">Confirmar</h2><p id="bacter-confirmar-texto"></p><form method="dialog" class="actions"><button value="no" autofocus>Cancelar</button><button id="bacter-confirmar-si" value="si">Confirmar</button></form></dialog>
+</div>
 <dialog class="workspace-dialog" id="solar-dialog" aria-label="Simular el recorrido del sol">
  <div class="dialog-bar"><strong>Recorrido solar · Corrientes</strong><button type="button" data-close-workspace>Cerrar</button></div>
  <div class="solar-controls"><label><input type="checkbox" id="solar-enabled" checked> Mostrar sombras y datos del sol</label>
@@ -107,4 +133,4 @@
  </dialog><noscript><p>Activá JavaScript para explorar el croquis. Hay 4 bloques de 7 hileras × 28 posiciones, con 7 grupos de 4 por hilera.</p></noscript>
 </main>
 <footer class="footer"><div class="container">Dalbubacter · Protección Vegetal · FCA UNNE</div></footer>
-</body></html>
+</div></body></html>

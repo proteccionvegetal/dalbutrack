@@ -1,0 +1,17 @@
+[hidden],#bacter-sector,#bacter-vista,.bacter-filtros,#bacter-filtro-ayuda{display:none!important}
+#conexion,.dt-time,#ficha{padding:.8rem 4%;font:500 1rem/1.5 system-ui;overflow-wrap:anywhere}
+.dt-time,#ficha .actions,#ficha .toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem}
+#ficha{scroll-margin-top:5rem;margin:1rem auto 4rem;max-width:850px;border:1px solid #839d9366;border-radius:18px}
+#ficha :is(input,textarea,select),.dt-time input{padding:.6rem;border:1px solid #889d95;border-radius:9px;max-width:100%;font:inherit}
+#ficha label{display:grid;margin-block:.65rem}
+#ficha button,.dt-time button,#dalbu-volver-al-panel,#bacter-confirmar button{background:#145746;color:white;padding:.7rem 1rem;border:0;border-radius:1rem;cursor:pointer}
+#ficha button:disabled,.dt-time button:disabled{opacity:.5;cursor:default}
+#bacter-lista{list-style:none;padding:0}
+#bacter-lista li{padding:1rem;border-top:1px solid #889d95}
+
+.dt-journal{width:min(90vw,620px);max-height:84vh;overflow:auto;padding:1.3rem;border:1px solid #648172;border-radius:18px;background:#f8faf8;color:#162e23;font:1rem/1.45 system-ui}
+.dt-journal::backdrop{background:#061910ac}
+.dt-journal :is(input,textarea){display:block;box-sizing:border-box;width:100%;margin:.3rem 0;padding:.6rem;background:white;color:#162e23;border:1px solid #648172;border-radius:8px}
+.dt-journal button{background:#16503d;color:white;border:0;border-radius:10px;padding:.65rem;margin:.3rem;cursor:pointer}
+.dt-journal li{padding:.5rem;overflow-wrap:anywhere}
+.dt-journal button:disabled{opacity:.55}
