@@ -3,3 +3,10 @@
 @media(max-height:500px){.console{gap:.32rem;padding-top:.48rem}.workspace{gap:.38rem}.pane-head{margin-bottom:.52rem}.photo-tools .muted{display:none}.people-search input{min-height:32px}.cidex-lista button{min-height:34px}}
 .workspace[data-vista=permisos] #cidex-aviso{display:none}
 @media(max-height:555px){.console{padding-top:.51rem;padding-bottom:.38rem;gap:.35rem}.workspace{gap:.4rem}.pane-head{margin-bottom:.46rem}.console-pane{padding:.6rem}.actions{margin-top:.43rem}.toggle-grid{gap:.25rem}.toggle-grid label{min-height:36px}.view-tabs{padding:.18rem}}
+
+/* La ficha mide lo que ocupa, sin rellenar el resto de la columna. */
+.profile{align-self:start;max-height:100%}.profile .blank{min-height:11rem}
+@media(max-width:690px){.workspace[data-vista=ficha] .profile{padding:.62rem}.workspace[data-vista=ficha] .pane-head,.workspace[data-vista=ficha] .photo-card{margin-bottom:.48rem}}
+
+.cidex-lista .avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.cidex-lista .avatar{width:2.25rem;height:2.25rem}

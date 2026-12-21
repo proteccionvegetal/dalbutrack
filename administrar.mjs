@@ -1,4 +1,4 @@
-import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola2';
+import {iniciarDirectorio} from './cidex-directorio.mjs?v=consola3';
 import {prepararPermisos} from './dalbuseed/admin.mjs?v=sub1';
 const $=id=>document.getElementById(id);
 let client;
@@ -14,14 +14,13 @@ else{
  const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
  if(esAdmin!==true)$('admin-entrada').textContent='Tu cuenta no tiene permisos de administrador.';
  else{
-  iniciarDirectorio(client);
   const lista=$('admin-ensayo'),control=prepararPermisos(client),boton=$('admin-subdividir'),aviso=$('admin-subensayos-aviso');
   let datos=[],esquema=false,cargando=false;
   async function abrirSeleccion(){
    control.ocultar();
    const item=datos.find(r=>r.id===lista.value);
    boton.hidden=!esquema||!item||!!item.producto;
-   if(item)await control.abrir(item.id);
+   if(item){await control.abrir(item.id);directorio.copiarCorreo();}
   }
   async function cargar(preferido){
    let r=await client.from('dalbuseed_ensayos').select('id,nombre,producto').order('nombre');
@@ -47,6 +46,7 @@ else{
    }catch{aviso.textContent='No se pudo confirmar la creación. Revisá la lista antes de volver a intentar.';}
    finally{lista.disabled=false;boton.disabled=false;cargando=false;}
   };
+  const directorio=iniciarDirectorio(client,{abrirEnsayo:async id=>{if(!datos.some(x=>x.id===id))return false;lista.value=id;await abrirSeleccion();return lista.value===id;}});
   await cargar();
  }
 }

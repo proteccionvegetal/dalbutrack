@@ -1,10 +1,45 @@
 import {esFoto,reducirFoto} from './foto-perfil.mjs?v=1';
-import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=2';
-export function iniciarDirectorio(client){
+import {prepararPermisosPerfil} from './permisos-perfil.mjs?v=3';
+export function iniciarDirectorio(client,{abrirEnsayo}={}){
  const $=id=>document.getElementById(id), raiz=$('admin-workspace');
  const lista=$('cidex-lista'),form=$('cidex-perfil'),aviso=$('cidex-aviso'),fotoView=$('cidex-foto-preview'),fotoFile=$('cidex-foto-file'),busca=$('cidex-buscar');
  const botones=[...raiz.querySelectorAll('[data-vista-ir]')], campo=name=>form.elements.namedItem(name);
- const permisos=prepararPermisosPerfil(client);
+ const selectorCuenta=$('admin-cuenta-directorio'), emailEnsayo=$('dalbu-permiso').elements.email;
+ let correoElegido=null;
+ const permisos=prepararPermisosPerfil(client,{abrirConCorreo:async datos=>{
+  if(!seleccionado||!seleccionado.cuenta_confirmada||!seleccionado.correo)return;
+  correoElegido=seleccionado.id;navegar('ensayos');
+  const ok=await abrirEnsayo?.(datos.ensayo_id);
+  if(!ok){$('dalbu-admin-aviso').textContent='No pude abrir ese ensayo. Revisá el selector antes de guardar.';return;}
+  if(correoElegido!==seleccionado?.id||raiz.dataset.vista!=='ensayos')return;
+  copiarCorreo();
+  for(const nombre of ['ver','cargar','editar','borrar','calendario'])$('dalbu-permiso').elements[nombre].checked=!!datos[nombre];
+  $('dalbu-admin-aviso').textContent='Revisá el ensayo y la cuenta. No se aplicó ningún permiso todavía.';
+ }});
+ function copiarCorreo(){
+  const p=registros.find(r=>r.id===correoElegido&&r.cuenta_confirmada&&r.correo);
+  selectorCuenta.value=p?.id||'';
+  if(p)emailEnsayo.value=p.correo;
+ }
+ function cargarSelectorCuenta(){
+  const cuentas=registros.filter(r=>r.cuenta_confirmada&&r.correo);
+  selectorCuenta.replaceChildren(new Option('Elegí un perfil con correo confirmado',''),...cuentas.map(r=>new Option(r.nombre+' · '+r.correo,r.id)));
+  $('admin-cuenta-label').hidden=!cuentas.length;copiarCorreo();
+ }
+ selectorCuenta.onchange=()=>{correoElegido=selectorCuenta.value||null;if(!correoElegido)emailEnsayo.value='';copiarCorreo();};
+ emailEnsayo.oninput=()=>{if(correoElegido&&emailEnsayo.value!==registros.find(r=>r.id===correoElegido)?.correo){correoElegido=null;selectorCuenta.value='';}};
+
+ const fotos=new Map(),procesandoFotos=new Map();
+ function leerFoto(id){
+  if(fotos.has(id))return Promise.resolve(fotos.get(id));
+  if(procesandoFotos.has(id))return procesandoFotos.get(id);
+  const p=client.rpc('dalbu_admin_foto',{p_perfil:id,p_foto:null,p_guardar:false}).then(r=>{
+   if(r.error)return null;
+   if(!fotos.has(id))fotos.set(id,esFoto(r.data)?r.data:null);
+   return fotos.get(id);
+  }).catch(()=>null).finally(()=>procesandoFotos.delete(id));
+  procesandoFotos.set(id,p);return p;
+ }
  let registros=[],pagina=0,seleccionado=null,editando=false,estable=null, staged, preparandoFoto=false, ocupado=false, revision=0;
  const normal=x=>String(x??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
  const inicial=x=>String(x??'').trim().split(/\s+/).slice(0,2).map(s=>s[0]).join('').toLocaleUpperCase('es')||'+';
@@ -16,6 +51,7 @@ export function iniciarDirectorio(client){
   raiz.dataset.vista=v;
   botones.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.vistaIr===v)));
   $('ensayos-pane').hidden=v!=='ensayos';
+  if(v==='ensayos'){if(seleccionado?.cuenta_confirmada&&seleccionado.correo)correoElegido=seleccionado.id;copiarCorreo();}
   $('profile-empty').hidden=editando;
   $('profile-head').hidden=!editando;
   $('profile-overline').textContent=v==='permisos'?'02 / PERMISOS POR ENSAYO':'02 / FICHA DEL INTEGRANTE';
@@ -48,7 +84,7 @@ export function iniciarDirectorio(client){
   $('cidex-foto-nota').textContent='Opcional · Guardá la ficha para confirmar.';
   $('cidex-ir-permisos').hidden=!item;aviso.textContent='';pintarFoto(null);
   permisos.seleccionar(seleccionado);navEstado();render();navegar('ficha');
-  if(item)client.rpc('dalbu_admin_foto',{p_perfil:item.id,p_foto:null,p_guardar:false}).then(r=>{if(rev===revision&&staged===undefined&&!r.error)pintarFoto(r.data);}).catch(()=>{});
+  if(item)void leerFoto(item.id).then(r=>{if(rev===revision&&staged===undefined)pintarFoto(r);});
  }
  fotoFile.onchange=async()=>{
   const archivo=fotoFile.files?.[0];if(!archivo||!editando||ocupado)return;
@@ -74,6 +110,7 @@ export function iniciarDirectorio(client){
    const li=document.createElement('li'),b=document.createElement('button'),av=document.createElement('span'),texto=document.createElement('span'),t=document.createElement('strong'),s=document.createElement('small'),glyph=document.createElement('span');
    b.type='button';b.setAttribute('aria-label','Editar '+p.nombre);b.setAttribute('aria-current',String(p.id===seleccionado?.id));b.onclick=()=>editar(p);
    av.className='avatar';av.textContent=inicial(p.nombre);av.setAttribute('aria-hidden','true');
+   void leerFoto(p.id).then(foto=>{if(!av.isConnected||!esFoto(foto))return;const img=document.createElement('img');img.alt='';img.src=foto;av.replaceChildren(img);});
    t.textContent=p.nombre;s.textContent=p.usuario?'@'+p.usuario:p.correo?'Correo cargado':'Sin correo';glyph.textContent='›';glyph.setAttribute('aria-hidden','true');
    texto.append(t,s);b.append(av,texto,glyph);li.append(b);return li;
   }));
@@ -85,7 +122,7 @@ export function iniciarDirectorio(client){
  async function cargar(){
   const {data,error}=await client.rpc('dalbu_cidex_listar_directorio');
   if(error||!Array.isArray(data))throw Error('No se pudo cargar el equipo. Volvé a abrir el panel.');
-  registros=data; $('cidex-nuevo').disabled=false;render();
+  registros=data; cargarSelectorCuenta();$('cidex-nuevo').disabled=false;render();
  }
  $('cidex-nuevo').onclick=()=>editar(null);
  form.onsubmit=async e=>{
@@ -103,7 +140,7 @@ export function iniciarDirectorio(client){
    if(staged!==undefined){
     const f=await client.rpc('dalbu_admin_foto',{p_perfil:data,p_foto:staged,p_guardar:true});
     if(f.error)throw Error('Guardé la ficha, pero no la foto. Volvé a guardar para reintentar.');
-    pintarFoto(f.data);staged=undefined;
+    fotos.set(data,esFoto(f.data)?f.data:null);pintarFoto(f.data);staged=undefined;
    }
    try{await cargar();const actual=registros.find(p=>p.id===data);if(actual){seleccionado=actual;permisos.seleccionar(actual);$('perfil-estado').textContent=actual.cuenta_confirmada?'Cuenta confirmada':'Perfil guardado';}}catch{}
    aviso.textContent='Ficha guardada.';
@@ -112,5 +149,5 @@ export function iniciarDirectorio(client){
  };
  $('cidex-directorio').hidden=false;raiz.hidden=false;
  cargar().catch(e=>{$('cidex-equipo-aviso').textContent=e.message;});
- return {limpiarPerfil};
+ return {limpiarPerfil,copiarCorreo};
 }

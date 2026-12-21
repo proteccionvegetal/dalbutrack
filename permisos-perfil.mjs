@@ -1,53 +1,89 @@
 const claves=['ver','cargar','editar','borrar','calendario'];
-export function prepararPermisosPerfil(client){
- const $=id=>document.getElementById(id), select=$('perm-ensayo'), field=$('perm-opciones'), info=$('perm-aviso'), guardar=$('perm-guardar'), aplicar=$('perm-aplicar'), modal=$('perm-confirmar');
- const controles=[...field.querySelectorAll('input')];let perfil=null,base=[],modificados=new Map(),seq=0,ocupado=false,cargado=false,aplicarClave=null;
+export function prepararPermisosPerfil(client,{abrirConCorreo}={}){
+ const $=id=>document.getElementById(id), select=$('perm-ensayo'), field=$('perm-opciones'), info=$('perm-aviso'), guardar=$('perm-guardar'), aplicar=$('perm-aplicar'), usarCorreo=$('perm-usar-correo'), modal=$('perm-confirmar');
+ const controles=[...field.querySelectorAll('input')];
+ let perfil=null,base=[],grupos=new Map(),modificados=new Map(),seq=0,ocupado=false,cargado=false,aplicarClave=null;
  const seleccionado=()=>base.find(r=>r.ensayo_id===select.value);
+ const grupo=()=>grupos.get(select.value);
+ const valores=row=>modificados.get(row.ensayo_id)||row;
  const pending=id=>modificados.has(id);
- function texto(msg){info.textContent=msg;}
+ const texto=msg=>{info.textContent=msg;};
+ function recrearOpciones(){
+  grupos=new Map();const opciones=[];
+  const seeds=base.filter(r=>!!r.producto&&!r.pausado),porPadre=new Map();
+  for(const r of seeds){
+   const i=r.nombre.lastIndexOf(' · '),padre=i>0?r.nombre.slice(0,i):'DalbuSeed';
+   if(!porPadre.has(padre))porPadre.set(padre,[]);porPadre.get(padre).push(r);
+  }
+  function seccion(titulo,rows,todos){
+   if(!rows.length)return;
+   const g=document.createElement('optgroup');g.label=titulo;
+   if(todos&&rows.length>1){
+    const id='grupo:'+grupos.size;grupos.set(id,rows);
+    g.append(new Option('Todos los curasemillas ('+rows.length+')',id));
+   }
+   g.append(...rows.map(r=>new Option(r.nombre,r.ensayo_id)));opciones.push(g);
+  }
+  for(const [padre,rows] of porPadre)seccion(padre,rows,true);
+  seccion('Otros ensayos disponibles',base.filter(r=>!r.pausado&&!r.producto),false);
+  seccion('En pausa · solo borrador',base.filter(r=>r.pausado),false);
+  select.replaceChildren(...opciones);
+ }
  function pintar(){
-  const row=seleccionado(), vals=row&&(modificados.get(row.ensayo_id)||row);
-  for(const input of controles){input.checked=!!vals?.[input.name];input.disabled=!row||ocupado||(input.name!=='ver'&&!vals.ver);}
-  field.disabled=!row||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
-  aplicar.hidden=!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
+  const row=seleccionado(), rows=grupo(), vals=row&&valores(row);
+  for(const input of controles){
+   if(rows?.length){const estados=rows.map(r=>!!valores(r)[input.name]);input.checked=estados.every(Boolean);input.indeterminate=!input.checked&&estados.some(Boolean);input.removeAttribute('role');}
+   else{input.checked=!!vals?.[input.name];input.indeterminate=false;input.setAttribute('role','switch');}
+   input.disabled=ocupado||(!rows&&(!row||(input.name!=='ver'&&!vals.ver)));
+  }
+  field.disabled=(!row&&!rows)||ocupado;select.disabled=!base.length||ocupado;guardar.disabled=!modificados.size||ocupado;
+  aplicar.hidden=!!row?.pausado||!row?.vinculado||!perfil?.correo||!row.guardado||row.aplicado||pending(row?.ensayo_id);
   aplicar.disabled=ocupado;
-  $('perm-etiqueta').textContent=!row?'Sin ensayos disponibles.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá los cambios y aplicalos a ese ensayo.':'Borrador: no habilita acceso.';
+  usarCorreo.hidden=!row||row.pausado||row.vinculado||!perfil?.cuenta_confirmada||!perfil?.correo;
+  usarCorreo.disabled=ocupado||!abrirConCorreo;
+  $('perm-etiqueta').textContent=rows?('Cambios para '+rows.length+' curasemillas. Podés ajustarlos por separado.'):!row?'Sin ensayos disponibles.':row.pausado?'Ensayo en pausa. Solo se guarda el borrador.':row.aplicado&&!pending(row.ensayo_id)?'Estos permisos ya están aplicados.':row.vinculado?'Cuenta vinculada. Guardá y aplicá los cambios.':perfil?.cuenta_confirmada?'Borrador. Usá el correo guardado para aplicar en Ensayos.':'Borrador: no habilita acceso.';
  }
  async function abrir(){
   if(!perfil||ocupado||cargado)return;
   const turno=seq;
   texto('Cargando permisos…');
   try{
-   const r=await client.rpc('dalbu_perfil_permisos',{p_perfil:perfil.id});
+   const [a,b]=await Promise.all([client.rpc('dalbu_perfil_permisos',{p_perfil:perfil.id}),client.rpc('dalbu_perfil_permisos_pausados',{p_perfil:perfil.id})]);
    if(turno!==seq)return;
-   if(r.error||!Array.isArray(r.data)){texto('No se pudieron cargar los permisos. Volvé a entrar a la ficha.');return;}
-   cargado=true;base=r.data;
-   select.replaceChildren(...base.map(v=>new Option(v.nombre,v.ensayo_id)));
-   texto('');pintar();
+   if(a.error||!Array.isArray(a.data)||b.error||!Array.isArray(b.data)){texto('No se pudieron cargar todos los ensayos. Volvé a entrar a la ficha.');return;}
+   cargado=true;base=[...a.data,...b.data];recrearOpciones();texto('');pintar();
   }catch{if(turno===seq)texto('No se pudo conectar con los permisos.');}
  }
  select.onchange=()=>{texto('');pintar();};
  for(const control of controles)control.onchange=()=>{
-  const row=seleccionado();if(!row||ocupado)return;
-  const v={ensayo_id:row.ensayo_id};
-  controles.forEach(i=>v[i.name]=i.checked);
-  if(!v.ver)for(const k of claves.slice(1))v[k]=false;
-  if(row.guardado&&claves.every(k=>row[k]===v[k]))modificados.delete(row.ensayo_id);else modificados.set(row.ensayo_id,v);
+  const row=seleccionado(), rows=grupo()||(row?[row]:[]);
+  if(!rows.length||ocupado)return;
+  for(const r of rows){
+   const v={ensayo_id:r.ensayo_id},antes=valores(r);
+   for(const k of claves)v[k]=!!antes[k];
+   v[control.name]=control.checked;
+   if(control.name!=='ver'&&control.checked)v.ver=true;
+   if(!v.ver)for(const k of claves.slice(1))v[k]=false;
+   if(r.guardado&&claves.every(k=>r[k]===v[k]))modificados.delete(r.ensayo_id);else modificados.set(r.ensayo_id,v);
+  }
   texto('Cambios sin guardar.');pintar();
  };
  guardar.onclick=async()=>{
   if(ocupado||!perfil||!modificados.size)return;
-  const turno=seq, id=select.value;ocupado=true;pintar();
+  const turno=seq;ocupado=true;pintar();
   try{
-   const r=await client.rpc('dalbu_guardar_perfil_permisos',{p_perfil:perfil.id,p_permisos:[...modificados.values()]});
+   const r=await client.rpc('dalbu_guardar_perfil_permisos_combinados',{p_perfil:perfil.id,p_permisos:[...modificados.values()]});
    if(turno!==seq)return;
    if(r.error){texto('No se guardaron los permisos. Revisá el ensayo.');return;}
    const cambios=modificados;modificados=new Map();
-   base=base.map(v=>cambios.has(v.ensayo_id)?{...v,...cambios.get(v.ensayo_id),guardado:true,aplicado:false}:v);
+   for(const v of base){if(cambios.has(v.ensayo_id))Object.assign(v,cambios.get(v.ensayo_id),{guardado:true,aplicado:false});}
    texto('Permisos guardados. No se concedió acceso.');
-   select.value=id;
   }catch{if(turno===seq)texto('No se pudo guardar. Probá de nuevo.');}
   finally{if(turno===seq){ocupado=false;pintar();}}
+ };
+ usarCorreo.onclick=()=>{
+  const row=seleccionado();if(usarCorreo.hidden||!row||ocupado)return;
+  const v=valores(row);void abrirConCorreo({ensayo_id:row.ensayo_id,...Object.fromEntries(claves.map(k=>[k,!!v[k]]))});
  };
  aplicar.onclick=()=>{
   const row=seleccionado();if(ocupado||aplicar.hidden||!row||!perfil?.correo)return;
@@ -63,13 +99,13 @@ export function prepararPermisosPerfil(client){
    const r=await client.rpc('dalbu_aplicar_perfil_permiso',{p_perfil:a.perfil,p_ensayo:a.ensayo,p_correo_confirmado:a.correo});
    if(a.seq!==seq)return;
    if(r.error){texto('No se aplicó el permiso. Verificá que la cuenta siga vinculada y activa.');return;}
-   base=base.map(x=>x.ensayo_id===a.ensayo?{...x,aplicado:true}:x);texto('Permisos aplicados a ese ensayo.');
+   const row=base.find(x=>x.ensayo_id===a.ensayo);if(row)row.aplicado=true;texto('Permisos aplicados a ese ensayo.');
   }catch{if(a.seq===seq)texto('No se pudo confirmar el acceso. Volvé a revisar el ensayo.');}
   finally{if(a.seq===seq){ocupado=false;pintar();}}
  };
  function seleccionar(p){
-  if(perfil&&p&&perfil.id===p.id&&perfil.correo===p.correo){perfil=p;return;}
-  perfil=p;seq++;base=[];modificados=new Map();select.replaceChildren();ocupado=false;cargado=false;texto('');pintar();
+  if(perfil&&p&&perfil.id===p.id&&perfil.correo===p.correo){perfil=p;pintar();return;}
+  perfil=p;seq++;base=[];grupos=new Map();modificados=new Map();select.replaceChildren();ocupado=false;cargado=false;texto('');pintar();
  }
  return {abrir,seleccionar,pendiente:()=>modificados.size>0};
 }
