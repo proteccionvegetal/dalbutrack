@@ -1,8 +1,8 @@
 'use strict';
 const root=self.registration.scope;
 const prefix='dalbutrack-hub:'+root+':';
-const cache=prefix+'v21';
-const urls=['./','./index.html','./dalbutrack-hub.css?v=8','./perfil-hub.js?v=1','./dalbutrack-hub.js?v=19','./sesion-dispositivo.js?v=1','./ver-clave.js?v=1','./ver-clave.css?v=1','./dalbutrack.webmanifest','./dalbutrack-192.png','./dalbutrack-512.png'].map(x=>new URL(x,root).href);
+const cache=prefix+'v22';
+const urls=['./','./index.html','./dalbutrack-hub.css?v=8','./perfil-hub.js?v=1','./dalbutrack-hub.js?v=20','./sesion-dispositivo.js?v=1','./ver-clave.js?v=1','./ver-clave.css?v=1','./dalbutrack.webmanifest','./dalbutrack-192.png','./dalbutrack-512.png'].map(x=>new URL(x,root).href);
 self.addEventListener('install',e=>e.waitUntil(caches.open(cache).then(c=>c.addAll(urls.map(url=>new Request(url,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(prefix)&&k!==cache).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

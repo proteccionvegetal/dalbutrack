@@ -1,0 +1,10 @@
+.cidex-intro{
+ position:fixed;inset:0;z-index:20;display:grid;place-content:center;justify-items:center;gap:.8rem;
+ background:radial-gradient(ellipse at 50% 45%,#22392b,#0d1713 62%);
+ color:#effff2;pointer-events:none;animation:cidex-intro-salida 1.75s ease-out both;
+}
+.cidex-intro img{border-radius:25%;box-shadow:0 16px 42px #0008;animation:cidex-intro-marca .58s cubic-bezier(.18,.68,.22,1) both}
+.cidex-intro p{margin:0;font-size:clamp(1.8rem,8vw,3rem);font-weight:780;letter-spacing:-.045em;animation:cidex-intro-marca .68s .1s cubic-bezier(.18,.68,.22,1) both}
+@keyframes cidex-intro-salida{0%,79%{opacity:1}100%{opacity:0}}
+@keyframes cidex-intro-marca{from{opacity:0;transform:translateY(.55rem) scale(.94)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.cidex-intro{display:none}}
