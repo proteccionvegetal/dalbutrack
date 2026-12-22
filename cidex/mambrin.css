@@ -53,3 +53,12 @@ footer{flex:none}
 .analysis h3{margin:0 0 .4rem}
 @media(max-width:750px){.head-controls{flex-direction:column;gap:4px;align-items:flex-end}.head-controls .volver{min-height:31px;padding:.22rem .45rem;font-size:.75rem}.head-controls .badge{max-width:114px}.repetition-bar{align-items:flex-start;flex-wrap:wrap;gap:3px}.repetition-bar .small{text-align:left}.repetition-bar select{max-width:70vw}.identity{gap:4px}.title h2{font-size:.86rem}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs button{min-height:36px}}
 @media(max-height:440px) and (orientation:landscape){.head-controls{flex-direction:row;align-items:center}.tabs{grid-template-columns:repeat(4,minmax(0,1fr));display:grid}.repetition-bar{margin:4px 0 0;padding:.23rem .4rem}.repetition-bar select{min-height:30px}.head-controls .volver{min-height:30px}.head-controls .badge{max-width:none}}
+
+/* Escudos institucionales originales de BioCotton; únicamente en la tesis. */
+.instituciones-tesis{display:flex;width:min(1470px,96%);margin:auto;align-items:center;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #30402d}
+.instituciones-tesis a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:34px;padding:1px 3px;border-radius:4px}
+.instituciones-tesis img{display:block;height:34px;width:auto;object-fit:contain;max-width:90px}
+.instituciones-tesis a:focus-visible{outline:2px solid var(--lime-soft);outline-offset:1px}
+.instituciones-tesis a:hover{background:#ffffff12}
+@media(max-width:750px){.instituciones-tesis{padding:2px 0}.instituciones-tesis a{min-height:31px}.instituciones-tesis img{height:29px}}
+@media(max-height:440px) and (orientation:landscape){.instituciones-tesis{padding:1px 0}.instituciones-tesis a{min-height:25px}.instituciones-tesis img{height:23px}}
