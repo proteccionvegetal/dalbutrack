@@ -528,3 +528,58 @@ body[data-en-vivo="si"][data-view=setup] main{flex:1 1 0;min-height:0;overflow:a
  body[data-view=setup] .seed-inicios button small{font-size:.61rem}
  body[data-view=setup] .seed-inicios button{padding:.06rem .17rem}
 }
+
+/* Desktop workspace: data tables, full-calendar view and corrections use the available width. */
+@media(min-width:1050px) and (pointer:fine){
+ .wrap{max-width:min(1700px,98vw);padding-inline:clamp(.75rem,1.7vw,1.7rem)}
+ body[data-en-vivo=si][data-view=setup] main,body[data-en-vivo=si][data-view=ledger] main,body[data-en-vivo=si][data-view=report] main,body[data-en-vivo=si][data-view=analisis] main{
+  min-height:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain
+ }
+ body[data-en-vivo=si]:is([data-view=ledger],[data-view=report],[data-view=analisis]){height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+ body[data-view=setup] #setup{max-width:none;width:100%;gap:.8rem}
+ body[data-view=setup] .seed-cal-layout{grid-template-columns:minmax(0,1.5fr) minmax(20rem,1fr);gap:1rem;align-items:start}
+ body[data-view=setup] .seed-cal{padding:.8rem}
+ body[data-view=setup] .seed-cal-head h3{font-size:1.35rem}
+ body[data-view=setup] .seed-cal-grid{gap:.32rem}
+ body[data-view=setup] .seed-cal-grid button{min-height:clamp(44px,6.3dvh,67px);font-size:1rem}
+ body[data-view=setup] .seed-cal-grid button .cal-etapa{font-size:.7rem}
+ body[data-view=setup] .cal-filtros button{min-height:36px;font-size:.82rem}
+ body[data-view=setup] .cal-leyenda,body[data-view=setup] .cal-dia{font-size:.88rem}
+ body[data-view=setup] .cal-rondas{max-height:11dvh;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body[data-view=setup] .cal-rondas li button{min-height:34px;font-size:.8rem}
+ body[data-view=setup] .seed-inicios{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+ body[data-view=setup] .seed-inicios button{font-size:1.03rem;padding:.6rem;min-height:6rem}
+ body[data-view=setup] .seed-inicios button small{font-size:.81rem;margin-top:.25rem}
+ body[data-view=setup] .cal-progreso{height:7px;margin-top:.4rem}
+ body[data-view=setup] .cal-fin{font-size:.94rem;margin:.65rem 0}
+ body[data-view=setup] #seed-etiqueta-fecha{font-size:.88rem}
+ body[data-view=setup] .seed-cal-time button{min-height:48px;font-size:.91rem}
+ body[data-view=capture] #capture.layout{grid-template-columns:minmax(17rem,.85fr) minmax(0,1.75fr);gap:.85rem}
+ body[data-view=capture] #capture .pots{max-width:56rem;width:100%;margin-inline:auto;gap:.25rem .8rem}
+ body[data-view=capture] #capture .pots button{block-size:clamp(45px,6dvh,60px);inline-size:clamp(45px,6dvh,60px)}
+ body[data-view=capture] #capture .states{max-width:56rem;width:100%;margin-inline:auto}
+ body[data-view=ledger] #ledger{width:100%;padding:.65rem .9rem}
+ body[data-view=ledger] #ledger .table-wrap{max-height:61dvh;overflow:auto}
+ body[data-view=ledger] #ledger table{font-size:.94rem;min-width:100%}
+ body[data-view=ledger] #ledger td,body[data-view=ledger] #ledger th{padding:.6rem .65rem;vertical-align:top}
+ body[data-view=ledger] #ledger tbody td:nth-last-child(2){white-space:normal;min-width:12rem;max-width:24rem}
+ #seed-tabla-carga.quick-notes{width:min(70rem,94vw)!important;max-height:94dvh!important;padding:1rem!important}
+ #seed-tabla-carga div:has(>table){max-height:62dvh!important}
+ #seed-tabla-carga table{table-layout:fixed;width:100%}
+ #seed-tabla-carga th:first-child{width:13%}
+ #seed-tabla-carga th:nth-child(2){width:38%}
+ #seed-tabla-carga td,#seed-tabla-carga th{padding:.25rem .45rem;vertical-align:middle;font-size:.88rem}
+ #seed-tabla-carga input,#seed-tabla-carga select,#seed-tabla-carga .cid-picker-trigger{min-height:34px;font-size:.85rem;padding:.25rem .45rem}
+ #seed-tabla-carga button{min-height:36px}
+ #dalbu-correccion.quick-notes{width:min(44rem,92vw);padding:1rem;max-height:88dvh}
+ #dalbu-correccion textarea{min-height:8rem}
+ body[data-view=report] #chart{max-height:57dvh}
+ body[data-view=analisis] #esp-analisis-r table{font-size:.91rem}
+}
+@media(min-width:1050px) and (max-height:760px) and (pointer:fine){
+ body[data-view=setup] .seed-cal-grid button{min-height:36px}
+ body[data-view=setup] .seed-inicios button{min-height:4.9rem;padding:.4rem}
+ body[data-view=setup] .cal-rondas{max-height:8dvh}
+}
+
+@media(min-width:1050px) and (pointer:fine){#tagoseed-ejemplo{width:min(1320px,97vw);height:94dvh;max-height:none}}

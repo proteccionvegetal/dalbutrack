@@ -85,3 +85,37 @@ main>section{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
 .ejemplo-macetas [data-estado=debil]{background:#143c37;border-color:#45d5b8}.ejemplo-macetas [data-estado=muerta]{background:#602c3b;border-color:#ff92a6}
 .ejemplo-macetas [data-estado=retirada]{opacity:.6;border-style:dashed}
 #ejemplo-maceta-estado{font-size:.76rem;margin:.18rem 0}
+
+@media(min-width:1000px) and (pointer:fine){
+ main{max-width:1320px;padding:.8rem;gap:.6rem}
+ #plan:not([hidden]){display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto auto auto minmax(0,1fr);align-content:start;gap:.35rem 1rem}
+ #plan h2,#inicio-visual{grid-column:1/-1}
+ #plan .cal-cab,#plan #ejemplo-cal-filtros,#plan .cal-semana,#plan #mes-dias,#plan .cal-leyenda{grid-column:1}
+ #plan #ejemplo-fechas{grid-column:2;grid-row:3/5;align-content:start;font-size:.91rem}
+ #plan #ejemplo-fin{grid-column:2;grid-row:5;align-self:start;font-size:.88rem}
+ #plan #inicio-form{grid-column:2;grid-row:5;align-self:start;margin-top:3rem}
+ #plan #inicio-aviso{grid-column:2}
+ #plan .cal-grid button{min-height:clamp(36px,5.2dvh,52px);font-size:.94rem}
+ #plan #fecha-rondas,#plan #rondas{grid-column:2}
+ #plan #rondas{max-height:18dvh;overflow:auto}
+ #tabla:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-content:start;gap:.3rem .9rem}
+ #tabla h2,#tabla>label,#tabla #ronda-fecha{grid-column:1/-1}
+ #tabla #ejemplo-grupos,#tabla #ejemplo-macetas,#tabla #ejemplo-maceta-estado{grid-column:1}
+ #tabla details{grid-column:2;grid-row:4/7;margin:0}
+ #tabla #ejemplo-macetas button{width:min(100%,60px)}
+ #r #r-imagen{max-height:65dvh}
+}
+
+@media(min-width:1000px) and (pointer:fine){
+ #plan:not([hidden]){grid-template-rows:repeat(11,auto);align-content:start;align-items:start}
+ #plan h2{grid-row:1}#inicio-visual{grid-row:2}
+ #plan .cal-cab{grid-row:3}#plan #ejemplo-cal-filtros{grid-row:4}#plan .cal-semana{grid-row:5}
+ #plan #mes-dias{grid-row:6/10;align-self:start}
+ #plan .cal-leyenda{grid-row:10}
+ #plan #ejemplo-fechas{grid-row:3/5}
+ #plan #ejemplo-fin{grid-row:5}
+ #plan #inicio-form{grid-row:6;align-self:start;margin-top:0}
+ #plan #inicio-aviso{grid-row:7}
+ #plan #fecha-rondas{grid-row:8}
+ #plan #rondas{grid-row:9/11;align-self:start}
+}

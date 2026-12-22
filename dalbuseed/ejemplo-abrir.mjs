@@ -2,7 +2,7 @@ const abrir=document.getElementById('tagoseed-ejemplo-abrir'), dialog=document.g
 abrir.addEventListener('click',()=>{
  if(dialog.open)return;
  const frame=dialog.querySelector('iframe');
- if(!frame.hasAttribute('src'))frame.src='./ejemplo.html?v=5';
+ if(!frame.hasAttribute('src'))frame.src='./ejemplo.html?v=6';
  dialog.showModal();
 });
 dialog.addEventListener('close',()=>abrir.focus({preventScroll:true}));
