@@ -47,7 +47,9 @@ function render(){
  const plans=data.plan[s];if(!plans.some(r=>r.h===h))h=plans[0]?.h??null;
  $('stage').replaceChildren(...m.stages.map((id,i)=>button((i+1)+'. '+id,s===id,()=>{if(s!==id){s=id;h=data.plan[s][0]?.h??null;choosePot();render();}})));
  $('product').replaceChildren(...Object.entries(m.products).filter(([id])=>!remoto?.producto||id===remoto.producto).map(([id,name])=>opt(id,name)));$('product').value=p;$('product').disabled=!!remoto?.producto;
- $('round').replaceChildren(...(plans.length?plans.map(r=>opt(r.h,label(r))):[opt('','Sin rondas configuradas')]));if(h!==null)$('round').value=String(h);$('round').disabled=!plans.length;
+ const agenda=DalbuCalendario.resumen(data.dates,data.plan).rounds;
+ $('round').replaceChildren(...(agenda.length?agenda.map(r=>opt(r.s+"|"+r.h,r.s+" · "+label(r))):[opt('','Sin rondas configuradas')]));
+ if(h!==null)$('round').value=s+"|"+h;$('round').disabled=!agenda.length||bloqueada;
  $('round-hint').hidden=bloqueada;
  $('round-hint').textContent=round()?'Horarios desde la hora de inicio del ensayo.':'Definí los horarios de '+s+' en Calendario.';
  $('no-plan').hidden=bloqueada||!!plans.length;$('progress-box').hidden=bloqueada||!plans.length;
@@ -94,10 +96,25 @@ function render(){
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
  $('save').hidden=!!groupLeft||!groupMissing||!round();
  $('save').disabled=bloqueada||$('save').hidden||!!remoto&&!remoto.rol.cargar;
+ $('seed-carga-tabla').disabled=bloqueada||!round()||!remoto?.rol.cargar||!groupMissing;
  if(view==='analisis')analisisR?.update();else if(view==='report')drawReport();
 }
-$('round').onchange=e=>{h=Number(e.target.value);choosePot();render();};
+$('round').onchange=e=>{const [etapa,hora]=e.target.value.split('|');if(!m.stages.includes(etapa)||!data.dates[etapa]||!data.plan[etapa].some(r=>r.h===Number(hora)))return;s=etapa;h=Number(hora);choosePot();render();};
 $('product').onchange=e=>{if(remoto?.producto)return;p=e.target.value;choosePot();render();};
+$('seed-carga-tabla').onclick=()=>{
+ if($('seed-carga-tabla').disabled||!remoto?.rol.cargar||!round()||inicioPendiente()||guardando)return;
+ const q=context(),ensayo=remoto,pendientes=m.missing(data.rows,q),scope=JSON.stringify([q.p,q.s,q.g,q.h,q.d]);
+ const rows=pendientes.flatMap(n=>{const v=drafts.get(m.key({...q,n}));return v?[{n,state:v.state,note:v.note}]:[]});
+ DalbuCargaTabla.abrir({titulo:m.products[q.p]+' · '+q.s+' · '+label({...round(),s:q.s})+' · '+m.groups[q.g],pendientes,borradores:rows,aplicar(lecturas){
+  const ahora=context();
+  if(remoto!==ensayo||!remoto?.rol.cargar||guardando||inicioPendiente()||JSON.stringify([ahora.p,ahora.s,ahora.g,ahora.h,ahora.d])!==scope)throw Error('Cambió el ensayo o la ronda. Volvé a abrir la planilla.');
+  const actual=m.missing(data.rows,ahora);
+  if(JSON.stringify(actual)!==JSON.stringify(pendientes))throw Error('Las macetas pendientes cambiaron. Volvé a abrir la planilla.');
+  const validas=DalbuCargaTabla.validar(lecturas,actual,true);
+  for(const r of validas)drafts.set(m.key({...ahora,n:r.n}),{state:r.state,note:r.note,at:new Date().toISOString()});
+  choosePot();render();setTimeout(()=>{if(!$('save').disabled)$('save').click()},0);
+ }});
+};
 $('notes-open').onclick=()=>$('notes-dialog').showModal();
 $('notes-close').onclick=()=>$('notes-dialog').close();
 $('user').value=data.user;
@@ -267,7 +284,7 @@ function drawReport(){
  $('report-table').replaceChildren(table);
 }
 for(const id of m.stages)$('config-stage').append(opt(id,id));
-let mesCalendario=null,diaElegido="";
+let mesCalendario=null,diaElegido="",filtroCalendario="todos";
 const formatMes=new Intl.DateTimeFormat('es-AR',{month:'long',year:'numeric',timeZone:'UTC'});
 const formatDia=new Intl.DateTimeFormat('es-AR',{dateStyle:'long',timeZone:'UTC'});
 function saltarMes(fecha){
@@ -278,6 +295,8 @@ function dibujarCalendario(){
  if(!mesCalendario)saltarMes();
  const grid=$('seed-cal-grid'),inicios=$('seed-inicios'),estado=$('config-stage').value;
  const puede=!!remoto?.rol.calendario&&(!faltaVE()||estado==='VE');
+ const agenda=DalbuCalendario.resumen(data.dates,data.plan);
+ $('seed-cal-filtros').replaceChildren(...['todos',...m.stages].map(k=>button(k==='todos'?'Todos':k,k===filtroCalendario,()=>{filtroCalendario=k;dibujarCalendario();})));
  $('seed-mes').textContent=formatMes.format(mesCalendario);
  grid.replaceChildren(...['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(x=>E('span',x)));
  const primero=(mesCalendario.getUTCDay()+6)%7;
@@ -285,18 +304,26 @@ function dibujarCalendario(){
  const d=new Date(mesCalendario);
  while(d.getUTCMonth()===mesCalendario.getUTCMonth()){
   const iso=d.toISOString().slice(0,10);
-  const marcas=m.stages.filter(k=>data.dates[k]?.slice(0,10)===iso);
+  const marcas=DalbuCalendario.filtrar(agenda.days.get(iso),filtroCalendario);
   const b=button(String(d.getUTCDate()),iso===diaElegido,()=>{diaElegido=iso;actualizarFecha();dibujarCalendario();$('seed-cal-grid').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
-  b.type='button';b.disabled=!puede;b.dataset.dia=iso;
-  b.setAttribute('aria-label',formatDia.format(d)+(marcas.length?' · Inicio de '+marcas.join(', '):''));
-  const codes=E('small',marcas.join(' '));codes.setAttribute('aria-hidden','true');b.append(codes);
-  if(marcas.length)b.classList.add('seed-cal-marca');
+  b.type='button';b.dataset.dia=iso;
+  b.setAttribute('aria-label',formatDia.format(d)+(marcas?.size?' · '+DalbuCalendario.descripcion(marcas):''));
+  b.append(DalbuCalendario.chips(marcas));
+  if(marcas?.size)b.classList.add('seed-cal-marca');
   grid.append(b);d.setUTCDate(d.getUTCDate()+1);
  }
- inicios.replaceChildren(...m.stages.map(k=>{
-  const fecha=data.dates[k];
-  const b=button(k+' · '+(fecha?m.when(fecha,0):'Sin fijar'),k===estado,()=>{$('config-stage').value=k;configRead(true);$('seed-inicios').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
-  b.type='button';b.dataset.estado=k;b.disabled=faltaVE()&&k!=='VE';return b;
+ $('seed-dia-detalle').textContent=diaElegido?'Rondas del '+formatDia.format(new Date(diaElegido+'T00:00:00Z')):'Elegí un día para ver sus rondas';
+ DalbuCalendario.detalle($('seed-rondas-dia'),DalbuCalendario.filtrar(agenda.days.get(diaElegido),filtroCalendario),r=>{
+  if(!data.dates.VE||!data.dates[r.s])return;
+  s=r.s;h=r.h;choosePot();show('capture');render();
+ });
+ $('seed-fin-repeticion').textContent='Fin previsto de la repetición: '+(Number.isFinite(agenda.fin)?DalbuCalendario.label(agenda.fin,true):'cuando estén fijados los cuatro estadios');
+ inicios.replaceChildren(...agenda.etapas.map(({s:k,inicio,fin,progreso})=>{
+  const b=button(k,k===estado,()=>{$('config-stage').value=k;configRead(true);$('seed-inicios').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
+  b.type='button';b.dataset.estado=k;b.disabled=faltaVE()&&k!=='VE';
+  b.append(E('small','Inicio: '+DalbuCalendario.label(inicio)),E('small','Fin: '+DalbuCalendario.label(fin)));
+  const bar=E('span');bar.className='cal-progreso';bar.dataset.estadio=k;bar.setAttribute('aria-label',progreso+' % del tiempo previsto');const fill=E('i');fill.style.width=progreso+'%';bar.append(fill);b.append(bar);
+  return b;
  }));
 }
 function moverMes(n){if(!mesCalendario)saltarMes();mesCalendario.setUTCMonth(mesCalendario.getUTCMonth()+n);dibujarCalendario();}
@@ -335,7 +362,8 @@ function configRead(mover=false){
  $('config-status').textContent='';if(mover)saltarMes(fecha);
  actualizarFecha();dibujarCalendario();
 }
-function loadConfig(){$('config-stage').value=inicioPendiente()||s;configRead(true);}
+function loadConfig(){filtroCalendario='todos';$('config-stage').value=inicioPendiente()||s;configRead(true);}
+setInterval(()=>{if(view==='setup'&&!document.hidden&&!document.querySelector('dialog[open]')&&mesCalendario)dibujarCalendario();},60000);
 $('seed-ir-a-ve').onclick=()=>show('setup');
 $('config-stage').onchange=()=>configRead(true);
 $('copy-plan').onclick=()=>{$('plan').value=m.planText(data.plan.VE);$('config-status').textContent='Horarios copiados. Guardá el calendario para aplicarlos.';};
@@ -347,7 +375,7 @@ $('save-plan').onclick=async()=>{
   if(used.some(r=>!plan.some(t=>t.h===r.h&&t.d===r.d)))throw Error('No se puede cambiar o quitar una ronda que ya tiene lecturas.');
   await saveData({...data,plan:{...data.plan,[id]:plan}});
   if(s===id&&!round()){h=plan[0]?.h??null;choosePot();}
-  render();$('config-status').textContent=id+': '+plan.length+' rondas guardadas.';
+  render();dibujarCalendario();$('config-status').textContent=id+': '+plan.length+' rondas guardadas.';
  }catch(e){$('config-status').textContent=e.message;}
 };
 $('save-date').onclick=async()=>{try{if(remoto&&!remoto.rol.calendario)throw Error('No tenés permiso para cambiar el calendario.');const stage=$('config-stage').value,value=$('start-date').value;if(!value)throw Error('Elegí una fecha y hora válida para iniciar '+stage+'.');await saveData({...data,dates:{...data.dates,[stage]:value}});render();configRead(true);$('config-status').textContent='Fecha de inicio guardada.';}catch(e){$('config-status').textContent=e.message;}};

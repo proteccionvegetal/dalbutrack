@@ -34,3 +34,54 @@ main>section{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
 #fecha-rondas{font-size:.85rem;margin:.25rem 0}#inicio-aviso:empty{display:none}
 #resultados nav{grid-template-columns:repeat(3,minmax(0,1fr));margin:.25rem 0}#r-descargar{margin:.22rem 0}
 #r-grafica{margin:.3rem 0}#r-imagen{display:block;width:100%;max-height:41dvh;object-fit:contain}
+
+:root{--cal-ve:#d1bbe9;--cal-v1:#8ad9b4;--cal-v2:#ffc07a;--cal-v3:#ff9cbd}
+.cal-etapas{display:flex;justify-content:center;flex-wrap:wrap;gap:1px;line-height:1;max-width:100%}
+.cal-etapa,.cal-resumen [data-estadio],.cal-rondas [data-estadio],#rondas [data-estadio]{--stage:var(--cal-ve);color:var(--stage)}
+[data-estadio=V1].cal-etapa,.cal-resumen [data-estadio=V1],.cal-rondas [data-estadio=V1],#rondas [data-estadio=V1]{--stage:var(--cal-v1)}
+[data-estadio=V2].cal-etapa,.cal-resumen [data-estadio=V2],.cal-rondas [data-estadio=V2],#rondas [data-estadio=V2]{--stage:var(--cal-v2)}
+[data-estadio=V3].cal-etapa,.cal-resumen [data-estadio=V3],.cal-rondas [data-estadio=V3],#rondas [data-estadio=V3]{--stage:var(--cal-v3)}
+.cal-etapas .cal-etapa{border:1px solid currentColor;border-radius:.15rem;font-size:.55rem;padding:1px;color:var(--stage);white-space:nowrap}
+.cal-leyenda{font-size:.65rem;display:block;margin:.18rem 0}
+.cal-dia,.cal-fin{font-size:.75rem;margin:.25rem 0}
+.cal-rondas{padding:0;margin:.12rem 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:5rem;overflow:auto;gap:.12rem}
+.cal-rondas li{font-size:.65rem;line-height:1.2;border:1px solid #785083;padding:.1rem;border-radius:.25rem}
+.cal-resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.18rem;font-size:.69rem}
+.cal-resumen div{border:1px solid currentColor;border-radius:.3rem;padding:.18rem}
+#seed-reloj{width:min(22rem,calc(100vw - 1rem));padding:.55rem;overflow:auto}
+.reloj-top,.reloj-steps,#seed-reloj-ajuste{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.reloj-top{justify-content:space-between}.reloj-top h2{margin:0;font-size:1rem}
+.reloj-steps button{min-width:5rem;font-variant-numeric:tabular-nums;font-size:1.2rem}
+#seed-reloj-ayuda{text-align:center;font-size:.78rem}
+#seed-reloj-cara{position:relative;margin:.3rem auto;width:min(100%,min(18rem,48dvh));aspect-ratio:1;border:1px solid #785083;border-radius:50%;background:radial-gradient(circle,#42284f,#211329)}
+#seed-reloj-cara .reloj-num{position:absolute;transform:translate(-50%,-50%);width:12%;height:12%;min-height:0;padding:0;border-radius:50%;font-size:.83rem;line-height:1}
+#seed-reloj-cara .interno{width:10.5%;height:10.5%;font-size:.75rem}
+.reloj-centro{position:absolute;left:50%;top:50%;width:6px;height:6px;background:#f6a7cf;border-radius:50%;transform:translate(-50%,-50%)}
+#seed-reloj-ajuste button{min-width:3rem;min-height:34px}
+#seed-reloj-ok{width:100%;margin-top:.3rem;min-height:39px}
+
+.ejemplo-estadios{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.18rem;flex:1;width:100%}
+.ejemplo-estadios button{min-height:30px;padding:.12rem;font-size:.75rem}
+#plan .cal-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:34px;line-height:1.08}
+#seed-reloj{color:inherit;background:#281935;border:1px solid #875c91;border-radius:.7rem}
+#seed-reloj [hidden],#estadio[hidden]{display:none!important}
+#seed-reloj::backdrop{background:#10091cc8}
+
+.cal-filtros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.13rem;margin:.12rem 0}
+.cal-filtros button{font-size:.68rem;min-height:27px;padding:.03rem .08rem}
+.cal-etapas .cal-etapa[data-activo=true]{background:color-mix(in srgb,var(--stage) 15%,transparent);box-shadow:0 0 4px color-mix(in srgb,var(--stage) 25%,transparent)}
+.cal-etapas .cal-etapa[data-transcurrido=true]{background:color-mix(in srgb,var(--stage) 36%,transparent);box-shadow:0 0 6px color-mix(in srgb,var(--stage) 65%,transparent)}
+.cal-progreso{height:4px;display:block;border-radius:6px;background:#40304c;margin:.1rem 0 0;overflow:hidden;--stage:var(--cal-ve)}
+.cal-progreso[data-estadio=V1]{--stage:var(--cal-v1)}.cal-progreso[data-estadio=V2]{--stage:var(--cal-v2)}.cal-progreso[data-estadio=V3]{--stage:var(--cal-v3)}
+.cal-progreso i{display:block;height:100%;background:var(--stage);box-shadow:0 0 5px var(--stage);border-radius:6px}
+.cal-rondas li:has(button),#rondas li:has(button){padding:0;border:0}
+.cal-rondas li button,#rondas li button{width:100%;min-height:23px;padding:.08rem .15rem;font-size:.65rem;color:inherit;line-height:1.12}
+
+.ejemplo-grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.2rem}
+.ejemplo-grupos button{min-height:29px;padding:.1rem .2rem;font-size:.72rem}
+.ejemplo-macetas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.2rem;margin:.3rem auto}
+.ejemplo-macetas button{justify-self:center;width:min(100%,43px);aspect-ratio:1;border-radius:50%;padding:0;min-height:0;font-size:.8rem}
+.ejemplo-macetas [data-estado=viva]{background:#244c35;border-color:#9dd6a4}.ejemplo-macetas [data-estado=fuera]{background:#575062;border-color:#b7b3c4}
+.ejemplo-macetas [data-estado=debil]{background:#143c37;border-color:#45d5b8}.ejemplo-macetas [data-estado=muerta]{background:#602c3b;border-color:#ff92a6}
+.ejemplo-macetas [data-estado=retirada]{opacity:.6;border-style:dashed}
+#ejemplo-maceta-estado{font-size:.76rem;margin:.18rem 0}

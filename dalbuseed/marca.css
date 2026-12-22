@@ -455,3 +455,76 @@ body[data-view=capture] .heading{display:none}
 }
 
 @media(min-width:731px){#capture .capture-actions .states{margin:.15rem 0}#capture .capture-actions .save{margin-top:.15rem}#capture #batch-state{font-size:.79rem;margin:.12rem 0}#capture .panel{padding:.5rem .65rem}#capture .pots{margin:.25rem 0}}
+
+:root{--cal-ve:#d1bbe9;--cal-v1:#8ad9b4;--cal-v2:#ffc07a;--cal-v3:#ff9cbd}
+.cal-etapas{display:flex;justify-content:center;flex-wrap:wrap;gap:1px;line-height:1;max-width:100%}
+.cal-etapa,.cal-resumen [data-estadio],.cal-rondas [data-estadio],#rondas [data-estadio]{--stage:var(--cal-ve);color:var(--stage)}
+[data-estadio=V1].cal-etapa,.cal-resumen [data-estadio=V1],.cal-rondas [data-estadio=V1],#rondas [data-estadio=V1]{--stage:var(--cal-v1)}
+[data-estadio=V2].cal-etapa,.cal-resumen [data-estadio=V2],.cal-rondas [data-estadio=V2],#rondas [data-estadio=V2]{--stage:var(--cal-v2)}
+[data-estadio=V3].cal-etapa,.cal-resumen [data-estadio=V3],.cal-rondas [data-estadio=V3],#rondas [data-estadio=V3]{--stage:var(--cal-v3)}
+.cal-etapas .cal-etapa{border:1px solid currentColor;border-radius:.15rem;font-size:.55rem;padding:1px;color:var(--stage);white-space:nowrap}
+.cal-leyenda{font-size:.65rem;display:block;margin:.18rem 0}
+.cal-dia,.cal-fin{font-size:.75rem;margin:.25rem 0}
+.cal-rondas{padding:0;margin:.12rem 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:5rem;overflow:auto;gap:.12rem}
+.cal-rondas li{font-size:.65rem;line-height:1.2;border:1px solid #785083;padding:.1rem;border-radius:.25rem}
+.cal-resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.18rem;font-size:.69rem}
+.cal-resumen div{border:1px solid currentColor;border-radius:.3rem;padding:.18rem}
+
+.seed-cal-grid button{min-height:42px;gap:1px}
+.seed-cal-grid button[data-dia] small.cal-etapa{font-size:.55rem;line-height:1;color:var(--stage)}
+.seed-inicios button small{display:block;font-size:.64rem;font-weight:500;line-height:1.2}
+.seed-inicios button{min-height:40px;padding:.12rem .3rem}
+@media(max-width:550px){.seed-menu[data-view=setup] .seed-cal-grid button{min-height:36px}.cal-rondas{max-height:2.65rem}.seed-inicios button{font-size:.72rem}}
+
+body[data-en-vivo="si"][data-view=setup]{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+body[data-en-vivo="si"][data-view=setup] main{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;padding-block:.2rem}
+@media(max-width:730px){
+ body[data-view=setup] .brand-row{min-height:0;padding:0}
+ body[data-view=setup] .esp-wordmark .mark{width:25px;height:25px}
+ body[data-view=setup] .esp-wordmark .word{font-size:1.04rem}
+ body[data-view=setup] .identity .overline{display:none}
+ body[data-view=setup] .esp-lemar-m{width:29px;height:29px}
+ body[data-view=setup] .brand-row button{min-height:28px;padding:.1rem .35rem;font-size:.71rem}
+ body[data-view=setup] .tabs{gap:.12rem;margin:.06rem 0;padding:.08rem}
+ body[data-view=setup] .tabs button{min-height:31px;padding:.12rem;font-size:.72rem}
+ body[data-view=setup] >div.wrap:has(#tagoseed-cambiar){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.06rem .3rem;font-size:.69rem;line-height:1.15}
+ body[data-view=setup] #tagoseed-cambiar{min-height:27px;padding:.1rem .35rem;font-size:.69rem;grid-row:1/3}
+ body[data-view=setup] #dalbuseed-actual{font-size:.74rem;overflow-wrap:anywhere}
+ body[data-view=setup] #tagoseed-estado{font-size:.67rem;line-height:1.14;overflow-wrap:anywhere}
+ body[data-view=setup] .esp-page-footer{padding:.09rem 0;font-size:.61rem}
+ body[data-view=setup] .esp-page-footer .esp-install-actions:empty{display:none}
+ body[data-view=setup] #setup{padding:.3rem;gap:.2rem}
+ body[data-view=setup] .seed-cal-layout{gap:.2rem}
+ body[data-view=setup] .seed-cal-head{margin:0}
+ body[data-view=setup] .seed-cal-head button{min-height:31px}
+ body[data-view=setup] .seed-cal-grid button{min-height:32px;padding:0}
+ body[data-view=setup] .seed-cal-grid button .cal-etapas{gap:0}
+ body[data-view=setup] .seed-inicios button{min-height:36px;padding:.1rem .2rem}
+ body[data-view=setup] .cal-fin,body[data-view=setup] #seed-etiqueta-fecha,body[data-view=setup] .cal-dia{font-size:.67rem;margin:.12rem 0}
+ body[data-view=setup] .cal-rondas{max-height:2rem}
+ body[data-view=setup] .seed-cal-time button{min-height:34px}
+ body[data-view=setup] .seed-cal-advanced summary{min-height:25px;padding:.15rem}
+}
+@media(max-width:730px) and (max-height:670px){body[data-view=setup] footer{display:none}}
+
+.cal-filtros{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.13rem;margin:.12rem 0}
+.cal-filtros button{font-size:.68rem;min-height:27px;padding:.03rem .08rem}
+.cal-etapas .cal-etapa[data-activo=true]{background:color-mix(in srgb,var(--stage) 15%,transparent);box-shadow:0 0 4px color-mix(in srgb,var(--stage) 25%,transparent)}
+.cal-etapas .cal-etapa[data-transcurrido=true]{background:color-mix(in srgb,var(--stage) 36%,transparent);box-shadow:0 0 6px color-mix(in srgb,var(--stage) 65%,transparent)}
+.cal-progreso{height:4px;display:block;border-radius:6px;background:#40304c;margin:.1rem 0 0;overflow:hidden;--stage:var(--cal-ve)}
+.cal-progreso[data-estadio=V1]{--stage:var(--cal-v1)}.cal-progreso[data-estadio=V2]{--stage:var(--cal-v2)}.cal-progreso[data-estadio=V3]{--stage:var(--cal-v3)}
+.cal-progreso i{display:block;height:100%;background:var(--stage);box-shadow:0 0 5px var(--stage);border-radius:6px}
+.cal-rondas li:has(button),#rondas li:has(button){padding:0;border:0}
+.cal-rondas li button,#rondas li button{width:100%;min-height:23px;padding:.08rem .15rem;font-size:.65rem;color:inherit;line-height:1.12}
+
+#seed-carga-tabla{min-height:36px;padding:.2rem .45rem}
+@media(max-width:730px){#capture .capture-head .bar{gap:.12rem}#seed-carga-tabla{min-height:28px;font-size:.7rem;padding:.1rem .25rem}}
+
+@media(max-width:730px) and (max-height:670px){
+ body[data-view=setup] .seed-cal-grid button:not(.seed-cal-marca){min-height:26px}
+ body[data-view=setup] .seed-cal-grid button.seed-cal-marca{min-height:28px}
+ body[data-view=setup] .cal-filtros button{min-height:25px}
+ body[data-view=setup] .cal-leyenda{font-size:.61rem;margin:.06rem 0}
+ body[data-view=setup] .seed-inicios button small{font-size:.61rem}
+ body[data-view=setup] .seed-inicios button{padding:.06rem .17rem}
+}

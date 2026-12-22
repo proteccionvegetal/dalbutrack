@@ -18,7 +18,7 @@ body[data-view="analisis"] main > .heading { display: none; }
 #tagoseed-ejemplo iframe{width:100%;height:100%;border:0;border-radius:.45rem}
 .ejemplo-cabecera{display:flex;align-items:center;justify-content:space-between;gap:.35rem;flex-wrap:wrap}
 #tagoseed-ejemplo-abrir{border-style:dashed;width:100%}
-</style><link rel="stylesheet" href="../cidex/menus-cidex.css?v=1"><link rel="stylesheet" href="./marca.css?v=carga1"></head>
+</style><link rel="stylesheet" href="../cidex/menus-cidex.css?v=1"><link rel="stylesheet" href="./marca.css?v=calendario2"></head>
 <body class="seed-menu" data-view="capture" data-en-vivo="no">
 <dialog class="esp-intro" id="esp-intro" aria-label="Presentación de DalbuSeed"><div class="esp-intro-stage">
  <svg class="mark esp-intro-mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
@@ -50,12 +50,12 @@ body[data-view="analisis"] main > .heading { display: none; }
 <section id="capture" class="layout" aria-labelledby="screen-title">
 <div id="seed-fijar-ve" class="panel seed-inicio" hidden><h2 id="seed-inicio-titulo">Primero fijá el inicio del estadio</h2><p id="seed-fijar-aviso" class="muted"></p><button id="seed-ir-a-ve" class="main" type="button">Fijar fecha y hora de VE</button></div>
 <div class="panel stack round-panel"><h2 class="round-heading">Elegí la ronda</h2><div><h3>Estado fenológico</h3><div class="stage" id="stage" role="group" aria-label="Estado fenológico"></div></div>
-<div class="selectors" id="seed-ronda-selectores"><label class="field">Día y hora<select id="round" aria-describedby="round-hint"></select></label><label class="field">Curasemillas<select id="product"></select></label></div><p class="muted" id="round-hint"></p>
+<div class="selectors" id="seed-ronda-selectores"><label class="field">Ronda · todos los estadios<select id="round" aria-describedby="round-hint"></select></label><label class="field">Curasemillas<select id="product"></select></label></div><p class="muted" id="round-hint"></p>
 
 <div id="no-plan" class="sub" hidden><p>Este estado todavía no tiene horarios asignados.</p><button type="button" data-jump-setup>Configurar horarios</button></div>
 <div id="progress-box"><div class="micro"><h3>Avance de la ronda</h3><span id="round-num"></span></div><div class="progress" role="progressbar" id="progress" aria-label="Avance de la ronda" aria-valuemin="0" aria-valuemax="45" aria-valuenow="0"><i></i></div><small id="left"></small></div>
 </div>
-<div class="panel" id="seed-panel-carga"><div class="micro capture-head"><h2>Tratamiento y maceta</h2><button id="notes-open" type="button" aria-haspopup="dialog" aria-label="Quién registra y observaciones">Notas</button></div><div class="group" id="groups" role="group" aria-label="Tratamiento"></div>
+<div class="panel" id="seed-panel-carga"><div class="micro capture-head"><h2>Tratamiento y maceta</h2><div class="bar"><button id="seed-carga-tabla" type="button" aria-haspopup="dialog">Planilla de carga</button><button id="notes-open" type="button" aria-haspopup="dialog" aria-label="Quién registra y observaciones">Notas</button></div></div><div class="group" id="groups" role="group" aria-label="Tratamiento"></div>
 <div class="micro"><h3 id="pot-title">Maceta</h3><small id="pot-status"></small></div><div class="pots" id="pots" role="group" aria-label="Número de maceta"></div>
 <p id="weak-key" class="followup-note" hidden>Azul esmeralda: débil.</p><p id="no-active" class="followup-note" hidden>Este tratamiento no tiene macetas en seguimiento para esta ronda.</p>
 <div id="last" class="sub" role="status" hidden></div>
@@ -70,10 +70,10 @@ body[data-view="analisis"] main > .heading { display: none; }
  <div class="seed-cal-layout">
   <section class="seed-cal" aria-label="Calendario mensual de inicios">
    <div class="seed-cal-head"><button type="button" id="seed-mes-prev" aria-label="Mes anterior">‹</button><h3 id="seed-mes" aria-live="polite"></h3><button type="button" id="seed-mes-next" aria-label="Mes siguiente">›</button></div>
-   <div id="seed-cal-grid" class="seed-cal-grid"></div>
+   <div id="seed-cal-filtros" class="cal-filtros" role="group" aria-label="Filtrar calendario"></div><div id="seed-cal-grid" class="seed-cal-grid"></div><small class="cal-leyenda">I = inicio · F = fin previsto · color por estadio</small><h4 id="seed-dia-detalle" class="cal-dia"></h4><ul id="seed-rondas-dia" class="cal-rondas"></ul>
   </section>
   <div class="seed-cal-controls">
-   <div id="seed-inicios" class="seed-inicios" aria-label="Elegir estadio y ver inicios guardados"></div>
+   <div id="seed-inicios" class="seed-inicios" aria-label="Elegir estadio y ver fechas"></div><p id="seed-fin-repeticion" class="cal-fin" role="status"></p>
    <select id="config-stage" hidden aria-label="Estadio a configurar"></select>
    <input id="start-date" type="hidden">
    <p id="seed-etiqueta-fecha" class="muted" aria-live="polite"></p>
@@ -100,7 +100,7 @@ body[data-view="analisis"] main > .heading { display: none; }
 <button id="seed-reloj-ok" type="button" class="main">Usar hora</button></dialog><dialog id="dalbu-correccion" class="quick-notes" aria-labelledby="dalbu-correccion-titulo"><form class="stack" id="dalbu-correccion-form"><h2 id="dalbu-correccion-titulo">Corregir lectura</h2><label>Estado <select name="estado" required></select></label><label>Observación <textarea name="nota" maxlength="220"></textarea></label><p id="dalbu-correccion-aviso" role="status"></p><div class="bar"><button type="button" id="dalbu-correccion-cancelar">Cancelar</button><button type="submit" class="main">Guardar corrección</button></div></form></dialog><dialog id="notes-dialog" class="quick-notes" aria-labelledby="notes-title"><div class="stack"><div class="micro"><h2 id="notes-title">Quién registra y observaciones</h2><button id="notes-close" type="button">Listo</button></div><label class="field">Quién registra <input id="user" maxlength="60" placeholder="Nombre o iniciales"></label><label class="field">Observación opcional<textarea id="note" rows="2" maxlength="220" placeholder="Si no la viste, podés dejar la maceta pendiente."></textarea></label><small>La observación se guarda con la lectura de la maceta seleccionada.</small></div></dialog><dialog id="batch-dialog" class="quick-notes" aria-labelledby="batch-question"><div class="stack"><h2 id="batch-question"></h2><p id="batch-edit-help" class="muted"></p><ul id="batch-list"></ul><div class="bar"><button id="batch-back" type="button" autofocus>Volver a corregir</button><button id="batch-yes" type="button" class="main">Sí, guardar</button></div></div></dialog><footer class="esp-page-footer"><div class="esp-install-actions"></div><div class="esp-ticker" aria-label="Información institucional">
 <div class="esp-ticker-track"><div class="esp-ticker-group"><span>DalbuSeed</span><span>Curasemillas</span><span>Registro de datos</span><span>VE · V1 · V2 · V3</span><span>Dosis alta · Dosis baja · Testigo</span><span>DalbuTrack</span><span>© 2026</span><span>Facultad de Ciencias Agrarias</span><span>Universidad Nacional del Nordeste</span><span>Departamento de Protección Vegetal</span><span>Zoología Agrícola</span><span>Terapéutica Vegetal</span></div><div class="esp-ticker-group" aria-hidden="true"><span>DalbuSeed</span><span>Curasemillas</span><span>Registro de datos</span><span>VE · V1 · V2 · V3</span><span>Dosis alta · Dosis baja · Testigo</span><span>DalbuTrack</span><span>© 2026</span><span>Facultad de Ciencias Agrarias</span><span>Universidad Nacional del Nordeste</span><span>Departamento de Protección Vegetal</span><span>Zoología Agrícola</span><span>Terapéutica Vegetal</span></div></div>
 </div></footer>
-<script src="./modelo.js?v=debil1"></script><script src="./analisis-r.js?v=3"></script><script src="./feedback.js?v=1"></script><script src="./app.js?v=carga1"></script><script src="./intro.js?v=directa2"></script><script type="module" src="./reloj.mjs?v=1"></script><dialog id="tagoseed-equipo" aria-labelledby="tagoseed-equipo-titulo"><div class="stack">
+<script src="./modelo.js?v=debil1"></script><script src="./calendario-resumen.js?v=1"></script><script src="./analisis-r.js?v=3"></script><script src="./feedback.js?v=1"></script><script src="./carga-tabla.js?v=1"></script><script src="./app.js?v=calendario2"></script><script defer src="./grafica-visor.js?v=1"></script><script src="./intro.js?v=directa2"></script><script type="module" src="./reloj.mjs?v=1"></script><dialog id="tagoseed-equipo" aria-labelledby="tagoseed-equipo-titulo"><div class="stack">
  <h2 id="tagoseed-equipo-titulo">DalbuSeed · Ensayo en vivo</h2>
  <p id="tagoseed-aviso" role="status"></p>
  <div id="tagoseed-lista" class="stack"></div>
@@ -121,5 +121,5 @@ body[data-view="analisis"] main > .heading { display: none; }
  <p id="tagoseed-modulos" hidden>Las lecturas nuevas de este ensayo se guardan en línea. El historial anterior se mantiene separado.</p>
  <form method="dialog"><button type="submit">Cerrar</button></form>
 </div></dialog>
-<dialog id="tagoseed-ejemplo" aria-labelledby="tagoseed-ejemplo-titulo"><div class="ejemplo-cabecera"><strong id="tagoseed-ejemplo-titulo">Ejemplo simulado</strong><form method="dialog"><button type="submit">Volver a curasemillas</button></form></div><iframe title="Ejemplo simulado de DalbuSeed" referrerpolicy="no-referrer"></iframe></dialog><script type="module" src="./ejemplo-abrir.mjs?v=4"></script>
+<dialog id="tagoseed-ejemplo" aria-labelledby="tagoseed-ejemplo-titulo"><div class="ejemplo-cabecera"><strong id="tagoseed-ejemplo-titulo">Ejemplo simulado</strong><form method="dialog"><button type="submit">Volver a curasemillas</button></form></div><iframe title="Ejemplo simulado de DalbuSeed" referrerpolicy="no-referrer"></iframe></dialog><script type="module" src="./ejemplo-abrir.mjs?v=5"></script>
 <script src="../vendor/supabase.js"></script><script src="../online-config.js"></script><script type="module" src="./equipo.mjs?v=directa2"></script><script src="../cidex/menus-cidex.js?v=4"></script></body></html>

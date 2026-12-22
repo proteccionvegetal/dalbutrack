@@ -46,29 +46,33 @@ const isoDia=d=>d.toISOString().slice(0,10);
 const fechaHora=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const fechaLarga=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',dateStyle:'long'});
 const mesFmt=new Intl.DateTimeFormat('es-AR',{timeZone:'UTC',year:'numeric',month:'long'});
-let diaSeleccionado=null,mesVisible=null;
+let diaSeleccionado=null,mesVisible=null,filtroCalendario="todos";
 const inicio=()=>fecha(inicios[$('estadio').value]);
 const porDia=(d,ronda)=>isoDia(sumar(d,ronda.h));
 function verFecha(){
  const e=$('estadio').value,base=inicio(),mes=mesVisible??new Date(Date.UTC(base.getUTCFullYear(),base.getUTCMonth(),1));
  $('mes-nombre').textContent=mesFmt.format(mes);
  const baseDia=isoDia(base),selected=diaSeleccionado??baseDia;
- const grupos=new Map();
- for(const x of plan[e]){const k=porDia(base,x);if(!grupos.has(k))grupos.set(k,[]);grupos.get(k).push(x)}
+ const agenda=DalbuCalendario.resumen(inicios,plan,fecha(selected+"T23:59").valueOf()),grupos=agenda.days;
+ $('ejemplo-cal-filtros').replaceChildren(...['todos',...m.stages].map(k=>{const b=document.createElement('button');b.type='button';b.textContent=k==='todos'?'Todos':k;b.setAttribute('aria-pressed',String(k===filtroCalendario));b.onclick=()=>{filtroCalendario=k;verFecha()};return b;}));
  const lunes=(mes.getUTCDay()+6)%7, total=new Date(Date.UTC(mes.getUTCFullYear(),mes.getUTCMonth()+1,0)).getUTCDate();
  const dias=[];
  for(let i=0;i<Math.ceil((lunes+total)/7)*7;i++){
   const d=new Date(Date.UTC(mes.getUTCFullYear(),mes.getUTCMonth(),i-lunes+1)),id=isoDia(d),b=document.createElement('button');
   b.type='button';b.textContent=String(d.getUTCDate());b.disabled=d.getUTCMonth()!==mes.getUTCMonth();
-  b.setAttribute('aria-pressed',String(id===selected));b.setAttribute('aria-label',fechaLarga.format(d)+(id===baseDia?', inicio simulado':'')+(grupos.has(id)?', '+grupos.get(id).length+' rondas':''));
-  b.dataset.rondas=String(grupos.has(id));b.dataset.inicio=String(id===baseDia);b.dataset.fecha=id;
+  const marcas=DalbuCalendario.filtrar(grupos.get(id),filtroCalendario);
+  b.setAttribute('aria-pressed',String(id===selected));b.setAttribute('aria-label',fechaLarga.format(d)+(marcas?.size?', '+DalbuCalendario.descripcion(marcas):''));
+  b.dataset.rondas=String(!!marcas?.size);b.dataset.inicio=String(id===baseDia);b.dataset.fecha=id;b.append(DalbuCalendario.chips(marcas));
   b.onclick=()=>{diaSeleccionado=id;verFecha();$('mes-dias').querySelector('[data-fecha="'+id+'"]').focus({preventScroll:true})};dias.push(b);
  }
  $('mes-dias').replaceChildren(...dias);
  $('inicio-visual').textContent='Inicio simulado '+e+': '+fechaHora.format(base)+' (hora argentina).';
  $('fecha-rondas').textContent=fechaLarga.format(fecha(selected+'T00:00'));
- const rondas=grupos.get(selected)??[];
- $('rondas').replaceChildren(...(rondas.length?rondas.map(x=>li('D'+x.d+' · '+fechaHora.format(sumar(base,x.h)).split(',').at(-1).trim()+' · +'+x.h+' h')):[li('Sin rondas para este día.')]));
+ DalbuCalendario.detalle($('rondas'),DalbuCalendario.filtrar(grupos.get(selected),filtroCalendario),r=>{
+  $('estadio').value=r.s;rearmar();$('ronda').value=r.s+'|'+r.h;pagina=0;pintarTabla();document.querySelector('[data-vista=tabla]').click();
+ });
+ $('ejemplo-fechas').replaceChildren(...agenda.etapas.map(x=>{const d=document.createElement('div');d.dataset.estadio=x.s;d.textContent=x.s+' · '+DalbuCalendario.label(x.inicio)+' → '+DalbuCalendario.label(x.fin);const bar=document.createElement('span');bar.className='cal-progreso';bar.dataset.estadio=x.s;bar.setAttribute('aria-label',x.progreso+' % del tiempo previsto');const fill=document.createElement('i');fill.style.width=x.progreso+'%';bar.append(fill);d.append(bar);return d;}));
+ $('ejemplo-fin').textContent='Fin previsto de la repetición: '+DalbuCalendario.label(agenda.fin,true);
  $('fecha-elegida').value=selected;
 }
 function li(text){const node=document.createElement('li');node.textContent=text;return node;}
@@ -83,20 +87,32 @@ $('inicio-form').onsubmit=e=>{
  rearmar();
 };
 function fila(x){const tr=document.createElement('tr');for(const valor of [x.etiqueta,x.n,x.estado]){const td=document.createElement('td');td.textContent=valor;tr.append(td)}return tr;}
+let grupoMacetas='testigo';
+function pintarMacetas(rows){
+ const groups=['testigo','baja','alta'];const list=$('ejemplo-grupos');
+ list.replaceChildren(...groups.map(g=>{const b=document.createElement('button');b.type='button';b.textContent=m.groups[g];b.setAttribute('aria-pressed',String(g===grupoMacetas));b.onclick=()=>{grupoMacetas=g;pintarMacetas(rows)};return b}));
+ const sample=rows.filter(x=>x.etiqueta===m.groups[grupoMacetas]),pots=$('ejemplo-macetas');
+ pots.replaceChildren(...Array.from({length:15},(_,i)=>{const n=i+1,r=sample.find(x=>Number(x.n)===n),b=document.createElement('button');b.type='button';b.textContent=n;b.dataset.estado=r?(r.estado.startsWith('Muerta')?'muerta':r.estado.toLowerCase().includes('débil')?'debil':r.estado.includes('fuera')?'fuera':'viva'):'retirada';b.setAttribute('aria-label','Maceta '+n+': '+(r?.estado||'Sin lectura en esta ronda'));b.onclick=()=>$('ejemplo-maceta-estado').textContent=b.getAttribute('aria-label');return b}));
+ $('ejemplo-maceta-estado').textContent='Tocá una maceta para ver su estado en la ronda.';
+}
 function pintarTabla(){
- const rows=salida.filter(x=>x.estadio===$('estadio').value&&x.h===Number($('ronda').value));
+ const [etapa,hora]=$('ronda').value.split('|');const rows=salida.filter(x=>x.estadio===etapa&&x.h===Number(hora));
+ pintarMacetas(rows);
  const limite=porPagina(), total=Math.max(1,Math.ceil(rows.length/limite));
  pagina=Math.max(0,Math.min(pagina,total-1));
  $('registros').replaceChildren(...rows.slice(pagina*limite,(pagina+1)*limite).map(fila));
  $('resumen').textContent=(pagina+1)+' / '+total+' · '+rows.length+' lecturas';
- const x=plan[$('estadio').value].find(r=>r.h===Number($('ronda').value));
- $('ronda-fecha').textContent=x?'Ronda simulada: '+fechaHora.format(sumar(inicio(),x.h)):'';
+ const x=plan[etapa]?.find(r=>r.h===Number(hora));
+ $('ronda-fecha').textContent=x?'Ronda simulada '+etapa+': '+fechaHora.format(sumar(fecha(inicios[etapa]),x.h)):'';
  $('anterior').disabled=pagina===0;$('siguiente').disabled=pagina+1===total;
 }
 function rearmar(){
  const rondas=plan[$('estadio').value],base=inicio();
- $('ronda').replaceChildren(...rondas.map(x=>new Option(etiqueta(x)+' · '+fechaHora.format(sumar(base,x.h)),x.h)));
+ $('ronda').replaceChildren(...DalbuCalendario.resumen(inicios,plan).rounds.map(x=>new Option(x.s+' · '+etiqueta(x)+' · '+fechaHora.format(x.t),x.s+'|'+x.h)));
+ $('ronda').value=$('estadio').value+'|'+rondas[0].h;
  diaSeleccionado=isoDia(base);mesVisible=null;$('hora-elegida').value=base.toISOString().slice(11,16);
+ const [hh,mm]=$('hora-elegida').value.split(':');$('seed-hora').value=hh;$('seed-minutos').value=mm;horaVisible();
+ document.querySelectorAll('#ejemplo-estadios button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.estadio===$('estadio').value)));
  verFecha();pagina=0;pintarTabla();void pintarR();
 }
 for(const b of document.querySelectorAll('[data-vista]'))b.addEventListener('click',()=>{
@@ -105,7 +121,10 @@ for(const b of document.querySelectorAll('[data-vista]'))b.addEventListener('cli
  for(const otro of document.querySelectorAll('[data-vista]'))otro.setAttribute('aria-pressed',String(otro===b));
  void pintarR();
 });
-$('estadio').onchange=rearmar;$('ronda').onchange=()=>{pagina=0;pintarTabla();};
+function horaVisible(){$('hora-elegida').value=$('seed-hora').value+':'+$('seed-minutos').value;$('seed-reloj-abrir').textContent=$('hora-elegida').value+' ◷';}
+$('seed-hora').oninput=horaVisible;
+for(const s of m.stages){const b=document.createElement('button');b.type='button';b.dataset.estadio=s;b.textContent=s;b.onclick=()=>{$('estadio').value=s;rearmar()};$('ejemplo-estadios').append(b);}
+$('estadio').onchange=rearmar;$('ronda').onchange=()=>{const val=$('ronda').value,etapa=val.split('|')[0];if(m.stages.includes(etapa)&&$('estadio').value!==etapa){$('estadio').value=etapa;rearmar();$('ronda').value=val;}pagina=0;pintarTabla();};
 $('anterior').onclick=()=>{pagina--;pintarTabla();};$('siguiente').onclick=()=>{pagina++;pintarTabla();};
 window.addEventListener('resize',pintarTabla);
 $('csv').onclick=()=>{const url=URL.createObjectURL(new Blob(['\uFEFF'+csv(salida)],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='DalbuSeed-EJEMPLO-SIMULADO.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
