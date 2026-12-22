@@ -1,0 +1,28 @@
+:root{color-scheme:dark;font:16px system-ui,sans-serif;color:#f8ecff;background:#17101d}
+*{box-sizing:border-box}main{max-width:860px;margin:auto;padding:clamp(.65rem,3vw,1.4rem)}
+h1,h2{margin:.15rem 0 .45rem}h1{font-size:clamp(1.35rem,4.6vw,1.9rem)}h2{font-size:1.12rem}
+p{line-height:1.45;margin:.35rem 0 .7rem}.marca{font-size:.73rem;font-weight:750;letter-spacing:.08em;color:#dfb1ee}
+nav,.controles{display:flex;gap:.45rem;flex-wrap:wrap;margin:.65rem 0}
+nav button{flex:1;min-width:4.8rem}button,select{font:inherit;background:#2e1e38;color:inherit;border:1px solid #735882;border-radius:.62rem;padding:.45rem .62rem;min-height:42px}
+button,[role=button]{cursor:pointer}button[aria-pressed=true]{background:#633371;border-color:#e4a4ed}label{display:flex;gap:.45rem;align-items:center}
+section,details{background:#24172d;border:1px solid #60426d;border-radius:.75rem;padding:.65rem .8rem;margin:.65rem 0}
+section[hidden]{display:none}#rondas{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:.35rem}
+#rondas li{border:1px solid #6c4d7d;border-radius:.45rem;padding:.4rem .5rem}.filas{overflow:auto;max-height:55dvh}
+table{border-collapse:collapse;width:100%;font-size:.9rem}th,td{padding:.4rem .5rem;text-align:left;border-bottom:1px solid #594262}
+a{color:#ffc4ff}:focus-visible{outline:2px solid #ffc4ff;outline-offset:2px}
+
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+main{height:100%;display:grid;grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden;gap:.34rem;padding:.5rem}
+header p{margin:.18rem 0;font-size:.82rem}
+header .marca{font-size:.67rem}
+nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:.24rem}
+nav button{min-width:0;padding:.3rem .15rem;font-size:.84rem}
+.controles{margin:0;gap:.3rem;align-items:center}.controles button,.controles select{font-size:.82rem;padding:.3rem .42rem;min-height:38px}
+main>section{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;margin:0;padding:.45rem .55rem}
+#rondas{grid-template-columns:repeat(auto-fit,minmax(5.15rem,1fr));gap:.22rem;margin:.32rem 0}
+#rondas li{padding:.18rem .26rem;font-size:.79rem;text-align:center}
+.pager{display:flex;align-items:center;justify-content:space-between;gap:.35rem;margin:.28rem 0}.pager button{min-height:40px;min-width:42px}
+#tabla .filas{max-height:none;overflow:visible}
+#tabla th,#tabla td{padding:.25rem .3rem;white-space:normal}
+#plan>p{font-size:.83rem}
+@media(max-height:430px){header p{font-size:.72rem}h1{font-size:1.12rem}nav button{min-height:35px}.controles button,.controles select{min-height:32px}main{gap:.22rem;padding:.3rem}}
