@@ -687,7 +687,7 @@ function draw(){
   }
   reflectTooltip();
 }
-function screenPoint(e){const b=canvas.getBoundingClientRect();return {x:e.clientX-b.left,y:e.clientY-b.top};}
+function screenPoint(e){const b=canvas.getBoundingClientRect();return {x:(e.clientX-b.left)*(b.width?canvas.clientWidth/b.width:1),y:(e.clientY-b.top)*(b.height?canvas.clientHeight/b.height:1)};}
 function spotAt(point){
   let found=null,best=Infinity;
   for(const p of spots){

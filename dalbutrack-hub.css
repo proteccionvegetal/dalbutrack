@@ -31,3 +31,10 @@
 #hub-exit-trial form{display:flex;flex-wrap:wrap;gap:.5rem}
 #hub-exit-trial button{min-height:44px}
 #hub-exit-trial button[value=salir]{background:var(--mint);color:#102217;font-weight:800}
+
+/* desktop-compact: escala del gestor y de sus iframes; sin alterar el tactil. */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+ html:not(:has(#hub-module:not([hidden]))){zoom:.82}
+ html:not(:has(#hub-module:not([hidden]))) body{height:calc(100dvh / .82)}
+ .ensayo-retorno{zoom:.82}
+}

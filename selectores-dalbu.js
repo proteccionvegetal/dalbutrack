@@ -12,7 +12,8 @@
   actualizar(p);
  }
  function ubicar(p){
-  const r=p.b.getBoundingClientRect(),alto=window.visualViewport?.height||innerHeight,ancho=window.visualViewport?.width||innerWidth;
+  const z=Number(getComputedStyle(document.documentElement).zoom)||1,rect=p.b.getBoundingClientRect();
+  const r={width:rect.width/z,left:rect.left/z,top:rect.top/z,bottom:rect.bottom/z},alto=(window.visualViewport?.height||innerHeight)/z,ancho=(window.visualViewport?.width||innerWidth)/z;
   const abajo=alto-r.bottom-9,arriba=r.top-9,haciaArriba=abajo<210&&arriba>abajo;
   let w=Math.min(Math.max(r.width,245),ancho-16);
   p.caja.style.width=w+'px';

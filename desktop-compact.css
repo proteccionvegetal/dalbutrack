@@ -1,0 +1,7 @@
+/* Escala compacta de escritorio; cada iframe conserva su propio sistema de coordenadas. */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+ html{zoom:.82}
+ body,body.seed-menu{height:calc(100dvh / .82)!important;max-height:calc(100dvh / .82)!important}
+ .esp-intro{height:calc(100dvh / .82)!important}
+ .console{height:calc(100dvh / .82)}
+}
