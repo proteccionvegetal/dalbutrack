@@ -74,6 +74,59 @@
     return rows;
   }
   const make = (tag, text) => { const n = document.createElement(tag); if (text != null) n.textContent=text; return n; };
+  function documentation(node, config, loadSource) {
+    const url = new URL(config.scriptUrl, document.baseURI);
+    if (url.origin !== location.origin) throw Error("El script debe pertenecer a la misma app.");
+    const seed = /Espomero\.R$/i.test(url.pathname);
+    let pending;
+    const read = loadSource || (() => pending ||= fetch(url, {credentials:"same-origin",redirect:"error"})
+      .then(r=>{if(!r.ok)throw Error("No se pudo leer el script.");return r.text();})
+      .catch(e=>{pending=null;throw e;}));
+    const method = make("details"); method.className="r-metodo";
+    method.append(make("summary","Metodología de Abbott"));
+    method.append(make("h4","Fundamento"));
+    method.append(make("p","Abbott (1925) corrige la mortalidad observada del tratamiento por la mortalidad natural medida en un testigo no tratado comparable."));
+    const formula=make("p","Abbott (%) = 100 × (Mt − Mc) / (100 − Mc)");
+    formula.style.cssText="font-weight:700;overflow-wrap:anywhere";method.append(formula);
+    method.append(make("p","Mt = mortalidad del tratamiento (%). Mc = mortalidad del testigo (%). Ejemplo ficticio: con Mt = 60 % y Mc = 20 %, Abbott = 50 %. Si Mc = 0 %, la mortalidad corregida coincide con Mt."));
+    method.append(make("h4","Aplicación en este ensayo"));
+    method.append(make("p", seed
+      ? "Se analiza cada curasemillas y estadio (VE, V1, V2 o V3) por separado. R compara la misma hora de evaluación entre cada dosis y su testigo. Las muertes confirmadas de rondas anteriores se conservan una sola vez; la mortalidad acumulada se divide por las 15 macetas previstas en cada grupo. Los registros débiles siguen siendo vivos. Si faltan observaciones en cualquiera de los dos grupos, Abbott queda sin calcular."
+      : "R suma vivos y muertos de las macetas registradas por tratamiento y minuto de evaluación. La mortalidad observada es 100 × muertos / (vivos + muertos). Los insectos no encontrados se informan aparte y no se incluyen como muertos ni en el denominador. Cada tratamiento se compara con el testigo identificado de la misma ronda; si no existe un testigo único o no hay observaciones válidas, Abbott queda sin calcular."));
+    method.append(make("h4","Interpretación y límites"));
+    method.append(make("p","Con un testigo de 100 % el denominador es cero y el resultado no es calculable. Los valores negativos se conservan: reflejan menor mortalidad observada en el tratamiento. Una mortalidad elevada del testigo requiere revisar la validez del ensayo de acuerdo con su protocolo; la corrección no reemplaza esa evaluación. Se redondea únicamente el resultado presentado."));
+    method.append(make("p","El gráfico y la tabla se generan con R. Una ronda sin resultado válido no equivale a 0 %. Las observaciones repetidas no son réplicas independientes. Abbott es una corrección descriptiva; no es un modelo probit ni una estimación de DL50."));
+    if(config.example)method.append(make("p","Este ejemplo emplea resultados precalculados en R a partir de lecturas ficticias. Cambiar fechas reubica las rondas, no modifica los valores de mortalidad."));
+    const ref=make("a","Fuente original: W. S. Abbott (1925) · Journal of Economic Entomology, 18, 265–267");
+    ref.href="https://doi.org/10.1093/jee/18.2.265a";ref.target="_blank";ref.rel="noopener noreferrer";method.append(ref);
+    const code = make("details");code.className="r-codigo";code.append(make("summary","Ver código R"));
+    code.append(make("p","Código fuente exacto del análisis (R base). No incluye datos, credenciales ni lecturas."));
+    const download=make("a","Descargar script .R");download.href=url.href;download.download=seed?"DalbuSeed.R":"DalbuCidex-Abbott.R";code.append(download);
+    const status=make("p","Abrí esta sección para consultar el código.");status.setAttribute("role","status");code.append(status);
+    const pre=make("pre");pre.className="r-fuente";pre.tabIndex=0;pre.setAttribute("aria-label","Código del script R");
+    pre.style.cssText="max-width:100%;max-height:42dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.79rem;line-height:1.5;padding:.55rem;border:1px solid currentColor;border-radius:.5rem;user-select:text";code.append(pre);
+    const copy=make("button","Copiar código");copy.type="button";copy.disabled=true;code.append(copy);
+    const retry=make("button","Reintentar cargar código");retry.type="button";retry.hidden=true;code.append(retry);
+    let source,loading=false;
+    async function show(){
+      if(!code.open||source||loading)return;
+      loading=true;retry.hidden=true;status.textContent="Cargando código R...";
+      try{source=await read();pre.textContent=source;copy.disabled=false;status.textContent="Código del archivo utilizado por el análisis.";}
+      catch(e){status.textContent="No se pudo cargar el código. Podés reintentar o descargarlo.";retry.hidden=false;}
+      finally{loading=false;}
+    }
+    code.addEventListener("toggle",show);retry.addEventListener("click",show);
+    copy.addEventListener("click",async()=>{try{await navigator.clipboard.writeText(source);status.textContent="Código copiado.";}catch{status.textContent="Seleccioná el código o usá Descargar script .R.";}})
+    if(config.runCode&&!config.example){
+      const run=make("details");run.append(make("summary","Llamada que ejecuta la aplicación"));
+      const body=make("pre",config.runCode);body.style.cssText=pre.style.cssText;run.append(body);code.append(run);
+    }
+    for(const d of [method,code]){
+      d.style.cssText="min-width:0;max-width:100%;margin:.4rem 0;padding:.5rem;border:1px solid currentColor;border-radius:.6rem;overflow-wrap:anywhere";
+      d.querySelector("summary").style.cssText="cursor:pointer;font-weight:650;padding:.3rem 0";
+    }
+    node.append(method,code);
+  }
   function mount(node, config) {
     if (!node) throw Error("Falta el panel de análisis.");
     const sourceUrl = new URL(config.scriptUrl, document.baseURI);
@@ -83,8 +136,12 @@
     state.setAttribute("role","status"); state.setAttribute("aria-live","polite");
     const retry = make("button","Reintentar análisis"); retry.type="button"; retry.hidden=true;
     const contents = make("div");
-    node.append(heading,state,retry,contents);
     let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[];
+    const loadSource = () => fetchScript ||= fetch(sourceUrl, {credentials:"same-origin", redirect:"error"})
+      .then(r=>{if(!r.ok)throw Error("no se pudo leer el script.");return r.text();})
+      .catch(e=>{fetchScript=null;throw e;});
+    documentation(node,config,loadSource);
+    node.append(heading,state,retry,contents);
     const clear = () => { urls.forEach(URL.revokeObjectURL); urls=[]; contents.replaceChildren(); };
     const visible = () => node.isConnected && Boolean(node.getClientRects().length) &&
       getComputedStyle(node).visibility !== "hidden";
@@ -149,10 +206,7 @@
       state.textContent="Calculando en R… La primera vez puede demorar.";
       let failed=false;
       try {
-        fetchScript ||= fetch(sourceUrl, {credentials:"same-origin", redirect:"error"})
-          .then(r=>{if(!r.ok)throw Error("no se pudo leer el script.");return r.text();})
-          .catch(e=>{fetchScript=null;throw e;});
-        const [f, source] = await Promise.all([getFrame(), fetchScript]);
+        const [f, source] = await Promise.all([getFrame(), loadSource()]);
         const files=await new Promise((resolve,reject)=>{
           const cleanup=()=>{clearTimeout(limit);removeEventListener("message",result);};
           const result=e=>{
@@ -183,5 +237,5 @@
     retry.addEventListener("click",()=>{done=null;update();});
     return {update};
   }
-  window.LemarR=Object.freeze({mount,csv});
+  window.LemarR=Object.freeze({mount,csv,documentation});
 })();

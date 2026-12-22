@@ -5,7 +5,7 @@ const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Ca
 const colors={alta:'#e5b5ff',baja:'#ff7eac',testigo:'#ffd2b1'};
 let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1;
 const drafts=new Map();
-let remoto=null, guardando=false, elegirVivo=null;
+let remoto=null, guardando=false;
 async function saveData(next){
  if(remoto){
   if(!Object.values(remoto.rol).some(Boolean))throw Error('Tu acceso es de solo lectura.');
@@ -26,7 +26,7 @@ const faltaVE=()=>!!remoto&&!data.dates.VE;
 const inicioPendiente=()=>!remoto?null:faltaVE()?'VE':!data.dates[s]?s:null;
 function label(r){const start=data.dates[r.s||s];return 'Día '+r.d+' · +'+r.h+' h'+(start?' · '+m.when(start,r.h):'');}
 function choosePot(){const deaths=m.firstDeaths(data.rows),q=context();n=m.remaining(data.rows,q,drafts,deaths)[0]??m.missing(data.rows,q,deaths)[0]??m.activePots(deaths,q)[0]??null;reset();}
-function reset(){elegirVivo=null;$('save-status').textContent='';}
+function reset(){$('save-status').textContent='';}
 function show(v){
  view=v;document.body.dataset.view=v;for(const name of Object.keys(names))$(name).hidden=name!==v;
  document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
@@ -87,9 +87,8 @@ function render(){
  const message=existing?'Observación guardada en esta ronda: '+m.states[existing.state]+'.':prior?'Lectura anterior: '+label(prior)+' · '+m.states[prior.state]+'.':'';
  last.hidden=!message;last.textContent=message;last.classList.toggle('recorded',!!existing);
  last.classList.toggle('state-weak',m.isWeak(shown?.state));
- const marked=existing?(m.isDead(existing.state)?'muerta':m.posicionViva(existing.state)):(elegirVivo??m.posicionViva(answer));
- $('seed-condicion').hidden=!elegirVivo||!round()||n===null||!!existing;
- document.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=!round()||n===null||!!existing;b.setAttribute('aria-pressed',String(marked===b.dataset.answer));});
+ const marked=existing?(m.isDead(existing.state)?'muerta':existing.state):answer;
+ document.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=!round()||n===null||!!existing||!!remoto&&!remoto.rol.cargar;b.setAttribute('aria-pressed',String(marked===b.dataset.answer));});
  $('note').disabled=!round()||n===null||!!existing;
  $('note').value=existing?.note??draft?.note??'';
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
@@ -121,11 +120,8 @@ function marcarEstado(state){
 }
 document.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{
  if(b.disabled||inicioPendiente())return;
- if(b.dataset.answer==='muerta'){marcarEstado('muerta');return;}
- elegirVivo=b.dataset.answer;render();$('seed-sin-marca').focus({preventScroll:true});
+ marcarEstado(b.dataset.answer);
 });
-$('seed-sin-marca').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,false));
-$('seed-debil').onclick=()=>marcarEstado(m.conDebilidad(elegirVivo,true));
 document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.onclick=()=>show(b.dataset.view));
 document.querySelector('[data-jump-setup]').onclick=()=>show('setup');
 let confirmKeys=[];
@@ -316,6 +312,8 @@ function actualizarFecha(){
  $('start-date').value=value;
  $('seed-etiqueta-fecha').textContent=etapa+' · '+(diaElegido?formatDia.format(new Date(diaElegido+'T00:00:00Z')):'Elegí un día en el calendario')+' · hora argentina';
  for(const input of inputs)input.disabled=!permite||!diaElegido;
+ $('seed-reloj-abrir').disabled=!permite||!diaElegido;
+ $('seed-reloj-abrir').textContent=valido?hora.padStart(2,'0')+':'+minuto.padStart(2,'0')+'  ◷':'Elegir hora  ◷';
  $('save-date').disabled=!permite||!value||value===data.dates[etapa];
  $('seed-seguir-carga').disabled=!data.dates.VE||!data.dates[etapa];
 }

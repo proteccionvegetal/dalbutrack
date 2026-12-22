@@ -366,3 +366,92 @@ footer{border-color:#65425b;background:linear-gradient(90deg,#281737,#1c1428,#33
  .seed-menu[data-view=setup] .seed-cal-grid{gap:.12rem}
  .seed-menu[data-view=setup] .seed-inicios button{min-height:34px}
 }
+
+/* Touch-first capture: a bounded screen with the pot grid as the main focus. */
+.seed-cal-time{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+#seed-reloj{width:min(22rem,calc(100vw - 1rem));padding:.55rem;overflow:auto}
+.reloj-top,.reloj-steps,#seed-reloj-ajuste{display:flex;align-items:center;justify-content:center;gap:.4rem}
+.reloj-top{justify-content:space-between}.reloj-top h2{margin:0;font-size:1rem}
+.reloj-steps button{min-width:5rem;font-variant-numeric:tabular-nums;font-size:1.2rem}
+#seed-reloj-ayuda{text-align:center;font-size:.78rem}
+#seed-reloj-cara{position:relative;margin:.3rem auto;width:min(100%,min(18rem,48dvh));aspect-ratio:1;border:1px solid #785083;border-radius:50%;background:radial-gradient(circle,#42284f,#211329)}
+#seed-reloj-cara .reloj-num{position:absolute;transform:translate(-50%,-50%);width:12%;height:12%;min-height:0;padding:0;border-radius:50%;font-size:.83rem;line-height:1}
+#seed-reloj-cara .interno{width:10.5%;height:10.5%;font-size:.75rem}
+.reloj-centro{position:absolute;left:50%;top:50%;width:6px;height:6px;background:#f6a7cf;border-radius:50%;transform:translate(-50%,-50%)}
+#seed-reloj-ajuste button{min-width:3rem;min-height:34px}
+#seed-reloj-ok{width:100%;margin-top:.3rem;min-height:39px}
+#capture .states [data-answer=debil_planta],#capture .states [data-answer=debil_fuera]{background:#143732;border-color:#37c9ad;color:#c0fff2}
+#capture .states [data-answer=muerta]{grid-column:1/-1}
+body[data-en-vivo="si"][data-view=capture]{height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+body[data-en-vivo="si"][data-view=capture] main{flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;justify-content:safe center;padding-block:.2rem}
+body[data-view=capture] .heading{display:none}
+#capture.layout{align-items:stretch}
+#capture .pots{justify-items:center}
+@media(max-width:730px){
+ body[data-view=capture] .brand-row{padding-block:.09rem}
+ body[data-view=capture] .esp-wordmark .mark{width:25px;height:25px}
+ body[data-view=capture] .esp-wordmark .word{font-size:1.04rem}
+ body[data-view=capture] .identity .overline{display:none}
+ body[data-view=capture] .esp-lemar-m{width:29px;height:29px}
+ body[data-view=capture] .tabs{gap:.12rem;margin:.06rem 0;padding:.08rem}
+ body[data-view=capture] .tabs button{min-height:31px;padding:.12rem;font-size:.72rem}
+ body[data-view=capture] #capture.layout{flex:0 1 auto;grid-template-rows:auto minmax(0,1fr);gap:.27rem}
+ #capture .panel{padding:.3rem .42rem}
+ #capture .round-panel{gap:.12rem}
+ #capture .round-panel h3{font-size:.69rem}
+ #capture .stage{gap:.13rem;margin:0}
+ #capture .stage button,#capture .group button{min-height:29px;font-size:.74rem;padding:.09rem}
+ #capture .selectors{gap:.2rem}
+ #capture .selectors .field{font-size:.68rem;gap:0}
+ #capture .selectors .cid-picker-trigger{min-height:31px;font-size:.72rem;padding:.13rem .25rem}
+ #capture #progress-box .micro,#capture #left{font-size:.69rem}
+ #capture .progress{margin:.12rem 0}
+ #capture .capture-head h2{font-size:.78rem}
+ #capture #notes-open{min-height:28px;font-size:.7rem;padding:.1rem .4rem}
+ #capture .group{gap:.15rem;margin:.15rem 0}
+ #capture #pot-title,#capture #pot-status{font-size:.78rem}
+ #capture .pots,#capture:has(#save:not([hidden])) .pots{grid-template-columns:repeat(5,minmax(0,1fr));gap:.18rem;margin:.19rem 0;flex:0 1 auto}
+ #capture .pots button,#capture:has(#save:not([hidden])) .pots button{block-size:clamp(32px,5.7dvh,52px);inline-size:min(100%,clamp(36px,7dvh,59px));min-height:0;font-size:.92rem}
+ #capture .capture-actions .insect-title{display:none}
+ #capture .capture-actions{margin-top:.12rem}
+ #capture .capture-actions .states{gap:.17rem;margin:.12rem 0}
+ #capture .capture-actions .states button{min-height:clamp(33px,5.4dvh,48px);font-size:.79rem;line-height:1.1;padding:.15rem}
+ #capture .capture-actions .save{min-height:32px;font-size:.78rem;margin-top:.14rem}
+ #capture #last,#capture #batch-state,#capture #save-status,#capture #weak-key{font-size:.68rem;margin:.12rem 0;padding:.08rem .18rem;line-height:1.1}
+ body[data-view=capture] .esp-page-footer{padding:.09rem 0;font-size:.61rem}
+}
+@media(max-height:520px) and (orientation:landscape){
+ body[data-view=capture] #capture.layout{grid-template-columns:minmax(0,1fr) minmax(0,1.55fr)}
+ #capture .pots,#capture:has(#save:not([hidden])) .pots{grid-template-columns:repeat(8,minmax(0,1fr))}
+ #capture .pots button,#capture:has(#save:not([hidden])) .pots button{block-size:32px}
+}
+
+@media(max-width:730px){
+ body[data-view=capture] .brand-row{min-height:0;padding:0}
+ body[data-view=capture] .brand-row button{min-height:28px;padding:.1rem .35rem;font-size:.71rem}
+ body[data-view=capture] >div.wrap:has(#tagoseed-cambiar){display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.06rem .3rem;font-size:.69rem;line-height:1.15}
+ body[data-view=capture] #tagoseed-cambiar{min-height:27px;padding:.1rem .35rem;font-size:.69rem;grid-row:1/3}
+ body[data-view=capture] #dalbuseed-actual{font-size:.74rem;overflow-wrap:anywhere}
+ body[data-view=capture] #tagoseed-estado{font-size:.67rem;line-height:1.14;overflow-wrap:anywhere}
+ body[data-view=capture] .esp-page-footer .esp-install-actions:empty{display:none}
+ body[data-view=capture] .esp-page-footer .esp-ticker-group{line-height:1.1}
+ #capture .round-panel h3{display:none}
+ #capture #progress-box .micro h3{display:none}
+ #capture .capture-head{margin-bottom:.05rem}
+ #capture .pots{margin-block:.12rem}
+ #capture #weak-key{display:none}
+ #capture #batch-state:not(:empty){display:none}
+ #capture .capture-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.14rem}
+ #capture .capture-actions .states{display:contents}
+ #capture .capture-actions .states [data-answer=muerta]{grid-column:1/-1}
+ #capture .capture-actions:has(#save:not([hidden])) .states [data-answer=muerta]{grid-column:1}
+ #capture .capture-actions #save{grid-column:2;margin:0}
+ #capture .capture-actions #save-status{grid-column:1/-1}
+}
+@media(max-width:730px) and (max-height:670px){
+ body[data-view=capture] footer{display:none}
+ #capture .pots button,#capture:has(#save:not([hidden])) .pots button{block-size:34px;inline-size:min(100%,42px)}
+ #capture .capture-actions .states button{min-height:34px}
+}
+
+@media(min-width:731px){#capture .capture-actions .states{margin:.15rem 0}#capture .capture-actions .save{margin-top:.15rem}#capture #batch-state{font-size:.79rem;margin:.12rem 0}#capture .panel{padding:.5rem .65rem}#capture .pots{margin:.25rem 0}}
