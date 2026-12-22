@@ -409,6 +409,14 @@ function makeStatsPlot(o){
  });
  const caption=el('figcaption','Mortalidad entre encontrados = muertos confirmados ÷ (vivos + muertos). Los no encontrados se informan aparte. Las rondas sin lecturas o sin insectos encontrados quedan sin punto; no equivalen a 0%.');caption.className='muted';
  $('stats-plot').replaceChildren(svg,legend,caption);
+ window.DalbuGraficas?.mount($('stats-plot'),{
+  id:'DalbuCidex',percent:true,title:'Mortalidad observada',subtitle:'Macetas registradas · DalbuCidex',
+  x:'Tiempo desde la primera ronda',xunit:'h',y:'Mortalidad',yunit:'%',
+  series:[...o.labels].map(([id,name])=>{
+    const byTime=new Map(o.summary.filter(g=>g.id===id).map(g=>[g.minute,g.pct]));
+    return {name,values:o.rounds.map(([minute])=>({x:(minute-first)/60,y:byTime.get(minute)??null}))};
+  })
+ });
 }
 function paintMamStats(){
  updateMamR();

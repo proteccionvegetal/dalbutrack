@@ -10,7 +10,7 @@ window.cuadernoEnsayo=function(id,guardar,mensaje){
  <label>Fecha <input type="date" required name="fecha"></label>
  <label>Referencia <input required maxlength="120" name="referencia"></label>
  <label>Observación <textarea maxlength="2000" name="observacion"></textarea></label>
- <button>Guardar nota</button><button type="button" name="cancel">Cancelar</button>
+ <button type="submit">Guardar nota</button><button type="button" name="cancel">Cancelar</button>
  </form><p role="status"></p><ul></ul>`;
  const panel=document.querySelector('#programa');
  panel.append(dialog);
@@ -57,7 +57,7 @@ window.cuadernoEnsayo=function(id,guardar,mensaje){
    enabled=ready;pending=busy;
    list.inert=!ready;form.inert=busy;
    el('[name=new]').disabled=!ready;
-   el('form button').disabled=!ready||!(edit?role?.editar:role?.cargar);
+   el('form button[type=submit]').disabled=!ready||!(edit?role?.editar:role?.cargar);
    if(busy&&dialog.open)status.textContent='Pendiente de confirmación…';
  },render(rows,r){
    role=r;const next=JSON.stringify([rows,r]);

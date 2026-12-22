@@ -1,0 +1,35 @@
+.plot-edit,.plot-editor button{border-radius:10px;min-height:40px;padding:.5rem .85rem;cursor:pointer;font:600 14px/1.2 system-ui;color:#f5fbf9;background:#21594c;border:1px solid #7cb2a570}
+.plot-edit:disabled{opacity:.62;cursor:default}
+.plot-editor[open]{box-sizing:border-box;display:grid;grid-template-columns:clamp(248px,24vw,330px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:min(96vw,1550px);height:94dvh;max-width:none;max-height:none;overflow:auto;padding:0;border:1px solid #647c7b;border-radius:18px;background:#142a29;color:#f0f9f6;font:500 14px/1.4 system-ui}
+.plot-editor.plot-wide[open]{width:100vw;height:100dvh;border-radius:0}
+.plot-editor::backdrop{background:#070b15bf}
+.plot-editor .plot-header{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;background:inherit;border-bottom:1px solid #b1c7bd44;padding:10px 14px;gap:6px;position:static;height:auto;min-height:0}
+.plot-header strong{margin-right:auto;font-size:1.1rem}
+.plot-controls,.plot-preview{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;padding:14px}
+.plot-controls h3{font:650 15px/1.4 system-ui;margin:.4rem 0 .7rem;color:#c4eadd}
+.plot-controls label{display:grid;grid-template-columns:6rem minmax(0,1fr);gap:6px;align-items:center;margin:.45rem 0;font:500 14px/1.25 system-ui}
+.plot-controls :is(select,input){box-sizing:border-box;width:100%;min-width:0;min-height:36px;color:#f4faf8;background:#223f3e;border:1px solid #668582;border-radius:8px;padding:.35rem;accent-color:#74deb6;font:inherit}
+.plot-controls input[type=checkbox]{width:20px}
+.plot-editor .plot-preview{display:grid;align-items:center;background:#dce5e5;padding:clamp(6px,2vw,28px)}
+.plot-preview svg{width:100%;height:auto;display:block;box-shadow:0 4px 20px #0b1a1820}
+.plot-editor [role=status]{grid-column:1/-1;padding:.3rem 1rem;color:#cfebdf}
+.plot-editor :focus-visible{outline:3px solid #ffce77;outline-offset:1px}
+.seed-menu .plot-editor{background:#2b1b35}
+.seed-menu .plot-controls :is(input,select){background:#40264c;border-color:#7b5486}
+.seed-menu :is(.plot-edit,.plot-editor button){background:#61385e;border-color:#b483a6}
+.seed-menu .plot-controls h3{color:#f6beda}
+@media(max-width:710px) and (orientation:portrait){
+ .plot-editor[open]{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(130px,41%) minmax(0,1fr) auto;width:100vw;height:100dvh;border:0;border-radius:0}
+ .plot-editor .plot-preview{grid-row:2}
+ .plot-editor .plot-header{padding:6px;gap:4px}
+ .plot-editor .plot-header strong{width:100%;font-size:.95rem}
+ .plot-editor .plot-header button{flex:1;font-size:.78rem;padding:.5rem .22rem}
+ .plot-controls :is(select,input){min-height:42px;font-size:16px}
+ .plot-controls label{grid-template-columns:7rem minmax(0,1fr)}
+}
+@media(orientation:landscape) and (max-height:500px){
+ .plot-editor[open]{width:100vw;height:100dvh;grid-template-columns:220px minmax(0,1fr);border-radius:0}
+ .plot-editor .plot-header{padding:4px}
+ .plot-editor .plot-header button{padding:.4rem}
+ .plot-controls,.plot-editor .plot-preview{padding:6px}
+}

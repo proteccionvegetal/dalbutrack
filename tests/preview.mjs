@@ -85,7 +85,42 @@ async function login(role,mobile=false,module='dalbucidex'){
 }
 
 try{
-if(process.argv.includes('--visual')){
+if(process.argv.includes('--pantallas')){
+ const dir=process.env.OUT;fs.mkdirSync(dir,{recursive:true});
+ for(const mobile of [false,true]){
+   const {p,ctx}=await isolated('operador',mobile);
+   const dims=mobile?[[360,640],[390,844],[640,360],[844,390]]:[[1366,768],[1920,1080],[1024,768]];
+   const shot=async(label,loc)=>{
+    for(const [width,height] of dims){
+     await p.setViewportSize({width,height});await p.waitForTimeout(160);
+     const file=label+'-'+width;
+     const info=await loc.evaluate(el=>{const doc=el.ownerDocument,root=doc.scrollingElement,scene=doc.querySelector('#scene');
+      return {x:root.scrollWidth-root.clientWidth,y:root.scrollHeight-root.clientHeight,scene:scene?scene.clientHeight:null};});
+     assert.ok(info.x<=1&&info.y<=1,JSON.stringify({file,...info}));
+     if(label==='croquis')assert.ok(info.scene>=100,JSON.stringify({file,...info}));
+     fs.appendFileSync(dir+'/otras.jsonl',JSON.stringify({file,...info})+'\n');
+     await p.screenshot({path:dir+'/'+file+'.png',animations:'disabled'});
+    }
+   };
+   await p.goto(origin);await p.locator('#hub-login-submit:enabled').waitFor();
+   await shot('login',p.locator('body'));
+   await p.fill('#hub-email','operador@example.test');await p.fill('#hub-password','ficticia');
+   await p.press('#hub-password','Enter');await p.locator('#hub-home').waitFor();
+   await shot('inicio',p.locator('body'));
+   const f=p.frameLocator('iframe:visible');
+   await p.click('a[href="#dalbucidex"]');
+   await f.locator('#start-table').waitFor();
+   await f.locator('#mam-intro[open]').waitFor({state:'hidden'});
+   await shot('cidex',f.locator('body'));
+   await f.locator('#start-table').click();
+   await shot('registros',f.locator('body'));
+   await f.locator('#dalbu-volver-al-panel').click();
+   await p.click('#hub-exit-trial button[value=salir]');
+   await p.click('a[href="#infectivas"]');await f.locator('#view-locate').waitFor();
+   await shot('croquis',f.locator('body'));await ctx.close();
+ }
+ assert.deepEqual(errors,[]);
+}else if(process.argv.includes('--visual')){
  for(const mobile of [false,true]){
    const {f,p}=await login('operador',mobile);
    const intro=f.locator('#mam-intro[open]');
@@ -335,9 +370,13 @@ if(process.argv.includes('--visual')){
  await click('#record-individual');
  await click('#bacter-nuevo');
  await f.locator('#bacter-condicion').selectOption('sin_observaciones');
+ await f.locator('#bacter-altura').fill('8');
  await f.locator('#bacter-nota').fill('Prueba de ficha');
  await f.locator('#bacter-fecha').fill(date.p_fecha);await click('#bacter-guardar');await p.waitForTimeout(750);console.log(await f.locator('#bacter-estado').innerText());
  await f.locator('#bacter-lista').getByText('Prueba de ficha').waitFor({timeout:6000});
+ await click('#bacter-grafica .plot-edit');
+ await f.locator('.plot-preview svg circle').first().waitFor();
+ await f.locator('.plot-editor').getByText('Cerrar',{exact:true}).click();
  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/ficha.png'});
  await f.locator('#view-locate').scrollIntoViewIfNeeded();
  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/croquis.png'});
@@ -385,7 +424,7 @@ if(process.argv.includes('--visual')){
  await click('.dt-journal [name=new]');
  await f.locator('.dt-journal [name=fecha]').fill(date.p_fecha);
  await f.locator('.dt-journal [name=referencia]').fill('Nota ficticia');
- await click('.dt-journal form button');
+ await f.getByRole('button',{name:'Guardar nota',exact:true}).click();
  await f.locator('.dt-journal li').waitFor({timeout:4000});
  await click('.dt-journal [name=close]');
  await click('#start-data');
@@ -421,6 +460,9 @@ if(process.argv.includes('--visual')){
  await mobile.ctx.setOffline(false);
  await mobile.f.getByText('Corrección ficticia',{exact:false}).first().waitFor({state:'attached',timeout:12000});
  await f.locator('#stats-plot svg').first().waitFor({state:'attached',timeout:4500});
+ await click('#stats-plot .plot-edit');
+ await f.locator('.plot-preview svg circle').first().waitFor();
+ await f.locator('.plot-editor').getByText('Cerrar',{exact:true}).click();
  await f.locator('#rows').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(p,'planilla');
  await mobile.f.locator('button:visible:has-text("Ver ficha")').first().click();
  await mobile.f.getByText('Consultar foto',{exact:true}).click();

@@ -10,14 +10,14 @@
 <script defer src="fenologia.js?v=1"></script>
 <script defer src="croquis-3d-materiales.js?v=7"></script>
 <script defer src="croquis-solar.js?v=2"></script><script defer src="croquis-3d.js?v=16"></script>
-<link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css"><script defer src="cuaderno-ensayo.js"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=2"></script><script defer src="bacter-croquis.js"></script>
+<link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=3"></script><script defer src="bacter-croquis.js"></script>
 
 
 
 
 
 
-<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script></head>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script></head>
 <body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
 <strong>Dalbubacter</strong>
@@ -62,7 +62,7 @@
 <button type="button" id="view-top" aria-pressed="false" hidden>Superior</button>
 <button type="button" id="view-cover" hidden aria-pressed="true" title="Mostrar u ocultar la cubierta translúcida">Cubierta</button>
 <button type="button" id="view-gallery">Estadios</button><button type="button" id="view-locate">Ubicar planta</button>
-<button type="button" id="reset">Centrar</button><button type="button" id="view-fullscreen" aria-pressed="false">⛶ <span>Pantalla completa</span></button>
+<button type="button" id="reset">Centrar</button><button type="button" id="view-fullscreen" aria-label="Pantalla completa" aria-pressed="false">⛶ <span>Pantalla completa</span></button>
 </div></div>
 <div class="stage"><canvas id="scene" tabindex="0" aria-label="Croquis interactivo" aria-describedby="scene-help"><p>Tu navegador no puede dibujar el croquis. Podés recorrer sus posiciones usando los selectores.</p></canvas><div class="stage-bottom"><div class="navigation-help"><div class="nav-modes" aria-label="Acciones de navegación"><button type="button" id="nav-pan" aria-pressed="false">Mover</button><button type="button" id="nav-rotate" aria-pressed="true">Girar</button></div><p id="scene-help" class="sr-only">Zoom con rueda o dos dedos. Usá Mover para desplazar el croquis o Girar para cambiar el ángulo.</p></div>
 <div class="zoom" aria-label="Zoom del modelo"><button type="button" id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100 %</output><button type="button" id="zoom-in" aria-label="Acercar">+</button></div>
@@ -119,7 +119,7 @@
 <div class="actions"><button id="bacter-guardar" type="submit">Guardar observación</button><button id="bacter-cancelar" type="button">Cancelar</button></div>
 </form>
 <h3 id="bacter-historial-titulo">Planilla del sector B1</h3><p id="bacter-vacio" hidden>No hay observaciones guardadas para esta ubicación.</p>
-<ul id="bacter-lista" class="lista bacter-lista" aria-labelledby="bacter-historial-titulo" hidden></ul>
+<div id="bacter-grafica"></div><ul id="bacter-lista" class="lista bacter-lista" aria-labelledby="bacter-historial-titulo" hidden></ul>
 </section>
 <dialog id="bacter-confirmar" aria-labelledby="bacter-confirmar-titulo"><h2 id="bacter-confirmar-titulo">Confirmar</h2><p id="bacter-confirmar-texto"></p><form method="dialog" class="actions"><button value="no" autofocus>Cancelar</button><button id="bacter-confirmar-si" value="si">Confirmar</button></form></dialog>
 </div>

@@ -15,3 +15,48 @@
 .dt-journal button{background:#16503d;color:white;border:0;border-radius:10px;padding:.65rem;margin:.3rem;cursor:pointer}
 .dt-journal li{padding:.5rem;overflow-wrap:anywhere}
 .dt-journal button:disabled{opacity:.55}
+
+/* Ajuste del programa original al marco único de DalbuTrack. */
+html,body{height:100%;min-height:0;overflow:hidden}
+body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+#conexion{padding:3px 8px;font-size:.82rem}
+#programa:not([hidden]){min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#programa>.top{flex:0 0 auto}
+#programa>.top>.top-inner{min-height:44px}
+#programa>main.container{flex:1 1 auto;min-height:0;min-width:0;display:flex;flex-direction:column;overflow:auto;padding:5px 7px}
+#programa>main>.dt-time{flex:0 0 auto;padding:4px 8px;font-size:.85rem;gap:6px}
+#programa>main>.layout{flex:1 1 auto;min-height:0;height:auto}
+#programa .layout>.stage-card{min-height:0;height:100%}
+#programa>main:has(#ficha:not([hidden]))>.layout{flex:0 0 100%;min-height:220px}
+#programa #ficha{flex:0 0 auto;width:min(100%,850px);scroll-margin-top:0;margin:6px auto 12px}
+@media(max-height:520px){
+ #programa>.top>.top-inner{min-height:34px}
+ #programa .top-tools button,#dalbu-volver-al-panel{min-height:30px;padding:.3rem .55rem;font-size:.72rem}
+ #programa>main>.dt-time{padding:2px 4px;font-size:.72rem}
+ #programa .dt-time button{min-height:30px;padding:.3rem .55rem}
+ #programa .stage-top{padding:3px 5px}
+ #programa .stage-actions button,#programa .camera-choice select{min-height:28px;font-size:.68rem}
+}
+
+@media(max-height:520px) and (orientation:landscape){
+ #programa>main.container{padding:2px 4px}
+ #programa .stage-top{min-width:0;gap:2px}
+ #programa .stage-actions{display:flex;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;min-width:0;max-width:100%;justify-content:flex-start}
+ #programa .stage-actions>*{flex:0 0 auto}
+ #programa .stage-actions #view-fullscreen{font-size:.8rem;min-width:30px}
+ #programa .stage-actions #view-fullscreen span{display:none}
+ #programa .site-legend{font-size:.65rem;padding:0 4px}
+ #programa .site-legend :is(#site-context-key,#site-path-key){display:none}
+ #programa .site-blocks button{min-height:26px;padding:1px 5px}
+ #programa .plant-dock{min-height:0;font-size:.7rem;padding:2px}
+ #programa .plant-dock:has(>#plant-dock-hint:only-child){display:none}
+ #programa .record-panel{padding:1px 4px}
+ #programa .record-actions-buttons button{min-height:27px;padding:2px 5px}
+ #programa .stage-card{grid-template-rows:auto minmax(0,1fr) auto auto auto}
+ #programa #view-solar{min-height:23px;padding:2px 4px;font-size:.67rem}
+}
+
+@media(max-height:520px) and (orientation:landscape){
+ #programa .camera-choice>span{display:none}
+ #programa .camera-choice select{max-width:122px}
+}

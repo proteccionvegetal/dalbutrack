@@ -36,6 +36,17 @@ Object.defineProperty(window,'dalbuPrepararBacter',{configurable:true,value:({cl
  function render(){
   const q=coords();
   const shown=q.valid?items.filter(i=>i.sector===q.sector&&(q.hilera===null||i.hilera===q.hilera)&&(q.planta===null||i.planta===q.planta)):[];
+  const plot=$('grafica');
+  if(plot){
+    plot.hidden=!known(q)||!loaded||!shown.length;
+    if(!plot.hidden){
+      const ordered=[...shown].sort((a,b)=>a.fecha.localeCompare(b.fecha));
+      const origin=Date.parse(ordered[0].fecha);
+      window.DalbuGraficas?.mount(plot,{id:'Dalbubacter',title:'Altura registrada',subtitle:place(q),
+        x:'Días desde '+plainDate(ordered[0].fecha),xunit:'d',y:'Altura',yunit:'cm',
+        series:[{name:'Altura',values:ordered.map(r=>({x:(Date.parse(r.fecha)-origin)/86400000,y:r.altura_cm}))}]});
+    }
+  }
   $('historial-titulo').textContent=known(q)?'Historial · '+place(q):'Planilla · B'+q.sector+(q.hilera!==null&&q.valid?' · Hilera '+q.hilera:'')+(q.planta!==null&&q.valid?' · Planta '+q.planta:'');
   list.replaceChildren();list.hidden=!loaded||!shown.length;$('vacio').hidden=!loaded||!!shown.length;
   $('vacio').textContent=q.valid?'No hay observaciones guardadas para esta ubicación.':'Los números de hilera y planta tienen que estar entre 1 y 999.';
