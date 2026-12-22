@@ -276,6 +276,13 @@ function drawReport(){
    plot.append(svg('circle',{cx:cur[0],cy:cur[1],r:4,fill:colors[g]}));
   }
  }
+ window.DalbuGraficas?.mount($('report').querySelector('.tools'),{
+  id:'DalbuSeed',percent:true,title:'Mortalidad observada',subtitle:m.products[p]+' · '+s,
+  palette:'Ciruela',x:'Tiempo desde el inicio',xunit:'h',y:'Mortalidad',yunit:'%',
+  series:groups.map(g=>({name:m.groups[g],values:time.map(t=>({
+    x:t.h,y:m.summarize(list.filter(r=>r.h===t.h&&r.g===g)).percent??null
+  }))}))
+ });
  $('legend').replaceChildren(...groups.map(g=>{const k=E('span',m.groups[g]);k.style.setProperty('--ink',colors[g]);return k;}));
  $('chart-note').textContent=list.length?'Se muestran solo rondas observadas. Los huecos sin lecturas no se unen.':'Todavía no hay lecturas en esta selección.';
  const table=E('table'),head=E('thead'),th=E('tr'),body=E('tbody');
@@ -296,6 +303,14 @@ function dibujarCalendario(){
  const grid=$('seed-cal-grid'),inicios=$('seed-inicios'),estado=$('config-stage').value;
  const puede=!!remoto?.rol.calendario&&(!faltaVE()||estado==='VE');
  const agenda=DalbuCalendario.resumen(data.dates,data.plan);
+ // Mantener separados el calendario previsto y las lecturas observadas de este producto.
+ const counts=new Map();
+ for(const row of records())if(row.p===p){
+   const key=row.s+'|'+row.h;
+   counts.set(key,(counts.get(key)||0)+1);
+ }
+ for(const r of agenda.rounds)r.lecturas=counts.get(r.s+'|'+r.h)||0;
+ const totales=new Map(m.stages.map(k=>[k,agenda.rounds.filter(r=>r.s===k&&r.lecturas>0).length]));
  $('seed-cal-filtros').replaceChildren(...['todos',...m.stages].map(k=>button(k==='todos'?'Todos':k,k===filtroCalendario,()=>{filtroCalendario=k;dibujarCalendario();})));
  $('seed-mes').textContent=formatMes.format(mesCalendario);
  grid.replaceChildren(...['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(x=>E('span',x)));
@@ -308,6 +323,11 @@ function dibujarCalendario(){
   const b=button(String(d.getUTCDate()),iso===diaElegido,()=>{diaElegido=iso;actualizarFecha();dibujarCalendario();$('seed-cal-grid').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
   b.type='button';b.dataset.dia=iso;
   b.setAttribute('aria-label',formatDia.format(d)+(marcas?.size?' · '+DalbuCalendario.descripcion(marcas):''));
+  const leidas=[...(marcas?.values()||[])].flatMap(x=>x.rondas).filter(r=>r.lecturas>0).length;
+  if(leidas){
+   b.classList.add('con-datos');
+   b.setAttribute('aria-label',b.getAttribute('aria-label')+' · '+leidas+' rondas con lecturas');
+  }
   b.append(DalbuCalendario.chips(marcas));
   if(marcas?.size)b.classList.add('seed-cal-marca');
   grid.append(b);d.setUTCDate(d.getUTCDate()+1);
@@ -322,7 +342,9 @@ function dibujarCalendario(){
   const b=button(k,k===estado,()=>{$('config-stage').value=k;configRead(true);$('seed-inicios').querySelector('[aria-pressed=true]')?.focus({preventScroll:true});});
   b.type='button';b.dataset.estado=k;b.disabled=faltaVE()&&k!=='VE';
   b.append(E('small','Inicio: '+DalbuCalendario.label(inicio)),E('small','Fin: '+DalbuCalendario.label(fin)));
-  const bar=E('span');bar.className='cal-progreso';bar.dataset.estadio=k;bar.setAttribute('aria-label',progreso+' % del tiempo previsto');const fill=E('i');fill.style.width=progreso+'%';bar.append(fill);b.append(bar);
+  const report=E('small',totales.get(k)+'/'+data.plan[k].length+' rondas con datos');
+  report.className='seed-progress-text';b.append(report);
+  const bar=E('span');bar.className='cal-progreso';bar.dataset.estadio=k;bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow',progreso);bar.setAttribute('aria-label','Tiempo previsto de '+k);bar.title=progreso+' % del tiempo previsto';const fill=E('i');fill.style.width=progreso+'%';bar.append(fill);b.append(bar);
   return b;
  }));
 }

@@ -12,7 +12,7 @@ const mock=()=>{
  window.pruebaSeed={get logins(){return logins},lecturas};
  window.supabase={createClient(){
   if(window!==parent)throw Error('Hub session required');
-  const integrantes=[{ensayo_id:filas[0].id,rol:'lectura'},{ensayo_id:filas[1].id,rol:'lectura',puede_calendario:true}];
+  const integrantes=[{ensayo_id:filas[0].id,rol:'lectura',puede_cargar:true},{ensayo_id:filas[1].id,rol:'lectura',puede_calendario:true}];
   return {
    auth:{onAuthStateChange(){},signInWithPassword:async()=>{logins++;return {data:{user}}},getUser:async()=>({data:{user}})},
    rpc:(name,args)=>{if(name==='dalbuseed_guardar'){if(args.p_ensayo!==filas[1].id||!args.p_estado.dates.VE)throw Error('VE not saved');configured=args.p_estado;return {data:++revision};}return {data:name==='dalbuseed_es_admin'?false:[]};},
@@ -57,6 +57,7 @@ try{
   assert.equal(await f.locator('#product').inputValue(),'thiodicarb');
   await f.locator('.tabs [data-view=setup]').click();
   assert.equal(await f.locator('#save-date').isDisabled(),true);
+  assert.equal(await f.locator('#seed-reloj-abrir').isDisabled(),true);
   await f.getByRole('button',{name:'Cambiar de ensayo'}).click();
   await opciones.nth(1).waitFor();
   assert.equal(await opciones.first().isDisabled(),true);
@@ -68,6 +69,8 @@ try{
   assert.equal(await f.locator('#product').inputValue(),'tiametoxam');
   assert.equal(await f.locator('.tabs button').first().getAttribute('data-view'),'setup');
   await f.locator('#setup').waitFor();
+  if(!isMobile){const calendar=await f.locator('#setup').evaluate(el=>({w:el.clientWidth,viewport:innerWidth}));assert.ok(calendar.w>=calendar.viewport*.87,JSON.stringify(calendar));}
+
   assert.equal(await f.locator('#save-date').isDisabled(),true);
   const screen=await f.locator('#save-date').evaluate(b=>({bottom:b.getBoundingClientRect().bottom,viewport:innerHeight,scroll:scrollY}));
   assert.ok(screen.bottom<=screen.viewport+2,JSON.stringify(screen));
@@ -78,13 +81,18 @@ try{
   assert.equal(await f.locator('#config-stage').isDisabled(),true);
   assert.equal(await f.locator('#config-stage').inputValue(),'VE');
   const menu=f.locator('#cid-picker[open]');
+  async function pickHour(h,m){
+    await f.locator('#seed-reloj-abrir').click();
+    await f.locator('#seed-reloj-cara button[data-valor="'+h+'"]').click();
+    await f.locator('#seed-reloj-cara button[data-valor="'+m+'"]').click();
+    await f.locator('#seed-reloj-ok').click();
+  }
   await f.locator('#seed-cal-grid button').first().click();
-  await f.locator('#seed-hora').fill('19');
-  await f.locator('#seed-minutos').fill('5');
+  await pickHour(19,5);
   assert.equal(await menu.count(),0);
   await f.locator('#save-date').click();
   await f.getByText('Fecha de inicio guardada.').waitFor();
-  assert.match(await f.locator('#seed-inicios [data-estado=VE]').innerText(),/VE · /);
+  assert.match(await f.locator('#seed-inicios [data-estado=VE]').innerText(),/VE\s+Inicio:/);
   for(const [i,stage] of ['V1','V2','V3'].entries()){
     await f.locator('.tabs [data-view=capture]').click();
     await f.locator('#stage button').filter({hasText:stage}).click();
@@ -94,8 +102,7 @@ try{
     assert.equal(await f.locator('#config-stage').inputValue(),stage);
     const day=f.locator('#seed-cal-grid button').nth(i+1);
     const iso=await day.getAttribute('data-dia');await day.click();
-    await f.locator('#seed-hora').fill('13');
-    await f.locator('#seed-minutos').fill('0');
+    await pickHour(13,0);
     assert.equal(await menu.count(),0);
     assert.equal(await f.locator('#start-date').inputValue(),iso+'T13:00');
     await f.locator('#save-date').click();
@@ -105,6 +112,24 @@ try{
     await f.locator('#seed-panel-carga').waitFor();
     assert.match(await f.locator('#round+.cid-picker-trigger').innerText(),/ · .*\//);
   }
+  await f.locator('#round+.cid-picker-trigger').click();
+  await f.locator('#round+.cid-picker-trigger+.seed-inline-picker').getByRole('button',{name:/^V2 · Día 1 · \+24 h/}).click();
+  assert.equal(await f.locator('#round').inputValue(),'V2|24');
+  assert.match(await f.locator('#stage button[aria-pressed=true]').innerText(),/V2/);
+  await f.locator('.tabs [data-view=setup]').click();
+  assert.match(await f.locator('#seed-fin-repeticion').innerText(),/Fin previsto.*\d{2}\/\d{2}/);
+  assert.equal(await f.locator('#seed-inicios button[data-estado]').count(),4);
+   for(const stage of ['VE','V1','V2','V3']){
+    const summary=await f.locator('#seed-inicios button[data-estado="'+stage+'"]').innerText();
+    assert.match(summary,/Inicio:/);assert.match(summary,/Fin:/);assert.match(summary,/rondas con datos/);
+   }
+  assert.equal(await f.locator('#seed-cal-filtros button[aria-pressed=true]').innerText(),'Todos');
+  await f.locator('#seed-cal-filtros').getByRole('button',{name:'V1',exact:true}).click();
+  assert.equal(await f.locator('#seed-cal-grid [data-estadio=VE]').count(),0);
+  await f.locator('#seed-cal-filtros').getByRole('button',{name:'Todos',exact:true}).click();
+  assert.ok(await f.locator('#seed-cal-grid [data-estadio=VE]').count()>0);
+  assert.ok(await f.locator('#seed-cal-grid [data-estadio=V1]').count()>0);
+  await f.locator('.tabs [data-view=capture]').click();
   await f.locator('#stage button').filter({hasText:'VE'}).click();
 
   await f.locator('.tabs [data-view=capture]').click();
@@ -112,18 +137,17 @@ try{
   const rounds=f.locator('#round+.cid-picker-trigger+.seed-inline-picker');
   await rounds.locator('.seed-inline-track').waitFor();
   assert.equal(await rounds.locator('.seed-inline-options').evaluate(e=>e.scrollHeight>e.clientHeight),true);
-  await rounds.getByRole('button',{name:/Día 1 · \+4 h/}).click();
+  await rounds.getByRole('button',{name:/^VE · Día 1 · \+4 h/}).click();
   await menu.waitFor({state:'detached'});
-  assert.equal(await f.locator('#round').inputValue(),'4');
+  assert.equal(await f.locator('#round').inputValue(),'VE|4');
   await f.locator('#round+.cid-picker-trigger').click();
-  await rounds.getByRole('button',{name:/Día 1 · \+2 h/}).click();
+  await rounds.getByRole('button',{name:/^VE · Día 1 · \+2 h/}).click();
   await menu.waitFor({state:'detached'});
-  assert.equal(await f.locator('#round').inputValue(),'2');
+  assert.equal(await f.locator('#round').inputValue(),'VE|2');
   await f.locator('.tabs [data-view=setup]').click();
   await f.locator('#seed-inicios [data-estado=V1]').click();
   assert.equal(await f.locator('#config-stage').inputValue(),'V1');
-  await f.locator('#seed-hora').fill('19');
-  await f.locator('#seed-minutos').fill('5');
+  await pickHour(19,5);
   assert.match(await f.locator('#start-date').inputValue(),/T19:05$/);
   assert.equal(await f.locator('.seed-cal-advanced').evaluate(e=>e.open),false);
 
@@ -133,18 +157,44 @@ try{
   assert.equal(await p.evaluate(()=>pruebaSeed.logins),1);
   assert.deepEqual(await p.evaluate(()=>pruebaSeed.lecturas.map(id=>id.at(-1)).filter((x,i,a)=>!i||x!==a[i-1])),['1','2','1']);
   await f.locator('.tabs [data-view=capture]').click();
-  await f.getByRole('button',{name:'Viva en planta',exact:true}).click();
-  await f.getByRole('button',{name:'Débil',exact:true}).click();
+  await f.locator('[data-answer=debil_planta]').click();
   assert.match(await f.locator('#pots button').nth(0).getAttribute('aria-label'),/Viva en planta · débil/);
-  await f.getByRole('button',{name:'Viva fuera de planta',exact:true}).click();
-  await f.getByRole('button',{name:'Débil',exact:true}).click();
+  await f.locator('[data-answer=debil_fuera]').click();
   assert.match(await f.locator('#pots button').nth(1).getAttribute('aria-label'),/Viva fuera de planta · débil/);
   await f.getByRole('button',{name:'Viva en planta',exact:true}).click();
-  await f.getByRole('button',{name:'Sin marcar débil',exact:true}).click();
   assert.match(await f.locator('#pots button').nth(2).getAttribute('aria-label'),/Viva en planta$/);
   await f.getByRole('button',{name:'Muerta',exact:true}).click();
   assert.match(await f.locator('#pots button').nth(3).getAttribute('aria-label'),/Muerta$/);
-  assert.equal(await f.locator('#seed-condicion').isVisible(),false);
+  assert.equal(await f.locator('#seed-condicion').count(),0);
+  assert.equal(await f.locator('[data-answer]').count(),5);
+  assert.equal(await f.locator('html').evaluate(el=>el.scrollHeight<=innerHeight+1&&el.scrollWidth<=innerWidth+1),true);
+  const size=await f.locator('main').evaluate(el=>({h:el.clientHeight,scroll:el.scrollHeight,body:innerHeight}));
+  console.log('Capture layout',size);
+  if(size.scroll>size.h+2) console.log(await f.locator('body').evaluate(el=>Object.fromEntries(['header','header .brand-row','.tabs','body>div.wrap','#tagoseed-estado','#esp-fullscreen-status','main','#capture','.round-panel','#stage','.selectors','#progress-box','#seed-panel-carga','.capture-head','#groups','#pots','#last','#weak-key','.capture-actions','.states','#batch-state','#save-status','footer'].map(k=>{const n=document.querySelector(k),r=n.getBoundingClientRect(),s=getComputedStyle(n);return [k,[Math.round(r.y),Math.round(r.height),s.marginTop,s.marginBottom,s.minHeight,s.flex]]}))));
+  assert.ok(size.scroll<=size.h+2,JSON.stringify(size));
+  await f.locator('#seed-carga-tabla').click();
+  await f.locator('#seed-tabla-carga[open]').waitFor();
+  if(!isMobile){const width=await f.locator('#seed-tabla-carga').evaluate(el=>el.getBoundingClientRect().width);assert.ok(width>=900,String(width));}
+
+  // First four direct readings remain in draft; import/fill only the remaining pots.
+  assert.equal(await f.locator('#seed-tabla-carga select').count(),15);
+  assert.equal(await f.locator('#seed-tabla-carga select').nth(0).inputValue(),'debil_planta');
+  assert.equal(await f.locator('#seed-tabla-carga select').nth(1).inputValue(),'debil_fuera');
+  for(let i=4;i<15;i++)await f.locator('#seed-tabla-carga select').nth(i).evaluate(el=>{el.value='viva_planta';el.dispatchEvent(new Event('change',{bubbles:true}));});
+  await f.locator('#seed-tabla-carga').getByRole('button',{name:'Revisar y guardar'}).click();
+  await f.locator('#batch-dialog[open]').waitFor();
+  assert.equal(await f.locator('#batch-list li').count(),15);
+  await f.locator('#batch-back').click();
+  assert.equal(await f.locator('#save').isVisible(),true);
+  const after=await f.locator('main').evaluate(el=>({h:el.clientHeight,scroll:el.scrollHeight}));
+  console.log('Completed group layout',after);assert.ok(after.scroll<=after.h+2,JSON.stringify(after));
+  await f.locator('.tabs [data-view=analisis]').click();
+  await f.locator('.r-metodo summary').click();
+  assert.match(await f.locator('.r-metodo').innerText(),/15 macetas/);
+  await f.locator('.r-metodo summary').click();
+  await f.locator('.r-codigo>summary').click();
+  await f.locator('.r-fuente').filter({hasText:'abbott_pct <- function'}).waitFor();
+  assert.equal(await f.locator('.r-fuente').textContent(),fs.readFileSync('dalbuseed/Espomero.R','utf8'));
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log('OK DalbuSeed: '+(isMobile?'móvil':'PC')+'; dos accesos, cambio y exclusión del no autorizado');

@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+vm.runInThisContext(fs.readFileSync(new URL('../dalbuseed/carga-tabla.js',import.meta.url),'utf-8'));
+const M=globalThis.DalbuCargaTabla;
+assert.deepEqual(M.leer('\ufeffMaceta;Estado;Nota\r\n3;"Viva en planta · débil";"observación; correcta"\r\n1;muerta;""',[1,3]),[{n:1,state:'muerta',note:''},{n:3,state:'debil_planta',note:'observación; correcta'}]);
+assert.deepEqual(M.leer('Maceta,Estado\n2,Viva fuera de planta\n',[2]),[{n:2,state:'viva_fuera',note:''}]);
+assert.deepEqual(M.leer('Maceta\tEstado\n4\tViva fuera de planta débil',[4]),[{n:4,state:'debil_fuera',note:''}]);
+assert.throws(()=>M.leer('Maceta;Estado\n1;muerta\n1;muerta',[1,2]),/repetida/);
+assert.throws(()=>M.leer('Maceta;Estado\n2;muerta',[1]),/no está pendiente/);
+assert.throws(()=>M.leer('Maceta;Estado\n1;=cmd',[1]),/estado válido/);
+assert.throws(()=>M.leer('Maceta;Estado\n1;Débil',[1]),/estado válido/);
+assert.throws(()=>M.leer('Ensayo;Maceta;Estado\nfalso;1;muerta',[1]),/encabezados/);
+assert.throws(()=>M.leer('Maceta;Estado\n1;"muerta',[1]),/sin cerrar/);
+assert.throws(()=>M.validar([{n:1,state:'viva_planta'}],[1,2],true),/faltan 1/);
+assert.throws(()=>M.validar([{n:1,state:'muerta',note:'a'.repeat(221)}],[1]),/220/);
+assert.deepEqual(M.validar([{n:2,state:'debil_fuera'},{n:1,state:'muerta'}],[1,2],true),[{n:1,state:'muerta',note:''},{n:2,state:'debil_fuera',note:''}]);
+console.log('OK carga CSV: estados, validacion de pendientes, duplicados, encabezados y notas');

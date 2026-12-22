@@ -15,7 +15,8 @@ function preparar({url,key}){
  if(!client){document.getElementById('tagoseed-estado').textContent='Ingresá desde DalbuTrack para abrir un ensayo real.';return;}
  const $=id=>document.getElementById(id);
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
- const launch=$('tagoseed-online');
+ const launch=$('tagoseed-online'),productoEntrada=$('seed-producto-entrada'),nuevoPanel=$('seed-entrada-nuevo');
+ const nuevo=$('seed-nuevo-ensayo'),cargar=$('seed-cargar-ensayo');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
  const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual');
  const llaveElegida='dalbuseed-ensayo-elegido-v1';
@@ -32,7 +33,7 @@ function preparar({url,key}){
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
-   activo=null;cuenta=null;admin=false;permisos.ocultar();if(alternar)alternar.hidden=true;
+   activo=null;cuenta=null;admin=false;nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
    lista.replaceChildren();
@@ -61,14 +62,17 @@ function preparar({url,key}){
    text('Buscando ensayos disponibles…');
    const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
    admin=esAdmin===true;
+   nuevoPanel.hidden=!admin;actualizarAcciones();
    let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
    if(sinRol?.code==='42703')({data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol').eq('usuario_id',user.id));
    const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').not('producto','is',null).order('nombre');
    if(turno!==secuencia)return;
    if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
    const preferido=leerElegido();let elegido=null;
+   const preferidoProducto=(data||[]).find(x=>x.id===preferido)?.producto;
+   if(preferidoProducto){productoEntrada.value=preferidoProducto;productoEntrada.dispatchEvent(new Event("input",{bubbles:true}));actualizarAcciones();}
    for(const item of data||[]){
-     if(!item.producto)continue;
+     if(!item.producto||productoEntrada.value&&item.producto!==productoEntrada.value)continue;
      const integrante=miembros?.find(x=>x.ensayo_id===item.id);
      if(!admin&&!integrante)continue;
      const base=integrante?.rol==='edicion';
@@ -82,7 +86,7 @@ function preparar({url,key}){
    if(preferido)borrarElegido();
    if(elegido){await entrar(elegido.item,elegido.rol,elegido.b);return;}
    if(preferido)mensaje='El ensayo elegido no está disponible para esta cuenta. ';
-   text(mensaje+(lista.childElementCount?'Elegí el ensayo compartido.':'Esta cuenta todavía no tiene un ensayo asignado.'));
+   text(mensaje+(lista.childElementCount?'Elegí un ensayo guardado.':admin?'No hay ensayos guardados de este curasemillas.':'Esta cuenta no tiene un ensayo asignado para la selección.'));
  }
  async function entrar(item,rol,boton){
    if(cambio||activo===item.id)return;
@@ -116,6 +120,27 @@ function preparar({url,key}){
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar al ensayo real.');}
    finally{cambio=false;boton.disabled=false;}
  }
+ function actualizarAcciones(){nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;}
+ productoEntrada.onchange=()=>{actualizarAcciones();if(dialog.open)void refrescar();};
+ function abrirNuevo(importar){
+   if(!admin||!productoEntrada.value||cambio||!cuenta)return;
+   if(!window.DalbuSeedCaptura?.puedeCambiar()){text('Guardá primero las lecturas locales que tenés abiertas.');return;}
+   const propietario=cuenta;
+   DalbuEnsayoInicio.abrir({producto:productoEntrada.value,importar,async crear(nombre,producto,estadoInicial){
+    if(!admin||cuenta!==propietario||!window.DalbuSeedCaptura?.puedeCambiar())throw Error('La sesión o los permisos cambiaron. Volvé a ingresar.');
+    const {data:id,error}=await client.rpc('dalbuseed_nuevo_ensayo',{p_nombre:nombre,p_producto:producto,p_estado:estadoInicial});
+    if(error){if(error.code==='23505')throw Error('Ya existe una repetición con ese nombre y curasemillas. Abrila desde la lista.');
+      if(error.code==='42501')throw Error('No tenés permiso de administrador.');
+      if(error.code==='PGRST202'||error.code==='42883')throw Error('La creación todavía no está habilitada en la base.');
+      throw Error('No se confirmó la creación. Revisá la lista antes de volver a intentar.');
+    }
+    if(!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id??''))throw Error('No se confirmó el identificador. Revisá la lista.');
+    try{window.parent.sessionStorage.setItem(llaveElegida,id);}catch{}
+    productoEntrada.value=producto;
+    await refrescar();
+   },alCerrar:()=>actualizarAcciones()});
+ }
+ nuevo.onclick=()=>abrirNuevo(false);cargar.onclick=()=>abrirNuevo(true);
  alternar.onclick=launch.onclick;
  async function abrirElegido(){
   if($('esp-intro')?.open||cambio||(activo&&!leerElegido()))return;

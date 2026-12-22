@@ -1,0 +1,18 @@
+html:has(body.seed-menu){height:100%;overflow:hidden;overscroll-behavior:none}
+body.seed-menu{height:100vh;height:100dvh;min-height:0;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none}
+body.seed-menu>header,body.seed-menu>footer,body.seed-menu>.wrap:not(main){flex:0 0 auto;width:100%;min-width:0;margin-block:0}
+body.seed-menu>main.wrap{flex:1 1 0;min-height:0;min-width:0;width:100%;margin-block:0;overflow:auto;overscroll-behavior:contain}
+body.seed-menu :is(.layout,.panel,.field,.bar,.tools,.stack,.selectors,.seed-cal-layout){min-width:0}
+body.seed-menu :is(.table-wrap,.filas,.cal-rondas,dialog,#batch-list){overscroll-behavior:contain;min-width:0;max-width:100%}
+body.seed-menu :is(dialog,.panel) :is(input,select,textarea):not([type=checkbox]):not([type=radio]):not([type=range]):not([hidden]):not(.cid-picker-source){max-width:100%;min-width:0;background:linear-gradient(160deg,#2f1f3a,#20152c);border-color:#875c91;color:#fff2fb;box-shadow:inset 0 1px 8px #10081a7a;font:inherit}
+body.seed-menu input:is([type=checkbox],[type=radio],[type=range]){accent-color:#f3aedc}
+body.seed-menu input[type=file]::file-selector-button{background:#69416e;border:1px solid #bf81b5;color:#fff2fb;border-radius:.5rem;padding:.36rem .58rem;margin-inline-end:.45rem;font:inherit;font-weight:650;cursor:pointer}
+body.seed-menu select option{background:#291937;color:#fff2fb}
+body.seed-menu table thead th{background:linear-gradient(140deg,#4b3157,#3a2449);color:#fce8fb;position:sticky;top:0;z-index:1}
+body.seed-menu table tbody tr:nth-child(even){background:#2a1b36}
+body.seed-menu table tbody tr:focus-within{background:#3e274b}
+body.seed-menu :is(#ledger,#report,#analisis) .table-wrap{max-height:62dvh}
+body.seed-menu *:not(.seed-inline-options),body:has(#ejemplo-estadios) *{scrollbar-color:#a566a0 #271a33;scrollbar-width:thin}
+body.seed-menu .bar button{max-width:100%;white-space:normal}
+body.seed-menu .progress{border-radius:999px;background:#1a1024;border-color:#775581}
+body.seed-menu .progress i{background:linear-gradient(90deg,#a77bdc,#e19bd8,#ffa5bc)}

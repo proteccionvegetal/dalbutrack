@@ -42,7 +42,7 @@ function descripcion(day){
 }
 function detalle(node,day,abrir){
  const rows=[...(day?.values()||[])].flatMap(e=>e.rondas).sort((a,b)=>a.t-b.t||stages.indexOf(a.s)-stages.indexOf(b.s));
- node.replaceChildren(...(rows.length?rows.map(r=>{const li=document.createElement("li");li.dataset.estadio=r.s;const text=r.s+" · "+label(r.t).split(",").at(-1).trim()+" · +"+r.h+" h";
+ node.replaceChildren(...(rows.length?rows.map(r=>{const li=document.createElement("li");li.dataset.estadio=r.s;const text=r.s+" · "+label(r.t).split(",").at(-1).trim()+" · +"+r.h+" h"+(r.lecturas?" · "+r.lecturas+" reg.":" · prevista");
    if(abrir){const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=()=>abrir(r);li.append(b);}else li.textContent=text;return li;}):[Object.assign(document.createElement("li"),{textContent:"Sin rondas programadas."})]));
 }
 globalThis.DalbuCalendario=Object.freeze({resumen,label,chips,descripcion,detalle,filtrar,ahoraCivil});
