@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=15',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=15&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=inicio2',name:'DalbuSeed'},dalbucidex:{url:'./cidex/index.html?v=revision3',name:'DalbuCidex'},'dalbucidex-mambrin':{url:'./cidex/mambrin.html?v=2',name:'MambrinCidex · Tesis'},infectivas:{url:'./croquis-3d.html?v=revision2',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=15',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=15&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=survival1',name:'DalbuSeed'},dalbucidex:{url:'./cidex/index.html?v=survival1',name:'DalbuCidex'},'dalbucidex-mambrin':{url:'./cidex/mambrin.html?v=survival1',name:'MambrinCidex · Tesis'},infectivas:{url:'./croquis-3d.html?v=revision2',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;

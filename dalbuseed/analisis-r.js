@@ -32,10 +32,20 @@
     }
     addEventListener("message", async event => {
       if (event.source !== parent || event.data?.label !== label || event.data.action !== "run") return;
-      const {id, source, csv, code, outputs} = event.data;
+      const {id, source, csv, code, outputs, survival} = event.data;
       try {
         if (!engine) engine = start();
         const r = await engine;
+        if (survival) {
+          const deps=["survival","survminer","ggplot2"];
+          const available=await r.evalR('all(vapply(c("survival","survminer","ggplot2"),requireNamespace,logical(1),quietly=TRUE))');
+          if (!(await available.toJs()).values[0]){
+            send("progress", id, "Descargando e instalando survival, survminer y sus dependencias. La primera vez puede demorar varios minutos.");
+            await r.installPackages(deps,{repos:"https://repo.r-wasm.org"});
+            const installed=await r.evalR('all(vapply(c("survival","survminer","ggplot2"),requireNamespace,logical(1),quietly=TRUE))');
+            if (!(await installed.toJs()).values[0]) throw Error("No se pudieron cargar los paquetes de supervivencia. Abbott permanece disponible.");
+          }
+        }
         await r.evalRVoid('unlink("/tmp/lemar/out", recursive=TRUE)');
         await r.FS.writeFile("/tmp/lemar/script.R", enc.encode(source));
         await r.FS.writeFile("/tmp/lemar/input.csv", enc.encode(csv));
@@ -82,6 +92,14 @@
     const read = loadSource || (() => pending ||= fetch(url, {credentials:"same-origin",redirect:"error"})
       .then(r=>{if(!r.ok)throw Error("No se pudo leer el script.");return r.text();})
       .catch(e=>{pending=null;throw e;}));
+    if(config.survival){
+      const m=make("details");m.className="r-supervivencia-metodo";m.append(make("summary","Metodología de supervivencia"));
+      m.append(make("p","Se estima supervivencia con survival::survfit y se grafica con survminer. Las muertes detectadas entre rondas están censuradas por intervalos; no se asigna una hora exacta ni se inventan insectos."));
+      m.append(make("p","El análisis es descriptivo; se informa la auditoría de unidades, las exclusiones y las censuras. No sustituye Abbott ni prueba significancia."));
+      m.append(make("p","El script también incluye agricolae (ANOVA, Tukey y Duncan) para una respuesta continua y unidades independientes de un diseño DCA o DBCA confirmado. No se aplica automáticamente a mortalidad ni lecturas repetidas."));
+      for(const [title,href] of [["Surv · documentación de survival","https://stat.ethz.ch/R-manual/R-devel/library/survival/html/Surv.html"],["survminer · documentación","https://rpkgs.datanovia.com/survminer/"]]){const a=make("a",title);a.href=href;a.target="_blank";a.rel="noopener noreferrer";m.append(a,make("br"))}
+      const d=make("a","Descargar script R completo");d.href=url.href;d.download=url.pathname.split("/").pop();m.append(d);node.append(m);return;
+    }
     const method = make("details"); method.className="r-metodo";
     method.append(make("summary","Metodología de Abbott"));
     method.append(make("h4","Fundamento"));
@@ -100,7 +118,7 @@
     const ref=make("a","Fuente original: W. S. Abbott (1925) · Journal of Economic Entomology, 18, 265–267");
     ref.href="https://doi.org/10.1093/jee/18.2.265a";ref.target="_blank";ref.rel="noopener noreferrer";method.append(ref);
     const code = make("details");code.className="r-codigo";code.append(make("summary","Ver código R"));
-    code.append(make("p","Código fuente exacto del análisis (R base). No incluye datos, credenciales ni lecturas."));
+    code.append(make("p","Código fuente exacto del análisis: mortalidad y Abbott en R base, supervivencia con paquetes adicionales. No incluye datos, credenciales ni lecturas."));
     const download=make("a","Descargar script .R");download.href=url.href;download.download=seed?"DalbuSeed.R":"DalbuCidex-Abbott.R";code.append(download);
     const status=make("p","Abrí esta sección para consultar el código.");status.setAttribute("role","status");code.append(status);
     const pre=make("pre");pre.className="r-fuente";pre.tabIndex=0;pre.setAttribute("aria-label","Código del script R");
@@ -132,11 +150,11 @@
     const sourceUrl = new URL(config.scriptUrl, document.baseURI);
     if (sourceUrl.origin !== location.origin) throw Error("El script de análisis debe estar en esta misma app.");
     const heading = make("h3", config.title || "Análisis automático en R");
-    const state = make("p", "Se calcula con los datos de esta vista.");
+    const state = make("p", config.manual ? "Ejecutá este análisis para comparar trayectorias de supervivencia. Requiere descargar paquetes R la primera vez." : "Se calcula con los datos de esta vista.");
     state.setAttribute("role","status"); state.setAttribute("aria-live","polite");
-    const retry = make("button","Reintentar análisis"); retry.type="button"; retry.hidden=true;
+    const retry = make("button",config.manual?"Calcular supervivencia y gráficos":"Reintentar análisis"); retry.type="button"; retry.hidden=!config.manual;
     const contents = make("div");
-    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[];
+    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual;
     const loadSource = () => fetchScript ||= fetch(sourceUrl, {credentials:"same-origin", redirect:"error"})
       .then(r=>{if(!r.ok)throw Error("no se pudo leer el script.");return r.text();})
       .catch(e=>{fetchScript=null;throw e;});
@@ -154,7 +172,7 @@
       const f = make("iframe");
       f.setAttribute("sandbox","allow-scripts");
       f.referrerPolicy="no-referrer"; f.title="Motor local de análisis"; f.hidden=true;
-      f.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\' \'unsafe-eval\' blob: https://webr.r-wasm.org; connect-src https://webr.r-wasm.org; worker-src blob: https://webr.r-wasm.org"><script>' + worker.replace(/<\/script/gi, "<\\/script") + '<\/script>';
+      f.srcdoc='<!doctype html><meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\' \'wasm-unsafe-eval\' \'unsafe-eval\' blob: https://webr.r-wasm.org; connect-src https://webr.r-wasm.org'+(config.survival?' https://repo.r-wasm.org':'')+'; worker-src blob: https://webr.r-wasm.org"><script>' + worker.replace(/<\/script/gi, "<\\/script") + '<\/script>';
       f.ready = new Promise((resolve,reject) => {
         const cleanup = () => {clearTimeout(limit); removeEventListener("message", open);};
         const open = e => { if (e.source === f.contentWindow && e.data?.label === label && e.data?.event === "ready") {cleanup(); resolve(f);} };
@@ -203,7 +221,7 @@
       if (job || !visible()) return;
       const id=++seq; job=id; retry.hidden=true;
       clear(); done=null;
-      state.textContent="Calculando en R… La primera vez puede demorar.";
+      state.textContent=config.survival?"Calculando supervivencia en R…":"Calculando en R… La primera vez puede demorar.";
       let failed=false;
       try {
         const [f, source] = await Promise.all([getFrame(), loadSource()]);
@@ -213,12 +231,16 @@
             if(e.source!==f.contentWindow || e.data?.label!==label || e.data?.id!==id)return;
             if(e.data.event==="result"){cleanup();resolve(e.data.data);}
             else if(e.data.event==="error"){cleanup();reject(Error(e.data.data));}
+            else if(e.data.event==="progress")state.textContent=e.data.data;
           };
-          const limit=setTimeout(()=>{cleanup();reject(Error("el motor tardó más de lo esperado."));},100000);
+          const limit=setTimeout(()=>{cleanup();reject(Error("el motor tardó más de lo esperado."));},config.survival?420000:100000);
           addEventListener("message",result);
-          f.contentWindow.postMessage({label,action:"run",id,source,csv:input.csv,code:config.runCode,outputs:config.outputs}, "*");
+          f.contentWindow.postMessage({label,action:"run",id,source,csv:input.csv,code:config.runCode,outputs:config.outputs,survival:!!config.survival}, "*");
         });
-        if (visible() && wanted?.csv === input.csv) {display(files);done=input.csv;state.textContent="Resultados calculados con los datos de esta vista.";}
+        if (visible() && wanted?.csv === input.csv) {display(files);done=input.csv;
+          state.textContent=config.survival&&!files.some(f=>["supervivencia.svg","supervivencia.pdf"].includes(f.file))?
+            "Análisis realizado; no se generó curva. Consultá método y auditoría.":
+            "Resultados calculados con los datos de esta vista.";}
       } catch(e) {
         failed=true; discardFrame(); clear(); if (visible()) showError(e.message);
       } finally {
@@ -228,14 +250,30 @@
     }
     function update() {
       if (!visible()) {wanted=null;done=null;clearTimeout(timer);clear();return;}
+      if(!started)return;
       try { wanted=config.getInput(); }
       catch (e) {clear();showError(e.message);return;}
       if (!wanted?.csv) {done=null;clear();state.textContent="Todavía no hay datos para analizar en esta vista.";retry.hidden=true;return;}
       if (wanted.csv===done || job) return;
       clearTimeout(timer); timer=setTimeout(()=>{if(wanted?.csv && wanted.csv!==done)run(wanted);},220);
     }
-    retry.addEventListener("click",()=>{done=null;update();});
+    retry.addEventListener("click",()=>{started=true;done=null;update();});
     return {update};
   }
-  window.LemarR=Object.freeze({mount,csv,documentation});
+  function mountSurvival(parent,config){
+    const section=make("section");section.className="r-supervivencia";section.style.cssText="min-width:0;margin-top:1rem;border-top:1px solid currentColor;padding-top:.7rem";
+    parent.append(section);
+    const engine=mount(section,{...config,manual:true,survival:true,title:"Supervivencia y gráficos científicos · survival + survminer + ggplot2",outputs:[
+      {file:"supervivencia_metodo.txt",label:"Método y estado de análisis",type:"txt",open:false},
+      {file:"supervivencia.svg",label:"Curvas de supervivencia (Turnbull)",type:"svg",optional:true},
+      {file:"supervivencia.pdf",label:"Gráfico de supervivencia en PDF",type:"pdf",optional:true,open:false},
+      {file:"ggplot_observada.svg",label:"Mortalidad observada · ggplot2",type:"svg",optional:true,open:false},
+      {file:"ggplot_abbott.svg",label:"Abbott · ggplot2",type:"svg",optional:true,open:false},
+      {file:"ggplot_matriz.svg",label:"Mapa de calor · ggplot2",type:"svg",optional:true,open:false},
+      {file:"supervivencia_curvas.csv",label:"Estimaciones de supervivencia",type:"csv",optional:true,open:false},
+      {file:"supervivencia_intervalos.csv",label:"Intervalos observados y censuras",type:"csv",open:false},
+      {file:"supervivencia_auditoria.csv",label:"Auditoría de trayectorias por unidad",type:"csv",open:false}]});
+    return engine;
+  }
+  window.LemarR=Object.freeze({mount,mountSurvival,csv,documentation});
 })();

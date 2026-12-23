@@ -178,22 +178,25 @@ $('batch-edit-help').textContent='Si algo no coincide, volvé y tocá el número
 window.addEventListener('beforeunload',event=>{
  if([...drafts.values()].some(x=>x.state)){event.preventDefault();event.returnValue='';}
 });
-const analisisR=window.LemarR?.mount($('esp-analisis-r'),{
- scriptUrl:'./Espomero.R?v=abbott2',
+const seedRConfig={
+ scriptUrl:'./Espomero.R?v=survival1',
  getInput:()=>{
   const filas=records().filter(r=>r.p===p&&r.s===$('estadio-analisis').value);
   if(!filas.length)return null;
   return {csv:LemarR.csv(['Principio activo','Estado fenológico','Día','Horas desde inicio','Tratamiento','Maceta','Estado del insecto'],
    filas.map(r=>[m.products[r.p],r.s,r.d,r.h,m.groups[r.g],r.n,m.states[r.state]]))};
  },
- runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE)',
+ runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE,supervivencia=FALSE)',
  outputs:[{file:'mortalidad_corregida_abbott.csv',label:'Mortalidad corregida · Abbott por ronda',type:'csv'},
   {file:'mortalidad_corregida_abbott.svg',label:'Gráfico de mortalidad corregida',type:'svg'},
   {file:'resumen_por_ronda.csv',label:'Resumen de mortalidad observada por ronda',type:'csv'},
   {file:'mortalidad_por_producto_y_estadio.pdf',label:'Gráfico de mortalidad observada en PDF',type:'pdf'},
   {file:'revisar_macetas.csv',label:'Lecturas para revisar',type:'csv',open:false},
   {file:'LEEME_resultados.txt',label:'Cómo leer los resultados',type:'txt',open:false}]
-});
+};
+const seedR=window.LemarR?.mount($('esp-analisis-r'),seedRConfig);
+const seedSurvival=window.LemarR?.mountSurvival?.($('esp-analisis-r'),{...seedRConfig,runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE,supervivencia=TRUE)'});
+const analisisR={update(){seedR?.update();seedSurvival?.update();}};
 for(const id of m.stages)$('estadio-analisis').append(opt(id,id));
 $('estadio-analisis').onchange=()=>{$('estadio-analisis').dataset.elegido='1';analisisR?.update();};
 const sorted=list=>list.sort((a,b)=>a.s.localeCompare(b.s)||a.h-b.h||a.p.localeCompare(b.p)||a.g.localeCompare(b.g)||a.n-b.n);

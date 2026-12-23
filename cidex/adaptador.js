@@ -9,13 +9,13 @@ const selectedRun=0, campoSession=null, scopeSuffix=()=>'', viewport=()=>null;
 const knownReadings=()=>db.r, localForPot=r=>campo.find(r);
 const authorLabel=()=> 'Cuenta verificada en servidor';
 const capturedWhen=r=>el('small',r.when?' · '+new Date(r.when).toLocaleString('es-AR'):'');
-let mamAbbott;
+let mamAbbott,mamSurvival;
 function updateMamR(){
  $('stats-copy-r').disabled=$('stats-r-file').disabled=!db.r.length;
  const panel=$('stats-abbott');
  if(!panel||!window.LemarR)return;
- mamAbbott ||= window.LemarR.mount(panel,{
-  title:'Mortalidad corregida (Abbott) · R', scriptUrl:'./abbott.R?v=1',
+ const config={
+  title:'Mortalidad corregida (Abbott) · R', scriptUrl:'./abbott.R?v=survival1',
   outputs:[{file:'dalbucidex-abbott.csv',label:'Mortalidad observada y corregida por ronda',type:'csv'},{file:'dalbucidex-abbott.svg',label:'Curvas de mortalidad corregida por ronda',type:'svg'}],
   getInput(){
    const o=summarizeMamStats(db.r); if(!o.data.length)return null;
@@ -28,14 +28,27 @@ function updateMamR(){
     o.data.map(p=>[p.id,p.label,lookup.get(p.minute),p.minute,classification(p.id),p.pot,p.alive,p.dead,p.missing]))};
   },
   runCode:'d <- read.csv2("/tmp/lemar/input.csv", dec=".", check.names=FALSE, colClasses="character"); for (k in c("Minuto","Vivos","Muertos","No_encontrados")) d[[k]] <- as.numeric(d[[k]]); dir.create("/tmp/lemar/out", showWarnings=FALSE); o <- cidex_abbott(d); write.csv(o, "/tmp/lemar/out/dalbucidex-abbott.csv", row.names=FALSE, na=""); cidex_abbott_svg(o, "/tmp/lemar/out/dalbucidex-abbott.svg")'
- });
- mamAbbott.update();
+ };
+ mamAbbott ||= window.LemarR.mount(panel,config);
+ mamSurvival ||= window.LemarR.mountSurvival?.(panel,{...config,runCode:'d <- read.csv2("/tmp/lemar/input.csv",dec=".",check.names=FALSE,colClasses="character"); for(k in c("Minuto","Vivos","Muertos","No_encontrados"))d[[k]]<-as.numeric(d[[k]]); cidex_supervivencia(d,"/tmp/lemar/out")'});
+ mamAbbott.update();mamSurvival?.update();
+}
+async function mamStatsFullR(){
+ const res=await fetch('./abbott.R?v=survival1',{credentials:'same-origin'});
+ if(!res.ok)throw Error('No se pudo leer el script actualizado.');
+ const r=await res.text();
+ return mamStatsR+'\n'+r+'\n# Supervivencia con los conteos del CSV, sin reconstruir identidades.\n'+
+  'z <- data.frame(Grupo=d$Tratamiento,Unidad=d$Unidad,Hora=d$Horas_desde_primera,Vivos=d$Vivos,Muertos=d$Muertos,Faltan=d$No_encontrados)\n'+
+  'dalbu_supervivencia(dalbu_cohortes(z,n_previsto=5L),"resultados-supervivencia","Cidex: horas desde primera ronda; cohortes de cinco.")\n';
 }
 $('stats-copy-r').onclick=async()=>{
- try{await navigator.clipboard.writeText(mamStatsR);$('stats-r-status').textContent='Código copiado.'}
- catch{$('stats-r-status').textContent='Usá Descargar .R para guardar el código.'}
+ try{await navigator.clipboard.writeText(await mamStatsFullR());$('stats-r-status').textContent='Código copiado.'}
+ catch{$('stats-r-status').textContent='Usá Descargar .R para guardar el código actualizado.'}
 };
-$('stats-r-file').onclick=()=>download([mamStatsR],'dalbucidex.R','text/plain;charset=utf-8');
+$('stats-r-file').onclick=async()=>{
+ try{download([await mamStatsFullR()],'dalbucidex.R','text/plain;charset=utf-8')}
+ catch{$('stats-r-status').textContent='No se pudo descargar el código actualizado. Reintentá.'}
+};
 function dropReservation(){potReservation=null}
 function clearObs(){campo.released();fotoCidex.set(null);$('obs-extra').value='';$('obs-tools').open=false;}
 function obsWarning(){

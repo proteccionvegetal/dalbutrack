@@ -209,7 +209,7 @@ mambrin_figuras <- function(d,s,f,out) {
   mambrin_svg(file.path(out,"matriz_unidades.svg"),"Matriz de unidades",g,
     "Cinco filas por tratamiento. Gris: sin dato válido. X: conteo inválido. Verde: mortalidad creciente.")
 }
-mambrin_run <- function(d,out) {
+mambrin_run <- function(d,out,supervivencia=TRUE) {
   x<-mambrin_preparar(d);d<-x$d;nombres<-x$nombres;s<-mambrin_resumir(d,nombres)
   dir.create(out,recursive=TRUE,showWarnings=FALSE)
   w<-function(a,n)write.csv(a,file.path(out,n),row.names=FALSE,na="",fileEncoding="UTF-8")
@@ -233,10 +233,197 @@ mambrin_run <- function(d,out) {
     paste("Ajustes de total confirmados:",sum(d$ajuste_confirmado),"; conservan el dato de archivo y se aplican sólo al momento registrado."),
     top,"No se modificó ninguna lectura; las sensibilidades son escenarios de auditoría, no correcciones.",
     "Este resultado puntual no prueba eficacia de campo, significancia ni sinergia. Confirmar formulaciones, dosis, protocolo y aleatorización.",
-    "No se usa supervivencia ni ANOVA sobre las lecturas repetidas. Mortalidad y Abbott usan sumas de muertos / totales validados; media y DE por unidad se informan aparte.",
+    "El análisis principal no usa ANOVA sobre las lecturas repetidas; supervivencia se calcula por separado sólo en trayectorias compatibles. Mortalidad y Abbott usan sumas de muertos / totales validados; media y DE por unidad se informan aparte.",
     "Abbott conserva negativos y deja vacío si no hay control comparable o éste es del 100%.",
     "Los tiempos son nominales. No se deducen fechas ni horarios; un descenso de muertos debe verificarse en el registro original.")
   writeLines(enc2utf8(conclusion),file.path(out,"conclusiones.txt"),useBytes=TRUE)
   mambrin_figuras(d,s,f,out)
+  if(supervivencia) mambrin_supervivencia(d,out)
   invisible(s)
+}
+
+# BEGIN DALBU_SUPERVIVENCIA — motor común, sin imputar identidades ni tiempos.
+# Requisitos adicionales sólo para este análisis: survival, survminer, ggplot2.
+# La carga de paquetes se hace antes de recibir los registros en la interfaz web.
+dalbu_intervalos_vacios <- function() data.frame(Grupo=character(), Unidad=character(),
+  Desde=numeric(), Hasta=numeric(), Peso=integer(), stringsAsFactors=FALSE)
+dalbu_intervalo <- function(grupo,unidad,desde,hasta,peso) data.frame(
+  Grupo=as.character(grupo),Unidad=as.character(unidad),Desde=as.numeric(desde),
+  Hasta=as.numeric(hasta),Peso=as.integer(peso),stringsAsFactors=FALSE)
+dalbu_auditoria <- function(grupo,unidad,estado,observaciones,peso=NA_integer_) data.frame(
+  Grupo=as.character(grupo),Unidad=as.character(unidad),Estado=estado,
+  Lecturas=observaciones,Insectos=peso,stringsAsFactors=FALSE)
+# De conteos agregados se derivan frecuencias por intervalo, NO individuos.
+# Sólo cohortes con tamaño constante, sin no encontrados, y muertos no decrecientes.
+dalbu_cohortes <- function(x, inicio_conocido=FALSE, n_previsto=NULL) {
+  intervalos <- dalbu_intervalos_vacios()
+  audit <- dalbu_auditoria(character(),character(),character(),integer(),integer())
+  for (ix in split(seq_len(nrow(x)), interaction(x$Grupo,x$Unidad,drop=TRUE))) {
+    z <- x[ix, ,drop=FALSE]; z <- z[order(z$Hora),]
+    g <- z$Grupo[1]; u <- z$Unidad[1]; n <- z$Vivos+z$Muertos
+    razon <- if (anyNA(z[c("Hora","Vivos","Muertos","Faltan")]) ||
+      any(!is.finite(as.matrix(z[c("Hora","Vivos","Muertos","Faltan")])))) "Conteo incompleto"
+    else if(any(z$Hora<0)|anyDuplicated(z$Hora)|any(n<=0)|any(z$Vivos<0|z$Muertos<0)) "Conteo o ronda inválida"
+    else if(any(z$Faltan!=0)) "Hay insectos no encontrados"
+    else if(any(n!=n[1]) || (!is.null(n_previsto)&&any(n!=n_previsto))) "Tamaño de cohorte variable"
+    else if(any(diff(z$Muertos)<0)) "Muertes decrecientes"
+    else "Incluida"
+    audit <- rbind(audit,dalbu_auditoria(g,u,razon,nrow(z),if(length(n)&&all(is.finite(n))&&all(n==n[1])) n[1] else NA_integer_))
+    if (razon!="Incluida") next
+    anteriores <- c(0,head(z$Muertos,-1)); eventos <- z$Muertos-anteriores
+    desde <- c(if(inicio_conocido) 0 else NA_real_,head(z$Hora,-1))
+    for(j in which(eventos>0)) intervalos <- rbind(intervalos,dalbu_intervalo(g,u,desde[j],z$Hora[j],eventos[j]))
+    vivos <- tail(z$Vivos,1)
+    if(vivos>0)intervalos <- rbind(intervalos,dalbu_intervalo(g,u,tail(z$Hora,1),NA_real_,vivos))
+  }
+  list(intervalos=intervalos,auditoria=audit)
+}
+dalbu_supervivencia <- function(preparado,salida,metodo) {
+  dir.create(salida,recursive=TRUE,showWarnings=FALSE)
+  d <- preparado$intervalos; a <- preparado$auditoria
+  guardar <- function(obj,n) write.csv(obj,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
+  guardar(d,"supervivencia_intervalos.csv");guardar(a,"supervivencia_auditoria.csv")
+  nota <- c(metodo,
+    "Supervivencia descriptiva por censura de intervalo: se desconoce el instante exacto de muerte.",
+    "Límite superior vacío = censura derecha; inferior vacío = censura izquierda.",
+    "Peso es la frecuencia de eventos o censuras del intervalo, no una nueva observación ni un insecto identificado.",
+    "No se calculan pruebas log-rank, Cox, significancias ni intervalos de confianza individuales: las unidades pueden estar agrupadas y las réplicas deben validarse.",
+    "No reemplaza Abbott, no imputa lecturas y no extrapola a eficacia de campo.",
+    paste("Unidades con trayectoria utilizable:",sum(a$Estado=="Incluida"),"de",nrow(a),". Consultá auditoría para exclusiones."))
+  info <- file.path(salida,"supervivencia_metodo.txt")
+  writeLines(enc2utf8(nota),info,useBytes=TRUE)
+  if(!nrow(d)) {writeLines(enc2utf8(c(nota,"No hay trayectorias compatibles para ajustar curvas.")),info,useBytes=TRUE);return(invisible(NULL))}
+  faltan <- c("survival","survminer","ggplot2")
+  faltan <- faltan[!vapply(faltan,requireNamespace,logical(1),quietly=TRUE)]
+  if(length(faltan)) {writeLines(enc2utf8(c(nota,paste("No se ejecutó: faltan paquetes",paste(faltan,collapse=", "),
+    ". En R local: install.packages(c('survival','survminer','ggplot2'))."))),info,useBytes=TRUE);return(invisible(NULL))}
+  etapa <- "ajuste Turnbull"
+  tryCatch({
+    # Turnbull: supervivencia::survfit permite eventos censurados por intervalos.
+    curvas <- lapply(split(d,d$Grupo), function(z) {
+      fit <- survival::survfit(survival::Surv(Desde,Hasta,type="interval2")~1,
+                              data=z,weights=Peso,conf.int=FALSE)
+      data.frame(time=fit$time,surv=as.numeric(fit$surv),strata=z$Grupo[1],
+                 n.censor=if(is.null(fit$n.censor)) rep(0,length(fit$time)) else fit$n.censor,
+                 stringsAsFactors=FALSE)
+    })
+    s <- do.call(rbind,curvas);s <- s[is.finite(s$time)&is.finite(s$surv),,drop=FALSE]
+    if(!nrow(s))stop("No se pudieron estimar puntos de supervivencia.")
+    s$strata <- factor(s$strata,levels=unique(s$strata))
+    guardar(data.frame(Grupo=s$strata,Hora=s$time,Supervivencia_pct=100*s$surv),"supervivencia_curvas.csv")
+    # No usar ggsurvplot_df(): agrega automáticamente (0,1), que no es
+    # identificable para una cohorte con censura izquierda. Usar la temática
+    # de survminer en un gráfico ggplot2 de los puntos de Turnbull sin imputar.
+    etapa <- "construcción ggplot2"
+    p <- ggplot2::ggplot(s,ggplot2::aes(x=time,y=surv,colour=strata,group=strata)) +
+      ggplot2::geom_step(linewidth=0.9,direction="hv") + ggplot2::geom_point(size=2.1) +
+      ggplot2::scale_y_continuous(labels=scales::label_percent(),limits=c(0,1)) +
+      ggplot2::labs(x="Horas de seguimiento",y="Supervivencia estimada",colour="Tratamiento",
+        title="Supervivencia (censura por intervalos)",
+        subtitle="Turnbull: puntos estimados; no indican el instante exacto de muerte") +
+      survminer::theme_survminer(base_size=12) +
+      ggplot2::theme(legend.position="bottom") +
+      ggplot2::guides(colour=ggplot2::guide_legend(ncol=2))
+    etapa <- "exportación PDF"
+    ggplot2::ggsave(file.path(salida,"supervivencia.pdf"),plot=p,device="pdf",width=10,height=6)
+    etapa <- "exportación SVG"
+    dalbu_svg_ggplot(p,file.path(salida,"supervivencia.svg"),10,6)
+    writeLines(enc2utf8(c(nota,"Motor: survival::survfit (Turnbull) + ggplot2 con tema de survminer. No se agrega supervivencia de 100 % al origen.",
+      paste("Versiones:",as.character(packageVersion("survival")),as.character(packageVersion("survminer"))))),info,useBytes=TRUE)
+    invisible(s)
+  },error=function(e){writeLines(enc2utf8(c(nota,paste("No se pudo ajustar o graficar (",etapa,"):",conditionMessage(e)))),info,useBytes=TRUE);invisible(NULL)})
+}
+# END DALBU_SUPERVIVENCIA
+
+mambrin_supervivencia <- function(d,salida) {
+  prep <- mambrin_preparar(d); d <- prep$d
+  x <- data.frame(Grupo=d$tratamiento,Unidad=paste(d$tratamiento_id,d$unidad,sep="/"),
+     Hora=d$tiempo_min/60,Vivos=ifelse(d$conteo_ok,d$vivos,NA_real_),
+     Muertos=ifelse(d$conteo_ok,d$muertos,NA_real_),Faltan=0L)
+  dalbu_supervivencia(dalbu_cohortes(x,inicio_conocido=TRUE,n_previsto=5L),salida,
+    "Tesis Mambrin: tiempos nominales desde inicio; frecuencias por unidad experimental. Las trayectorias con total ajustado que cambia el tamaño o descenso de muertes quedan fuera únicamente del análisis de supervivencia; se conservan en mortalidad puntual y Abbott. Sólo una repetición: interpretación exploratoria.")
+  s<-mambrin_resumir(d,prep$nombres)
+  try(dalbu_graficas_ggplot(data.frame(Grupo=s$tratamiento,Hora=s$tiempo_min/60,
+      Observada=s$mortalidad_pct,Abbott=s$abbott_pct),salida),silent=TRUE)
+  if(requireNamespace("ggplot2",quietly=TRUE))try({
+    d$Unidad_grafico<-factor(paste(d$tratamiento_id,d$unidad,sep="."),levels=rev(unique(paste(d$tratamiento_id,d$unidad,sep="."))))
+    p<-ggplot2::ggplot(d,ggplot2::aes(x=factor(tiempo,levels=mambrin_etiquetas),y=Unidad_grafico,fill=mortalidad_pct))+
+      ggplot2::geom_tile(colour="white",linewidth=.15)+
+      ggplot2::scale_fill_gradient(low="#e8f5ef",high="#0a5941",limits=c(0,100),na.value="#c5c5c5")+
+      ggplot2::labs(title="Matriz de mortalidad por unidad experimental",x="Momento",y="Tratamiento · unidad",fill="Mortalidad (%)")+
+      ggplot2::theme_minimal(base_size=11)
+    dalbu_svg_ggplot(p,file.path(salida,"ggplot_matriz.svg"),10,9)
+  },silent=TRUE)
+
+}
+
+
+# Gráficos alternativos ggplot2: se conservan los resultados y SVG originales.
+# WebR dispone del dispositivo Cairo de R, que evita la incompatibilidad de
+# systemfonts/svglite en determinadas versiones WebAssembly.
+dalbu_svg_ggplot <- function(p,ruta,w=10,h=6) {
+  if(capabilities("cairo")){
+    grDevices::svg(filename=ruta,width=w,height=h,bg="white")
+    on.exit(grDevices::dev.off(),add=TRUE)
+    print(p)
+  } else if(requireNamespace("svglite",quietly=TRUE)){
+    ggplot2::ggsave(ruta,p,device=svglite::svglite,width=w,height=h)
+  } else stop("Dispositivo SVG no disponible; el PDF vectorial sigue disponible.")
+}
+dalbu_graficas_ggplot <- function(x,salida) {
+  if(!requireNamespace("ggplot2",quietly=TRUE))return(invisible(NULL))
+  stopifnot(all(c("Grupo","Hora","Observada","Abbott")%in%names(x)))
+  for(k in c("Observada","Abbott")){
+    z<-x[is.finite(x[[k]]),,drop=FALSE]
+    if(!nrow(z))next
+    z$Porcentaje<-z[[k]]
+    p<-ggplot2::ggplot(z,ggplot2::aes(x=Hora,y=Porcentaje,colour=Grupo))+
+      ggplot2::geom_point(size=2.4,alpha=.92)+
+      ggplot2::labs(title=if(k=="Abbott")"Mortalidad corregida (Abbott)" else "Mortalidad observada",
+        subtitle="Puntos: rondas calculables; sin completar observaciones faltantes",
+        x="Horas de seguimiento",y="Mortalidad (%)",colour="Tratamiento")+
+      ggplot2::theme_bw(base_size=12)+ggplot2::theme(legend.position="bottom")+
+      ggplot2::guides(colour=ggplot2::guide_legend(ncol=2))
+    if(k=="Abbott")p<-p+ggplot2::geom_hline(yintercept=0,colour="grey55",linetype=2)
+    dalbu_svg_ggplot(p,file.path(salida,paste0("ggplot_",tolower(k),".svg")),10,6)
+  }
+  invisible(NULL)
+}
+
+# Comparación de medias (agricolae), exclusivamente para otro diseño validado.
+# No se ejecuta automáticamente sobre mortalidad, conteos ni rondas repetidas.
+# datos: una fila por unidad independiente y respuesta continua (Unidad,
+# Tratamiento, Respuesta; Bloque si corresponde). Confirmar diseño/aleatorización.
+dalbu_medias_agricolae <- function(datos,salida="resultados-medias",diseno=c("DCA","DBCA"),
+                                   prueba=c("Tukey","Duncan"),confirmar_independencia=FALSE) {
+  diseno<-match.arg(diseno);prueba<-match.arg(prueba)
+  if(!isTRUE(confirmar_independencia)) stop("Confirmá unidades independientes y respuesta continua antes del ANOVA.")
+  if(!requireNamespace("agricolae",quietly=TRUE)) stop("Instalá agricolae: install.packages('agricolae')")
+  cols<-c("Unidad","Tratamiento","Respuesta",if(diseno=="DBCA")"Bloque")
+  stopifnot(is.data.frame(datos),all(cols%in%names(datos)),!anyNA(datos[cols]),
+            !anyDuplicated(datos$Unidad),is.numeric(datos$Respuesta),all(is.finite(datos$Respuesta)),
+            length(unique(datos$Respuesta))>2)
+  d<-datos[cols];d$Tratamiento<-factor(d$Tratamiento)
+  stopifnot(nlevels(d$Tratamiento)>=2L,all(table(d$Tratamiento)>=2L))
+  if(diseno=="DBCA"){
+    d$Bloque<-factor(d$Bloque)
+    stopifnot(nlevels(d$Bloque)>=2L,all(table(d$Bloque,d$Tratamiento)==1L))
+    modelo<-aov(Respuesta~Bloque+Tratamiento,data=d)
+  }else modelo<-aov(Respuesta~Tratamiento,data=d)
+  stopifnot(df.residual(modelo)>0L,all(is.finite(residuals(modelo))),var(residuals(modelo))>0)
+  dir.create(salida,recursive=TRUE,showWarnings=FALSE)
+  ns<-length(residuals(modelo))
+  normalidad<-if(ns>=3L&&ns<=5000L) shapiro.test(residuals(modelo)) else NULL
+  homogeneidad<-fligner.test(residuals(modelo),d$Tratamiento)
+  capture.output(summary(modelo),normalidad,homogeneidad,file=file.path(salida,"ANOVA_supuestos.txt"))
+  pdf(file.path(salida,"diagnostico_residuos.pdf"));par(mfrow=c(2,2));plot(modelo);dev.off()
+  # No presentar letras sin revisar el modelo. Una prueba no significativa no
+  # prueba supuestos; si se rechaza alguno, se detiene la comparación automática.
+  if(is.null(normalidad)||normalidad$p.value<0.05||homogeneidad$p.value<0.05)
+    stop("Revisá los supuestos y el diagnóstico antes de comparar medias.")
+  comparacion<-if(prueba=="Tukey")agricolae::HSD.test(modelo,"Tratamiento",group=TRUE,console=FALSE)
+    else agricolae::duncan.test(modelo,"Tratamiento",group=TRUE,console=FALSE)
+  write.csv(comparacion$groups,file.path(salida,"comparacion_medias.csv"))
+  capture.output(comparacion,file=file.path(salida,"resultado.txt"))
+  invisible(list(modelo=modelo,comparacion=comparacion,normalidad=normalidad,homogeneidad=homogeneidad))
 }

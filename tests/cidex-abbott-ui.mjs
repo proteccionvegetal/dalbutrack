@@ -55,7 +55,7 @@ try{
    await f.getByText('Sin lectura del testigo en esta ronda',{exact:true}).waitFor();
   }else{
    assert.match(await f.locator('#stats-abbott').getAttribute('data-test-r'),/cidex_abbott\(d\)/);
-   assert.equal(await f.locator('#stats-abbott').getAttribute('data-source'),'./abbott.R?v=1');
+   assert.equal(await f.locator('#stats-abbott').getAttribute('data-source'),'./abbott.R?v=survival1');
    const {cols,rows}=JSON.parse(await f.locator('#stats-abbott').getAttribute('data-test-input'));
    assert.deepEqual(rows.map(r=>r.slice(3)),[[540,'testigo',1,4,1,0],[540,'tratado',1,1,3,1],[660,'tratado',1,1,3,1]]);
    const quote=s=>'"'+String(s).replaceAll('"','""')+'"';

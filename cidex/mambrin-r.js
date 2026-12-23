@@ -1,6 +1,6 @@
 (() => {
   "use strict";
-  const scriptUrl = new URL("mambrin-analisis.R?v=2", document.currentScript.src);
+  const scriptUrl = new URL("mambrin-analisis.R?v=survival1", document.currentScript.src);
   const cols=["tratamiento_id","tratamiento","unidad","tiempo_min","tiempo","vivos","muertos","total_archivo","control_pct_archivo","fila_origen","reloj_archivo","alerta","total_analitico","motivo_ajuste"];
   const graphNames=[
     ["mortalidad_8_series.svg","Curvas de mortalidad de los ocho tratamientos"],
@@ -21,7 +21,7 @@
     {file:"contrastes_exploratorios.csv",type:"csv",label:"Contrastes descriptivos entre grupos nominales",open:false},
     {file:"datos_auditados.csv",type:"csv",label:"Todas las lecturas auditadas, con procedencia",open:false}
   ];
-  const runCode='d <- read.csv2("/tmp/lemar/input.csv", dec=".", check.names=FALSE, colClasses="character", fileEncoding="UTF-8"); mambrin_run(d, "/tmp/lemar/out")';
+  const runCode='d <- read.csv2("/tmp/lemar/input.csv", dec=".", check.names=FALSE, colClasses="character", fileEncoding="UTF-8"); mambrin_run(d, "/tmp/lemar/out", supervivencia=FALSE)';
   const make=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el};
   const active=new WeakMap();
   const link=(text,url)=>{const a=make("a",text);a.href=url;a.target="_blank";a.rel="noopener noreferrer";return a;};
@@ -30,7 +30,7 @@
     const p=[
       "R base calcula desde los conteos recibidos en la repetición seleccionada. La mortalidad agrupada usa suma de muertos / suma de insectos validados, con cinco nominales salvo ajuste confirmado. Se informa también media y DE entre unidades. Los momentos se presentan como categorías nominales; no como observaciones independientes ni horas reconstruidas.",
       "Abbott (%) = 100 × (Mt − Mc) / (100 − Mc). Los tratamientos sin coadyuvante se comparan con el agua; los combinados con agua + coadyuvante; el coadyuvante solo, con agua. Sin control válido o si éste llega al 100 %, el resultado queda vacío; no se recortan valores negativos. Las sensibilidades se muestran separadas y jamás modifican el registro.",
-      "Se excluyen conteos sin total válido. Un ajuste de total confirmado válido y documentado se aplica sólo a la lectura correspondiente; se conservan conteos y campos de archivo originales. Un descenso entre las muertes registradas en tiempos sucesivos se señala y sólo se interpreta como lectura puntual; no se asume mortalidad acumulada. El porcentaje archivado nunca sustituye automáticamente los conteos. No se aplica un modelo de supervivencia ni prueba de significancia entre repeticiones sin validar diseño e independencia.",
+      "Se excluyen conteos sin total válido. Un ajuste de total confirmado válido y documentado se aplica sólo a la lectura correspondiente; se conservan conteos y campos de archivo originales. Un descenso entre las muertes registradas en tiempos sucesivos se señala y sólo se interpreta como lectura puntual; no se asume mortalidad acumulada. El porcentaje archivado nunca sustituye automáticamente los conteos. El análisis de supervivencia es exploratorio y separado; excluye únicamente las trayectorias incompatibles con una cohorte estable. No se aplican pruebas de significancia sin validar diseño e independencia.",
       "Una mortalidad elevada del control requiere revisar el protocolo, el material y las condiciones de ensayo. La mortalidad no implica eficacia de campo, prevención de transmisión ni sinergia. Confirmar la etiqueta y la formulación efectivamente utilizada antes de atribuir un efecto a un ingrediente activo; no se presupone identidad entre el tercer par nominal."
     ];
     p.forEach(t=>el.append(make("p",t)));
@@ -58,7 +58,7 @@
     const execute=make("button","Ejecutar / actualizar análisis R");execute.type="button";actions.append(execute);
     wrap.append(actions);
     const target=make("div");target.className="mr-result";wrap.append(target);container.append(wrap);
-    let engine=null, observer=null, rows=Array.isArray(registros)?registros:null, disposed=false, started=false, encoded=null;
+    let engine=null,survivalEngine=null, observer=null, rows=Array.isArray(registros)?registros:null, disposed=false, started=false, encoded=null;
     const ensure=()=>{
       if(disposed)return;
       if(!rows?.length){target.textContent="No hay datos disponibles para esta repetición.";return;}
@@ -79,8 +79,11 @@
         target.querySelector(".r-metodo")?.remove();
         const code=target.querySelector(".r-codigo");
         if(code){const a=code.querySelector("a[download]");if(a)a.download="Mambrin-analisis.R";}
+        survivalEngine=window.LemarR.mountSurvival?.(target,{scriptUrl:scriptUrl.href,
+          runCode:'d <- read.csv2("/tmp/lemar/input.csv",dec=".",check.names=FALSE,colClasses="character",fileEncoding="UTF-8"); mambrin_supervivencia(d,"/tmp/lemar/out")',
+          getInput:()=>disposed?null:{csv:encoded}});
       }
-      engine.update();
+      engine.update();survivalEngine?.update();
     };
     execute.addEventListener("click",()=>{started=true;ensure();});
     if(rows?.length && typeof IntersectionObserver==="function"){
@@ -96,7 +99,7 @@
         if(disposed)return;
         disposed=true;observer?.disconnect();rows=null;encoded=null;
         // La eliminación del panel termina su iframe aislado; update revoca salidas Blob.
-        wrap.remove();engine?.update();active.delete(container);
+        wrap.remove();engine?.update();survivalEngine?.update();active.delete(container);
       }
     };
     active.set(container,handle);
