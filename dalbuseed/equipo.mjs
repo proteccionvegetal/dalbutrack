@@ -16,6 +16,7 @@ function preparar({url,key}){
  const $=id=>document.getElementById(id);
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const launch=$('tagoseed-online'),productoEntrada=$('seed-producto-entrada'),nuevoPanel=$('seed-entrada-nuevo');
+ const total=$('seed-list-count'),ayuda=$('seed-entrada-ayuda');
  const nuevo=$('seed-nuevo-ensayo'),cargar=$('seed-cargar-ensayo');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
  const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual');
@@ -36,7 +37,7 @@ function preparar({url,key}){
    activo=null;cuenta=null;admin=false;nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
-   lista.replaceChildren();
+   lista.replaceChildren();total.textContent='';
    estado('Sesión cerrada');
    if(!dialog.open)dialog.showModal();
  }
@@ -49,7 +50,7 @@ function preparar({url,key}){
    const turno=++secuencia;
    const {data:{user}={},error}=await client.auth.getUser();
    if(turno!==secuencia)return;
-   lista.replaceChildren();
+   lista.replaceChildren();total.textContent='';
    if(!user||error){text('Volvé a iniciar sesión en DalbuTrack.');return;}
    cuenta=user.id;
    let mensaje='';
@@ -78,11 +79,17 @@ function preparar({url,key}){
      const base=integrante?.rol==='edicion';
      const rol={cargar:admin||(integrante?.puede_cargar??base),editar:admin||(integrante?.puede_editar??base),borrar:admin||!!integrante?.puede_borrar,calendario:admin||(integrante?.puede_calendario??base)};
      const b=document.createElement('button');b.type='button';
-     b.textContent=item.nombre+' · '+(admin?'Administrador':Object.values(rol).some(Boolean)?'Equipo':'Solo lectura');
-     if(activo===item.id){b.textContent+=' (actual)';b.disabled=true;}
+     b.className='seed-trial-card';
+     const name=document.createElement('span'),badge=document.createElement('span'),arrow=document.createElement('span');
+     name.className='seed-trial-name';name.textContent=item.nombre;
+     badge.className='seed-trial-role';badge.textContent=admin?'Administrador':Object.values(rol).some(Boolean)?'Equipo':'Solo lectura';
+     arrow.className='seed-trial-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+     if(activo===item.id){badge.textContent+=' · Actual';b.disabled=true;}
      else b.onclick=()=>entrar(item,rol,b);
+     b.append(name,badge,arrow);
      lista.append(b);if(preferido===item.id&&!b.disabled)elegido={item,rol,b};
    }
+   total.textContent=lista.childElementCount+' '+(lista.childElementCount===1?'ensayo':'ensayos');
    if(preferido)borrarElegido();
    if(elegido){await entrar(elegido.item,elegido.rol,elegido.b);return;}
    if(preferido)mensaje='El ensayo elegido no está disponible para esta cuenta. ';
@@ -114,13 +121,13 @@ function preparar({url,key}){
      document.body.dataset.enVivo='si';
      activo=item.id;launch.hidden=true;alternar.hidden=false;
      tituloActual.textContent=item.nombre;tituloActual.hidden=false;
-     $('tagoseed-modulos').hidden=false;lista.replaceChildren();
+     $('tagoseed-modulos').hidden=false;lista.replaceChildren();total.textContent='';
      text(item.nombre);dialog.close();if(admin)permisos.abrir(item.id);
      document.querySelector('.tabs button[aria-pressed=true]')?.focus({preventScroll:true});
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar al ensayo real.');}
    finally{cambio=false;boton.disabled=false;}
  }
- function actualizarAcciones(){nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;}
+ function actualizarAcciones(){nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;ayuda.hidden=!!productoEntrada.value;}
  productoEntrada.onchange=()=>{actualizarAcciones();if(dialog.open)void refrescar();};
  function abrirNuevo(importar){
    if(!admin||!productoEntrada.value||cambio||!cuenta)return;
