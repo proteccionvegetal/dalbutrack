@@ -3,6 +3,7 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const origin='http://127.0.0.1:43579/';
+const probarSupervivencia=process.argv.includes('--supervivencia');
 const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
 const mock=()=>{
  const user={id:'aaaa0000-0000-4000-8000-000000000000',email:'prueba@example.test'};
@@ -39,6 +40,7 @@ try{
   await ctx.route('**/*',async route=>{
    const url=route.request().url();
    if(url.startsWith('https://webr.r-wasm.org/v0.5.8/'))return route.continue();
+   if(probarSupervivencia&&url.startsWith('https://repo.r-wasm.org/'))return route.continue();
    if(!url.startsWith(origin))return route.abort();
    const path=new URL(url).pathname.slice(1).replace(/^dalbuseed\/$/,'dalbuseed/index.html')||'index.html';
    if(path==='vendor/supabase.js')return route.fulfill({contentType:'application/javascript',body:'('+mock.toString()+')()'});
@@ -73,6 +75,19 @@ try{
   assert.ok(await area.locator('img').first().evaluate(im=>im.decode().then(()=>im.naturalWidth>0)));
   await p.evaluate(()=>window.pruebaSeed.corregir());
   await abbott.locator('tr').filter({hasText:'Dosis alta'}).filter({hasText:'46,15'}).waitFor({timeout:30000});
+  if(probarSupervivencia&&!isMobile){
+    const survival=area.locator('.r-supervivencia');
+    await survival.getByRole('button',{name:'Calcular supervivencia y gráficos',exact:true}).click();
+    await survival.getByText(/Resultados calculados|No se pudo ejecutar R|Análisis realizado; no se generó curva/).waitFor({timeout:430000});
+    assert.match(await survival.innerText(),/Resultados calculados/);
+    const curve=survival.locator('img[alt="Curvas de supervivencia (Turnbull)"]');
+    await curve.waitFor();assert.ok(await curve.evaluate(im=>im.decode().then(()=>im.naturalWidth>0)));
+    await survival.getByText('Método y estado de análisis',{exact:true}).click();
+    assert.match(await survival.innerText(),/survival::survfit.*Turnbull/);
+    await survival.getByText('Estimaciones de supervivencia',{exact:true}).click();
+    assert.ok(await survival.locator('details').filter({hasText:'Estimaciones de supervivencia'}).locator('tr').count()>1);
+    console.log('OK: WebR survival + survminer + ggplot2, curva real y estimaciones');
+  }
   console.log(isMobile?'OK: WebR movil':'OK: WebR escritorio');
   await ctx.close();
  }
