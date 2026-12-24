@@ -8,6 +8,7 @@ const mock=()=>{
  window.supabase={createClient(){if(window!==parent)throw Error('Hub session required');return {
  auth:{onAuthStateChange(){},signInWithPassword:async()=>({data:{user}}),getUser:async()=>({data:{user}})},
  rpc:async(name,args)=>{
+  if(['dalbu_mi_perfil','dalbu_cidex_listar_directorio'].includes(name))return {data:[{id:user.id,nombre:'Ana Prueba',usuario:'ana',correo:user.email,cuenta_confirmada:true}]};
   if(name==='dalbuseed_es_admin')return {data:true};
   if(name==='dalbuseed_nuevo_ensayo'){
    calls.push(args);const id='11111111-0000-4000-9000-00000000000'+calls.length;
@@ -30,16 +31,16 @@ try{for(const mobile of [false,true]){
   const f=new URL(u).pathname.slice(1).replace(/^dalbuseed\/$/,'dalbuseed/index.html')||'index.html';
   if(f.endsWith('sw.js'))return route.abort();
   if(f==='vendor/supabase.js')return route.fulfill({contentType:'application/javascript',body:'('+mock.toString()+')()'});
-  if(f==='perfil-hub.js')return route.fulfill({contentType:'application/javascript',body:''});
+  if(f==='perfil-hub.js'&&!process.argv.includes('--gestor'))return route.fulfill({contentType:'application/javascript',body:''});
   if(f.includes('..')||!fs.existsSync(f)||!fs.statSync(f).isFile())return route.abort();return route.fulfill({path:f});
  });
  const out=process.env.OUT;fs.mkdirSync(out,{recursive:true});
  const dims=mobile?[[360,640],[390,844],[640,360],[844,390]]:[[1366,768],[1920,1080],[1024,768]];
- const capture=async name=>{
+ const capture=async (name,section=f)=>{
  for(const [width,height] of dims){
    await p.setViewportSize({width,height});await p.waitForTimeout(155);
    const file=name+'-'+width;
-   const info=await f.locator('body').evaluate(el=>{
+   const info=await section.locator('body').evaluate(el=>{
     const d=el.ownerDocument,root=d.scrollingElement;
     const panel=d.querySelector('dialog[open]')||root;
     return {x:root.scrollWidth-root.clientWidth,y:root.scrollHeight-root.clientHeight,px:panel.scrollWidth-panel.clientWidth,
@@ -49,8 +50,29 @@ try{for(const mobile of [false,true]){
    await p.screenshot({path:out+'/'+file+'.png',animations:'disabled'});
  }
  };
- await p.goto(origin+'#dalbuseed');await p.fill('#hub-email','admin@example.test');await p.fill('#hub-password','ficticia');await p.press('#hub-password','Enter');
- const f=p.frameLocator('iframe:visible');await f.locator('#seed-entrada-nuevo').waitFor();
+ const hub=process.argv.includes('--gestor');await p.goto(hub?origin:origin+'#dalbuseed');await p.fill('#hub-email','admin@example.test');await p.fill('#hub-password','ficticia');await p.press('#hub-password','Enter');
+ const f=p.frameLocator('iframe:visible');
+ if(hub){
+  await p.locator('#hub-mi-perfil').waitFor();
+  await f.locator('#cidex-directorio').waitFor();
+  await p.click('#hub-back');
+  await p.locator('#hub-home').waitFor();
+  await capture('gestor',p);
+  await p.click('#hub-mi-perfil');
+  await capture('perfil',p);
+  await p.click('#mi-perfil-dialog form[method=dialog] button');
+  await p.click('#hub-admin');
+  await f.locator('#cidex-directorio').waitFor();
+  await capture('equipo');
+  await f.locator('[aria-label="Editar Ana Prueba"]').click();
+  await f.locator('[data-vista-ir=ficha]:enabled').click();
+  await capture('ficha');
+  await f.locator('[data-vista-ir=permisos]:enabled').click();
+  await capture('permisos');
+  assert.deepEqual(errors,[]);
+  await ctx.close();continue;
+ }
+ await f.locator('#seed-entrada-nuevo').waitFor();
  await capture('selector');
  // Deliberate selected product; use actual change event through custom picker source.
  await f.locator('#seed-producto-entrada').evaluate(el=>{el.value='thiodicarb';el.dispatchEvent(new Event('change',{bubbles:true}))});

@@ -7,7 +7,7 @@ async function iniciar(){
  if(!client){$('admin-entrada').textContent='Ingresá a DalbuTrack como administrador para abrir este panel.';return;}
  const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
  if(esAdmin!==true){$('admin-entrada').textContent='Tu cuenta no tiene permisos de administrador.';return;}
- $('admin-entrada').textContent='Lemar · Administrador';
+ $('admin-entrada').textContent='DalbuTrack · Administrador';
  if(!gestion){
   const directorio=iniciarDirectorio(client,{abrirEnsayo:datos=>window.parent.dalbuAbrirGestionEnsayos?.(window,datos)});
   Object.defineProperty(window,'dalbuPerfilSinGuardar',{value:()=>directorio.pendiente()});
@@ -48,7 +48,7 @@ async function iniciar(){
   datos=(r.data||[]).filter(item=>!!item.producto);
   lista.replaceChildren(...datos.map(item=>new Option(item.nombre,item.id)));
   if(preferido&&datos.some(x=>x.id===preferido))lista.value=preferido;
-  $('admin-entrada').textContent=r.error||!datos.length?'Todavía no hay ensayos compartidos disponibles.':'Lemar · Administrador';
+  $('admin-entrada').textContent=r.error||!datos.length?'Todavía no hay ensayos compartidos disponibles.':'DalbuTrack · Administrador';
   $('admin-seleccion').hidden=!!r.error||!datos.length;
   await abrirSeleccion();
  }
