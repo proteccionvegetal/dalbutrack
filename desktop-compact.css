@@ -5,3 +5,9 @@
  .esp-intro{height:calc(100dvh / .82)!important}
  .console{height:calc(100dvh / .82)}
 }
+
+/* El ejemplo abre un segundo iframe: no transmitir el zoom del marco padre. */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+ html:has(#tagoseed-ejemplo[open]){zoom:1}
+ body.seed-menu:has(#tagoseed-ejemplo[open]){height:100dvh!important;max-height:100dvh!important}
+}
