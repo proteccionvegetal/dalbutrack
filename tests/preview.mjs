@@ -262,7 +262,14 @@ if(process.argv.includes('--pantallas')){
  assert.equal(await f.locator('#tagoseed-login').isVisible(),false);
  await f.getByText(/Prueba habilitada/).click();
  await f.locator('body[data-en-vivo=si]').waitFor();
- await f.locator('#round').waitFor();
+ // La cuenta de lectura abre un ensayo vacío. Sin inicio de VE no puede cargar.
+ await f.locator('#seed-cal-grid').waitFor();
+ await f.locator('.tabs [data-view=capture]').click();
+ await f.locator('#seed-fijar-ve').waitFor();
+ assert.match(await f.locator('#seed-fijar-aviso').innerText(),/Pedile a quien administra/);
+ assert.equal(await f.locator('#seed-ir-a-ve').isVisible(),false);
+ assert.equal(await f.locator('#seed-ronda-selectores').isVisible(),false);
+ assert.equal(await f.locator('#round').isDisabled(),true);
  assert.equal(await f.locator('#product').inputValue(),'thiodicarb');
  assert.equal(await f.locator('#tagoseed-equipo').isVisible(),false);
  await back();
