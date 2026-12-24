@@ -1,3 +1,4 @@
+if (.Platform$OS.type == "windows") invisible(Sys.setlocale("LC_CTYPE", "English_United States.utf8"))
 source("cidex/abbott.R", encoding="UTF-8")
 d <- data.frame(Id=c("t","t","c","t","t","c","t","c","t","c"), Tratamiento=c("Producto","Producto","Testigo","Producto","Producto","Testigo","Producto","Testigo","Producto","Testigo"),
  Ronda=rep(c("R1","R2","R3","R4","R5"), c(3,1,2,2,2)), Minuto=rep(0:4, c(3,1,2,2,2)),

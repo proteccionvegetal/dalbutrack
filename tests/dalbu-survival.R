@@ -1,6 +1,7 @@
+if (.Platform$OS.type == "windows") invisible(Sys.setlocale("LC_CTYPE", "English_United States.utf8"))
 # Pruebas con datos completamente ficticios. No conectar cuentas.
 # Ejecutar: Rscript tests/dalbu-survival.R
-source("dalbuseed/Espomero.R")
+source("dalbuseed/Espomero.R", encoding="UTF-8")
 d<-data.frame(Producto="FICTICIO",Estadio="VE",Tratamiento="Dosis alta",
  Maceta=c(1,1,2,2,3,3,4),Horas=c(2,4,2,8,2,4,4),Muertas=c(0,1,0,0,1,0,1))
 dir.create(tmp<-tempfile(),recursive=TRUE)
@@ -19,13 +20,13 @@ stopifnot(nrow(z$intervalos)==2L,sum(z$intervalos$Peso)==5,
  z$intervalos$Desde[!is.na(z$intervalos$Hasta)]==1,
  z$intervalos$Hasta[!is.na(z$intervalos$Hasta)]==4,
  sum(z$auditoria$Estado=="Incluida")==1)
-source("cidex/abbott.R")
+source("cidex/abbott.R", encoding="UTF-8")
 c<-data.frame(Id="1",Tratamiento="FICTICIO",Ronda=c("2h","4h"),Minuto=c(120,240),
  Rol="testigo",Maceta=1,Vivos=c(5,3),Muertos=c(0,2),No_encontrados=0)
 tmp2<-tempfile();cidex_supervivencia(c,tmp2)
 i<-read.csv(file.path(tmp2,"supervivencia_intervalos.csv"))
 stopifnot(sum(i$Peso)==5, i$Desde[!is.na(i$Hasta)]==0, i$Hasta[!is.na(i$Hasta)]==2)
-source("cidex/mambrin-analisis.R")
+source("cidex/mambrin-analisis.R", encoding="UTF-8")
 m<-data.frame(tratamiento_id=1,tratamiento="FICTICIO",unidad=rep(1:2,each=2),
  tiempo_min=rep(c(30,60),2),vivos=c(5,4,5,5),muertos=c(0,1,0,1),
  total_archivo=5,control_pct_archivo=c(0,20,0,20),total_analitico=c(NA,NA,NA,6),
