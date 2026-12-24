@@ -56,13 +56,14 @@ try{for(const mobile of [false,true]){
  await modal.locator('.seed-bulk input[type=search]').fill('planta');
  assert.equal(await modal.locator('tbody tr').count(),1);
  await modal.locator('.seed-bulk input[type=search]').fill('');
- await modal.locator('thead input[type=checkbox]').check();
+ await modal.locator('input[aria-label="Seleccionar todas las filas filtradas"]:visible').check();
  await modal.getByText('Editar selección',{exact:true}).click();
  await modal.locator('[aria-label="Campo para completar"]').selectOption('note');
  await modal.locator('[aria-label="Valor para completar"]').fill('Ficticia');
  await modal.getByText('Completar',{exact:true}).click();
  assert.equal(await modal.locator('[data-field=note]').last().inputValue(),'Ficticia');
- await modal.locator('thead th').filter({hasText:'Maceta'}).locator('button').dblclick();
+ if(mobile)await modal.getByLabel('Orden de las filas').selectOption('n:-1');
+ else await modal.locator('thead th').filter({hasText:'Maceta'}).locator('button').dblclick();
  assert.equal(await modal.locator('[data-field=n]').first().inputValue(),'2');
  await modal.locator('[data-field=n]').first().press('Enter');
  assert.equal(await modal.locator('[data-field=n]').last().evaluate(x=>x===document.activeElement),true);

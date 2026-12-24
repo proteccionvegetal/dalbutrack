@@ -85,9 +85,26 @@ function abrir({producto,importar,crear,alCerrar}){
   const fill=E("details");fill.append(E("summary","Editar selección"),batchKey,fieldHost,apply,del);
   const prev=btn("Anterior",()=>{page--;draw()}),next=btn("Siguiente",()=>{page++;draw()});
   const resetFilter=()=>{page=0;byStage.value=byState.value=search.value=order="";draw()};
+  const compact=E("div"),pickAll=all.cloneNode(),pickLabel=E("label"),sort=E("select");
+  compact.className="seed-card-tools";
+  pickLabel.append(pickAll," Todas las filtradas");
+  pickAll.onchange=()=>{all.checked=pickAll.checked;all.onchange()};
+  sort.setAttribute("aria-label","Orden de las filas");
+  sort.add(new Option("Orden original",""));
+  for(const [k,title] of Object.entries(fields)){
+   sort.add(new Option(title+" ↑",k+":1"));
+   sort.add(new Option(title+" ↓",k+":-1"));
+  }
+  sort.onchange=()=>{
+   const [field,dir]=sort.value.split(":");
+   order=field;direction=Number(dir)||1;page=0;draw();
+  };
+  compact.append(pickLabel,sort);
   function info(){
+   sort.value=order?order+":"+direction:"";
    num.textContent=filtered.length+" de "+filas.length+" filas · "+selected.size+" seleccionadas";
    all.checked=filtered.length>0&&filtered.every(i=>selected.has(i));all.indeterminate=!all.checked&&filtered.some(i=>selected.has(i));
+   pickAll.checked=all.checked;pickAll.indeterminate=all.indeterminate;
   }
   all.onchange=()=>{for(const i of filtered)all.checked?selected.add(i):selected.delete(i);draw()};
   for(const [key,label] of Object.entries(fields)){
@@ -222,7 +239,7 @@ function abrir({producto,importar,crear,alCerrar}){
   const controls=E("div");controls.className="seed-row-actions";const toggle=btn("Filtros y selección",()=>{rowTools.classList.toggle("expanded");toggle.setAttribute("aria-expanded",String(rowTools.classList.contains("expanded")))});
   toggle.className="seed-filter-toggle";toggle.setAttribute("aria-expanded","false");
   controls.append(add,add15,undo,num,toggle,simple);
-  rowTools.append(search,byStage,byState,fill);
+  rowTools.append(search,byStage,byState,compact,fill);
   importBox.append(caption,tools,paste,read,mapping,datesBox,only);
   const pages=E("div");pages.className="seed-pager";pages.append(prev,pager,next);
   contenido.append(importBox,controls,rowTools,wrap,pages);draw();
