@@ -109,7 +109,7 @@ body[data-view="analisis"] main > .heading { display: none; }
  <label class="field">Curasemillas<select id="seed-producto-entrada"><option value="">Todos</option><option value="thiodicarb">Thiodicarb</option><option value="clothianidin">Clothianidin</option><option value="tiametoxam">Tiametoxam</option><option value="imidacloprid">Imidacloprid</option></select></label>
  <div class="seed-entrada-acciones" id="seed-entrada-nuevo" hidden><button id="seed-nuevo-ensayo" type="button"><span aria-hidden="true">＋</span> Nuevo ensayo</button><button id="seed-cargar-ensayo" type="button"><span aria-hidden="true">⇧</span> Cargar planilla</button><small id="seed-entrada-ayuda">Seleccioná un curasemillas para crear o importar un ensayo.</small></div>
  <div class="seed-list-head"><h3>Ensayos guardados</h3><output id="seed-list-count" aria-live="off"></output></div><div id="tagoseed-lista" class="stack"></div>
- <button type="button" id="tagoseed-ejemplo-abrir">Ejemplo simulado · solo práctica</button>
+ <button type="button" id="seed-historico-abrir" hidden>Registro histórico · Thiodicarb · Solo consulta</button><button type="button" id="tagoseed-ejemplo-abrir">Ejemplo simulado · solo práctica</button>
 <section id="dalbu-admin" hidden>
 <h3>Equipo y permisos</h3><p>Agregá a personas cuya cuenta ya esté confirmada.</p>
 <div id="dalbu-integrantes" class="stack"></div>
@@ -127,4 +127,4 @@ body[data-view="analisis"] main > .heading { display: none; }
  <form method="dialog"><button type="submit">Cerrar</button></form>
 </div></dialog>
 <dialog id="tagoseed-ejemplo" aria-labelledby="tagoseed-ejemplo-titulo"><div class="ejemplo-cabecera"><strong id="tagoseed-ejemplo-titulo">Ejemplo simulado</strong><form method="dialog"><button type="submit">Volver a curasemillas</button></form></div><iframe title="Ejemplo simulado de DalbuSeed" referrerpolicy="no-referrer"></iframe></dialog><script type="module" src="./ejemplo-abrir.mjs?v=6"></script>
-<script src="../vendor/supabase.js"></script><script src="../online-config.js"></script><script src="./ensayo-importar.js?v=4"></script><script src="./ensayo-excel.js?v=4"></script><script src="./ensayo-inicio.js?v=5"></script><script type="module" src="./equipo.mjs?v=inicio2"></script><script src="../cidex/menus-cidex.js?v=5"></script></body></html>
+<script src="../vendor/supabase.js"></script><script src="../online-config.js"></script><script src="./ensayo-importar.js?v=4"></script><script src="./ensayo-excel.js?v=4"></script><script src="./ensayo-inicio.js?v=5"></script><script type="module" src="./equipo.mjs?v=historico1"></script><script src="../cidex/menus-cidex.js?v=5"></script></body></html>

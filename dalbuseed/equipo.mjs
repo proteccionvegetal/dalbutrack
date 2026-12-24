@@ -17,6 +17,8 @@ function preparar({url,key}){
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const launch=$('tagoseed-online'),productoEntrada=$('seed-producto-entrada'),nuevoPanel=$('seed-entrada-nuevo');
  const total=$('seed-list-count'),ayuda=$('seed-entrada-ayuda');
+ const historico=$('seed-historico-abrir');
+ historico.onclick=()=>window.parent.dalbuCambiarHistoricoSeed?.(window,true);
  const nuevo=$('seed-nuevo-ensayo'),cargar=$('seed-cargar-ensayo');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
  const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual');
@@ -34,7 +36,7 @@ function preparar({url,key}){
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
-   activo=null;cuenta=null;admin=false;nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
+   activo=null;cuenta=null;admin=false;historico.hidden=true;nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
    lista.replaceChildren();total.textContent='';
@@ -51,7 +53,7 @@ function preparar({url,key}){
    const {data:{user}={},error}=await client.auth.getUser();
    if(turno!==secuencia)return;
    lista.replaceChildren();total.textContent='';
-   if(!user||error){text('Volvé a iniciar sesión en DalbuTrack.');return;}
+   if(!user||error){historico.hidden=true;text('Volvé a iniciar sesión en DalbuTrack.');return;}
    cuenta=user.id;
    let mensaje='';
    if(enlacePendiente){
@@ -62,6 +64,7 @@ function preparar({url,key}){
    }
    text('Buscando ensayos disponibles…');
    const {data:esAdmin}=await client.rpc('dalbuseed_es_admin');
+   if(turno!==secuencia)return;
    admin=esAdmin===true;
    nuevoPanel.hidden=!admin;actualizarAcciones();
    let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
@@ -127,7 +130,7 @@ function preparar({url,key}){
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar al ensayo real.');}
    finally{cambio=false;boton.disabled=false;}
  }
- function actualizarAcciones(){nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;ayuda.hidden=!!productoEntrada.value;}
+ function actualizarAcciones(){historico.hidden=!(admin&&(!productoEntrada.value||productoEntrada.value==='thiodicarb')&&window.parent.dalbuPuedeAbrirHistoricoSeed?.(window));nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;ayuda.hidden=!!productoEntrada.value;}
  productoEntrada.onchange=()=>{actualizarAcciones();if(dialog.open)void refrescar();};
  function abrirNuevo(importar){
    if(!admin||!productoEntrada.value||cambio||!cuenta)return;
