@@ -41,6 +41,29 @@ console.log('SQL OK');
 const browser=await chromium.launch({channel:'chrome',headless:!process.argv.includes('--interactivo'),args:['--disable-gpu','--no-proxy-server','--disable-background-networking']});
 const origin='http://127.0.0.1:43572/';
 const errors=[];let confirmed,loseReply=false;
+const {PDFDocument}=createRequire(import.meta.url)('pdf-lib');
+async function verificarExportacion(p,f,id){
+ const dlg=f.locator('.plot-editor');
+ const title='Gráfica ficticia '+id;
+ await dlg.getByLabel('Título',{exact:true}).fill(title);
+ await dlg.getByLabel('Tipo',{exact:true}).selectOption('Puntos');
+ await dlg.getByLabel('Símbolo',{exact:true}).selectOption('Rombo');
+ await dlg.getByText('Guardar estilo',{exact:true}).click();
+ await dlg.getByLabel('Símbolo',{exact:true}).selectOption('Cuadrado');
+ await dlg.getByText('Aplicar estilo',{exact:true}).click();
+ assert.ok(await dlg.locator('.plot-preview svg polygon').count()>0);
+ for(const format of ['SVG','PNG','PDF']){
+   const waiting=p.waitForEvent('download');
+   await dlg.getByRole('button',{name:format,exact:true}).click();
+   const file=await waiting,bytes=fs.readFileSync(await file.path());
+   assert.equal(file.suggestedFilename(),id+'-grafica.'+format.toLowerCase());
+   if(format==='SVG')assert.ok(bytes.toString().includes(title));
+   if(format==='PNG'){assert.equal(bytes.readUInt32BE(16),3300);assert.equal(bytes.subarray(1,4).toString(),'PNG')}
+   if(format==='PDF')assert.equal((await PDFDocument.load(bytes)).getPageCount(),1);
+ }
+ await dlg.getByText('Cerrar',{exact:true}).click();
+ console.log(id+' · SVG, PNG y PDF verificados');
+}
 async function isolated(role,mobile=false){
  const ctx=await browser.newContext({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1366,height:900},isMobile:mobile,hasTouch:mobile});
  const p=await ctx.newPage();p.setDefaultTimeout(18000);
@@ -381,9 +404,11 @@ if(process.argv.includes('--pantallas')){
  await f.locator('#bacter-nota').fill('Prueba de ficha');
  await f.locator('#bacter-fecha').fill(date.p_fecha);await click('#bacter-guardar');await p.waitForTimeout(750);console.log(await f.locator('#bacter-estado').innerText());
  await f.locator('#bacter-lista').getByText('Prueba de ficha').waitFor({timeout:6000});
+ const bacterAntes=await f.locator('#bacter-lista').innerText();
  await click('#bacter-grafica .plot-edit');
  await f.locator('.plot-preview svg circle').first().waitFor();
- await f.locator('.plot-editor').getByText('Cerrar',{exact:true}).click();
+ await verificarExportacion(p,f,'Dalbubacter');
+ assert.equal(await f.locator('#bacter-lista').innerText(),bacterAntes);
  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/ficha.png'});
  await f.locator('#view-locate').scrollIntoViewIfNeeded();
  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/croquis.png'});
@@ -467,9 +492,11 @@ if(process.argv.includes('--pantallas')){
  await mobile.ctx.setOffline(false);
  await mobile.f.getByText('Corrección ficticia',{exact:false}).first().waitFor({state:'attached',timeout:12000});
  await f.locator('#stats-plot svg').first().waitFor({state:'attached',timeout:4500});
+ const cidAntes=await check('lector','dalbu_cidex_lecturas');
  await click('#stats-plot .plot-edit');
  await f.locator('.plot-preview svg circle').first().waitFor();
- await f.locator('.plot-editor').getByText('Cerrar',{exact:true}).click();
+ await verificarExportacion(p,f,'DalbuCidex');
+ assert.deepEqual(await check('lector','dalbu_cidex_lecturas'),cidAntes);
  await f.locator('#rows').evaluate(e=>e.scrollIntoView({block:'center'}));await shot(p,'planilla');
  await mobile.f.locator('button:visible:has-text("Ver ficha")').first().click();
  await mobile.f.getByText('Consultar foto',{exact:true}).click();
