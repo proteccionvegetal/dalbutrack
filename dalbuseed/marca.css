@@ -583,3 +583,22 @@ body[data-en-vivo="si"][data-view=setup] main{flex:1 1 0;min-height:0;overflow:a
 }
 
 @media(min-width:1050px) and (pointer:fine){#tagoseed-ejemplo{width:min(1320px,97vw);height:94dvh;max-height:none}}
+
+/* Pantalla apaisada baja: reservar la altura para las rondas y la planilla. */
+@media (orientation:landscape) and (max-height:480px) {
+ body[data-en-vivo=si] .brand-row{min-height:0;padding:.13rem 0;gap:.4rem}
+ body[data-en-vivo=si] .esp-wordmark .mark{width:27px;height:27px}
+ body[data-en-vivo=si] .esp-wordmark .word{font-size:1.1rem}
+ body[data-en-vivo=si] .identity .overline{display:none}
+ body[data-en-vivo=si] .esp-lemar-m{width:32px;height:32px}
+ body[data-en-vivo=si] #dalbu-volver-al-panel{min-height:34px;padding:.2rem .45rem}
+ body[data-en-vivo=si] .tabs{gap:.15rem;margin:.03rem 0 .15rem;padding:.1rem}
+ body[data-en-vivo=si] .tabs button{min-height:35px;padding:.12rem .23rem;font-size:.83rem}
+ body[data-en-vivo=si] > .seed-launch{display:flex;align-items:center;gap:.35rem;padding-block:.08rem;font-size:.74rem}
+ body[data-en-vivo=si] #tagoseed-cambiar{min-height:30px;padding:.16rem .45rem;font-size:.74rem}
+ body[data-en-vivo=si] #tagoseed-estado{font-size:.7rem;overflow-wrap:anywhere}
+ body[data-en-vivo=si] main.wrap{padding-block:.18rem;min-height:0}
+ body[data-en-vivo=si] .esp-page-footer{padding:.08rem 0;font-size:.64rem;min-height:0}
+ body[data-en-vivo=si] .esp-page-footer .esp-install-actions:empty{display:none}
+ body[data-en-vivo=si] .esp-ticker-group{padding-block:.1rem;line-height:1.2}
+}
