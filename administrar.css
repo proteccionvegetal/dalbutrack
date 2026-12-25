@@ -34,3 +34,45 @@
  .console :is(.view-tabs button,.actions button,.return,.photo-tools button){min-height:44px}
  .console input:not([type=checkbox],[type=radio]){font-size:16px}
 }
+
+/* Lectura y objetivos táctiles del gestor en móvil; escritorio intacto. */
+@media (max-width:690px) and (orientation:portrait),
+       (pointer:coarse) and (max-width:1000px) {
+ .console h1{font-size:1.5rem}
+ .console h2{font-size:1.25rem}
+ .console-head .overline,.console .overline{font-size:.72rem}
+ .console .session{font-size:.88rem}
+ .console .view-tabs button{font-size:.96rem;min-height:44px}
+ .console-pane :is(button,select){min-height:44px}
+ .console-pane .cidex-lista button{min-height:54px;gap:.58rem}
+ .cidex-lista strong{font-size:1rem}
+ .cidex-lista small,.console .muted,.console .status{font-size:.875rem}
+ .cidex-lista .avatar{width:2.65rem;height:2.65rem}
+ .people-pages{font-size:.9rem}
+ .people-pages button{min-height:44px;width:2.75rem}
+ .fields label,#perm-panel>label,#dalbu-permiso>label{font-size:.92rem}
+ .toggle-grid label{min-height:44px;font-size:.94rem}
+ .console .photo-tools .file-button{min-height:44px}
+ .console #cidex-invitar{min-height:44px;font-size:.9rem}
+ .console .profile .blank p{font-size:1rem}
+ .console .invitacion-titulo{font-size:.78rem}
+ .console .badge{font-size:.82rem}
+}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse),
+       (orientation:landscape) and (max-height:420px) and (max-width:1000px){
+ /* En horizontal las pestañas abren un panel completo, como en vertical. */
+ .console{padding:.35rem .6rem;gap:.3rem}
+ .console:has(#admin-workspace:not([hidden])){grid-template-rows:auto minmax(0,1fr)}
+ .console:has(#admin-workspace:not([hidden])) #admin-entrada{display:none}
+ .console-head .overline{display:none}
+ .console-head h1{font-size:1.3rem}
+ .console-grid{grid-template-columns:minmax(0,1fr)}
+ .workspace[data-vista=equipo] .profile,.workspace:not([data-vista=equipo]) .people{display:none}
+ .people{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:.5rem}
+ .people>.pane-head{grid-column:1;margin:0;gap:.3rem}
+ .people>.people-search{grid-column:2;align-self:center}
+ .people>:is(.cidex-lista,.people-pages,.status){grid-column:1/-1}
+ .people .pane-head .overline{display:none}
+ .people .cidex-lista{padding:.3rem 0}
+ .people .cidex-lista button{min-height:54px}
+}

@@ -81,3 +81,65 @@ dialog form[method=dialog]{display:flex;justify-content:flex-end;flex-wrap:wrap;
  .hero p{display:none}
 }
 @media(prefers-reduced-motion:reduce){.module,button{transition:none}}
+
+/* Gestor táctil: tamaño legible y distribución por el alto útil, sin zoom global.
+   El mínimo de cada tarjeta mantiene todas las acciones visibles; pantallas
+   excepcionalmente bajas pueden desplazar solo el contenido cuando haga falta. */
+@media (max-width:650px) and (orientation:portrait),
+       (pointer:coarse) and (orientation:portrait) and (max-width:850px) {
+ .mast{gap:.35rem;padding:.5rem max(.7rem,env(safe-area-inset-right)) .5rem max(.7rem,env(safe-area-inset-left))}
+ .mast .logo{font-size:1.17rem;flex:1 0 48%;min-width:max-content}
+ .mast button{font-size:.85rem;min-height:44px;padding:.38rem .55rem;flex:1 0 auto}
+ body:has(#hub-home:not([hidden])) .mast:has(#hub-admin:not([hidden])){display:grid;grid-template-columns:repeat(12,minmax(0,1fr))}
+ body:has(#hub-home:not([hidden])) .mast:has(#hub-admin:not([hidden])) .logo{grid-column:span 7;margin:0}
+ body:has(#hub-home:not([hidden])) .mast #hub-admin{grid-column:span 5}
+ body:has(#hub-home:not([hidden])) .mast :is(#hub-mi-perfil,#hub-logout,#hub-install){grid-column:span 4}
+ body:has(#hub-home:not([hidden])) .mast:not(:has(#hub-admin:not([hidden]))) .logo{flex-basis:46%}
+ #hub-home:not([hidden]){display:flex;flex-direction:column;gap:.65rem;padding:.8rem max(.75rem,env(safe-area-inset-right)) max(.8rem,env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left));min-height:0}
+ #hub-home .hero{margin:0;flex:0 0 auto}
+ #hub-home .hero h1{font-size:clamp(1.65rem,3.7dvh,2.15rem);margin:.12rem 0}
+ #hub-home .hero .eyebrow{font-size:.74rem;margin:0}
+ #hub-home .hero p:not(.eyebrow){font-size:.96rem;line-height:1.25;margin:.2rem 0 0}
+ .modules{flex:1 0 auto;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(min-content,1fr);gap:.65rem}
+ .module{min-height:116px;padding:.7rem .9rem;grid-template-rows:auto auto auto auto;align-content:center;gap:.18rem;line-height:1.25}
+ .module .ordinal{font-size:.79rem;letter-spacing:.055em}
+ .module strong{font-size:clamp(1.43rem,3.45dvh,1.9rem);line-height:1.15;letter-spacing:-.02em}
+ .module>span:not(.ordinal){font-size:clamp(.94rem,1.95dvh,1.06rem)}
+ .module .action{margin-top:.25rem;font-size:1rem}
+ .modules:not(:has(.module:nth-child(2 of :not([hidden])))){flex-grow:0}
+ .modules:not(:has(.module:nth-child(2 of :not([hidden])))) .module{min-height:clamp(160px,28dvh,220px)}
+ .hub-gestion-acceso{margin:0;padding:0;flex:0 0 auto}
+ .hub-gestion-acceso a{display:flex;justify-content:center;min-height:46px;padding:.5rem .65rem;font-size:1rem}
+ #hub-home>p{margin:0;font-size:.94rem}
+ #hub-home>p:empty{display:none}
+ #hub-login{padding:.8rem}
+ .login-card{padding:clamp(1rem,4dvh,1.7rem)}
+ #hub-login-form{gap:.6rem}
+ #hub-login-form input:not([type=checkbox]),#hub-login-form>button{min-height:48px}
+}
+@media (orientation:landscape) and (max-height:520px) and (pointer:coarse),
+       (orientation:landscape) and (max-height:480px) and (max-width:1000px) {
+ .mast{gap:.4rem;padding:.28rem .65rem}
+ .mast .logo{font-size:1.1rem}
+ .mast button{font-size:.85rem;min-height:44px;padding:.3rem .55rem}
+ #hub-home:not([hidden]){width:100%;min-height:0;display:flex;flex-direction:column;gap:.5rem;padding:.55rem max(.7rem,env(safe-area-inset-right)) max(.55rem,env(safe-area-inset-bottom)) max(.7rem,env(safe-area-inset-left))}
+ #hub-home .hero{margin:0;flex:0 0 auto}
+ #hub-home .hero h1{font-size:1.5rem;margin:.1rem 0}
+ .modules{flex:1 0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+ .module{min-height:145px;padding:.72rem;align-content:center;grid-template-rows:auto auto auto auto;gap:.32rem;line-height:1.25}
+ .module strong{font-size:clamp(1.3rem,3.1vw,1.65rem);line-height:1.15}
+ .module .ordinal{font-size:.76rem;letter-spacing:.04em}
+ .module>span:not(.ordinal){font-size:.94rem}
+ .module .action{font-size:.94rem}
+ .modules:not(:has(.module:nth-child(3 of :not([hidden])))){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .modules:not(:has(.module:nth-child(2 of :not([hidden])))){grid-template-columns:minmax(0,1fr)}
+ .hub-gestion-acceso{margin:0;padding:0;flex:0 0 auto}
+ .hub-gestion-acceso a{display:flex;justify-content:center;min-height:44px;padding:.3rem .65rem;font-size:.95rem}
+ #hub-home>p{margin:0;font-size:.9rem}
+ #hub-home>p:empty{display:none}
+}
+@media (max-width:650px) and (orientation:portrait) and (max-height:700px){
+ #hub-home:not([hidden]){gap:.45rem;padding-block:.55rem}
+ .modules{gap:.45rem}
+ .module{min-height:113px;padding-block:.52rem}
+}
