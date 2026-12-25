@@ -21,7 +21,7 @@ const mock=()=>{
  from(table){let id;return {select(){return this},not(){return this},eq(k,v){id=v;return this},then(resolve){resolve({data:[]})},limit(){return {data:[]}},order(){return {data:filas}},maybeSingle(){return {data:snapshots[id]||null}}};}
  }}};
 };
-(async()=>{const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
+(async()=>{const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),headless:true,args:['--disable-background-networking']});
 try{for(const mobile of [false,true]){
  const ctx=await browser.newContext({serviceWorkers:'block',isMobile:mobile,hasTouch:mobile,viewport:mobile?{width:360,height:640}:{width:1366,height:900}});
  const p=await ctx.newPage();p.on('dialog',d=>d.accept());p.setDefaultTimeout(30000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
@@ -93,7 +93,7 @@ try{for(const mobile of [false,true]){
  await modal.getByText(/2 lecturas/).waitFor();assert.equal(await p.evaluate(()=>window.pruebaNueva.calls.length),0);
  await modal.getByRole('button',{name:'Crear y cargar ensayo'}).click();
  await f.locator('#dalbuseed-actual').filter({hasText:'Prueba importada'}).waitFor();
- assert.equal(await p.evaluate(()=>window.pruebaNueva.calls.length),1);
+ assert.equal(await p.evaluate(()=>window.pruebaNueva.calls.length),1);await f.locator('[data-home-view=setup]').click();
  assert.match(await f.locator('#seed-inicios [data-estado=VE]').innerText(),/13\/09/);
  assert.match(await f.locator('#seed-inicios [data-estado=V1]').innerText(),/16\/09/);
  await f.locator('.tabs [data-view=capture]').click();await f.locator('#pots button').first().waitFor();

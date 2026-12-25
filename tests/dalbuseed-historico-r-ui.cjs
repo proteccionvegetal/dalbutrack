@@ -47,7 +47,7 @@ const exec=promisify(execFile),helper=process.env.R_PUBLIC_FETCH;
  });
  const p=await ctx.newPage();p.setDefaultTimeout(22000);const errors=[];p.on('pageerror',e=>errors.push(e.message));
  await p.goto(origin+'#dalbuseed');await p.fill('#hub-email','prueba@example.test');await p.fill('#hub-password','ficticia');await p.press('#hub-password','Enter');
- const f=p.frameLocator('iframe:visible'),normal=process.env.TEST_NORMAL==='1';if(normal)await f.getByText('Ensayo normal',{exact:true}).click();else await f.locator('button[data-historico="99"]').click();await f.locator('#setup:not([hidden])').waitFor();
+ const f=p.frameLocator('iframe:visible'),normal=process.env.TEST_NORMAL==='1';if(normal)await f.getByText('Ensayo normal',{exact:true}).click();else await f.locator('button[data-historico="99"]').click();await f.locator('#home:not([hidden])').waitFor();
  await f.locator('.tabs button[data-view=analisis]').click();await f.locator('#seed-r-panel-abbott').waitFor();
  const a=f.locator('#seed-r-panel-abbott'),b=f.locator('#seed-r-panel-supervivencia');
  async function resultado(panel,timeout){

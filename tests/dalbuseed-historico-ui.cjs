@@ -22,7 +22,7 @@ for(const [admin,mobile,alias] of [[true,false,false],[true,true,true],[false,fa
  if(!admin){await f.getByText('Ensayo normal',{exact:true}).waitFor();assert.equal(await entry.count(),0);assert.equal(await p.evaluate(()=>window.historicCalls),0);}
  else{
   if(!alias){await entry.waitFor();if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/flujo-selector.png'});await entry.click();}
-  await f.locator('#setup:not([hidden])').waitFor();assert.equal(new URL(p.url()).hash,'#dalbuseed');assert.equal(await p.locator('iframe[src*="historico.html"]').count(),0);
+  await f.locator('#home:not([hidden])').waitFor();await f.locator('[data-home-view=setup]').click();await f.locator('#setup:not([hidden])').waitFor();assert.equal(new URL(p.url()).hash,'#dalbuseed');assert.equal(await p.locator('iframe[src*="historico.html"]').count(),0);
   assert.match(await f.locator('#seed-fin-repeticion').textContent(),/4.320 observaciones/);
   assert.match(await f.locator('#seed-inicios').textContent(),/Una matriz sin fecha/);
   const snap=async name=>{if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/flujo-'+name+'-'+(mobile?'mobile':'desktop')+'.png'});};
@@ -66,17 +66,20 @@ for(const [admin,mobile,alias] of [[true,false,false],[true,true,true],[false,fa
   await f.locator('#pots button').nth(1).click();await f.locator('#seed-round-prev').click();assert.equal(await f.locator('#round').inputValue(),'VE|2');assert.match(await f.locator('#pot-title').textContent(),/Maceta 2/);await f.locator('#seed-round-next').click();assert.match(await f.locator('#pot-title').textContent(),/Maceta 2/);await f.locator('#pots button').first().click();
   await snap('toma');
   await f.locator('.tabs button[data-view=ledger]').click();
-  const ledgerComp=f.locator('#seed-comparar-ledger');await ledgerComp.waitFor();assert.equal(await ledgerComp.locator('.seed-comp-pot').count(),45);
-  await f.locator('#seed-ledger-prev').click();assert.equal(await ledgerComp.locator('[data-tratamiento=testigo] .seed-comp-pot[data-status=dead]').count(),1);
-  await f.locator('#seed-historico-ledger-stage').selectOption('V2');assert.match(await ledgerComp.locator('[data-tratamiento=alta] .seed-comp-date').textContent(),/Sin fecha de matriz/);assert.match(await f.locator('#seed-ledger-time').textContent(),/por tratamiento/);await snap('planilla-comparacion');
-  await f.locator('#seed-historico-ledger-stage').selectOption('VE');await f.locator('#seed-ledger-toggle').click();
-  assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 1080/);
+  assert.equal(await f.locator('#seed-comparar-ledger').count(),0);
+  assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 1080/);assert.equal(await f.locator('#rows tr').first().locator('td').first().textContent(),'Testigo');
+  await f.locator('#seed-ledger-next').click();assert.equal(await f.locator('#rows tr').count(),45);
+  await f.locator('#seed-ledger-next').click();assert.equal(await f.locator('#rows tr').count(),45);assert.equal(await f.locator('[data-ledger-state=dead]').count(),1);
+  await f.locator('#seed-ledger-treatment').selectOption('testigo');assert.equal(await f.locator('#rows tr').count(),15);
   await f.locator('#seed-historico-ledger-stage').selectOption('V2');assert.match(await f.locator('#table-count').textContent(),/V2/);
-  await f.locator('#table-filter').uncheck();assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 4320/);await f.locator('#seed-ledger-page-next').click();assert.match(await f.locator('#seed-ledger-page-info').textContent(),/101–200 de 4320/);await f.locator('#seed-ledger-page-prev').click();if(!mobile&&!process.env.SKIP_FULL_ZIP)await png(f.locator('#seed-planilla-png'),'light','planilla-completa',true);
+  await f.locator('#seed-ledger-treatment').selectOption('alta');await f.locator('#seed-ledger-next').click();assert.equal(await f.locator('#rows tr').count(),15);assert.match(await f.locator('#rows tr').first().textContent(),/Fecha matriz: Sin documentar/);
+  await snap('planilla-filtrada');await png(f.locator('#seed-planilla-png'),'light','planilla-filtrada');await png(f.locator('#seed-planilla-png'),'dark','planilla-filtrada');
+  await f.locator('#seed-ledger-treatment').selectOption('todos');await f.locator('#seed-historico-ledger-stage').selectOption('todos');
+  assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 4320/);await f.locator('#seed-ledger-page-next').click();assert.match(await f.locator('#seed-ledger-page-info').textContent(),/101–200 de 4320/);await f.locator('#seed-ledger-page-prev').click();if(!mobile&&!process.env.SKIP_FULL_ZIP)await png(f.locator('#seed-planilla-png'),'light','planilla-completa',true);
   assert.equal(await f.locator('#dalbu-table-actions').isVisible(),false);
   const waiting=p.waitForEvent('download');await f.locator('#csv').click();const download=await waiting;
   const csv=fs.readFileSync(await download.path(),'utf8');assert.equal(csv.split('\r\n').length,4321);assert.match(csv,/original_serial/);assert.match(csv,/"0.5"/);
-  await f.locator('#table-filter').check();await snap('planilla');
+  await f.locator('#seed-historico-ledger-stage').selectOption('VE');await snap('planilla');
   await f.locator('.tabs button[data-view=report]').click();await f.locator('#seed-historico-report-stage').selectOption('VE');await f.locator('#seed-report-next').click();
   assert.match(await f.locator('#stats').textContent(),/1 muertas \/ 15 observadas/);await f.locator('#seed-report-next').click();assert.match(await f.locator('#stats').textContent(),/0 muertas \/ 15 observadas/);await snap('avance');
   const chart=f.locator('#chart');assert.match(await chart.getAttribute('style'),/rgb\(37, 24, 50\)/);assert.equal(await f.locator('[data-seed-chart-toggle]').count(),0);
@@ -101,11 +104,11 @@ for(const [admin,mobile,alias] of [[true,false,false],[true,true,true],[false,fa
   await snap('supervivencia-estado');await f.locator('#seed-r-abbott').click();assert.equal(await f.locator('#seed-r-panel-abbott').isVisible(),true);
   assert.equal(await p.evaluate(()=>window.seedWrites),0);
   // Switch to ordinary trial in same iframe; no residual historical rows, name or filter.
-  await f.locator('#tagoseed-cambiar').click();await f.getByText('Ensayo normal',{exact:true}).click();await f.locator('#setup:not([hidden])').waitFor();
+  await f.locator('#tagoseed-cambiar').click();await f.getByText('Ensayo normal',{exact:true}).click();await f.locator('#home:not([hidden])').waitFor();
   assert.equal(await f.locator('body').getAttribute('data-seed-historico'),null);assert.equal(await f.locator('#seed-historico-nota').isVisible(),false);
   assert.equal(await f.locator('#rows tr').count(),0);
   // Reopen and prove revocation clears historical view.
-  await f.locator('#tagoseed-cambiar').click();await entry.waitFor();await entry.click();await f.locator('#setup:not([hidden])').waitFor();
+  await f.locator('#tagoseed-cambiar').click();await entry.waitFor();await entry.click();await f.locator('#home:not([hidden])').waitFor();
   await p.evaluate(()=>window.revokeTest());await f.locator('body').evaluate(e=>e.ownerDocument.defaultView.dispatchEvent(new Event('online')));
   await f.getByText('Ensayo normal',{exact:true}).waitFor();assert.equal(await f.locator('button[data-historico]').count(),0);
  }

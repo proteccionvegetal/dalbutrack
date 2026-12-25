@@ -22,15 +22,15 @@ try {for(const [admin,mobile] of [[true,false],[true,true],[false,true]]){
  await page.goto(origin+'#dalbuseed');await page.fill('#hub-email','prueba@example.test');await page.fill('#hub-password','ficticia');await page.press('#hub-password','Enter');
  const f=page.frameLocator('iframe:visible'),button=f.locator('#seed-informe-pdf');
  if(admin){
-  await f.locator('button[data-historico="99"]').click();await f.locator('#setup:not([hidden])').waitFor();await button.waitFor();
+  await f.locator('button[data-historico="99"]').click();await f.locator('#home:not([hidden])').waitFor();await button.waitFor();
   const dl=page.waitForEvent('download');await button.click();const result=await dl;assert.equal(result.suggestedFilename(),'Informe-ficticio.pdf');assert.equal(fs.readFileSync(await result.path(),'utf8'),'%PDF-1.4\nSynthetic test only\n%%EOF');
   await f.locator('#seed-informe-estado').filter({hasText:'Informe descargado.'}).waitFor();
   await page.evaluate(()=>window.reportCorrupt=true);await button.click();await f.locator('#seed-informe-estado').filter({hasText:'No coincide la integridad'}).waitFor();assert.equal(count,1);
   await page.evaluate(()=>window.reportCorrupt=false);
-  await f.locator('#seed-seguir-carga').click();await f.locator('#capture:not([hidden])').waitFor();assert.equal(await f.locator('#seed-comparar-carga .seed-comp-pot').count(),45);
+  await f.locator('[data-home-view=setup]').click();await f.locator('#seed-seguir-carga').click();await f.locator('#capture:not([hidden])').waitFor();assert.equal(await f.locator('#seed-comparar-carga .seed-comp-pot').count(),45);
   assert.ok(await f.locator('html').evaluate(el=>el.scrollWidth<=innerWidth+1&&el.scrollHeight<=innerHeight+1));
   if(process.env.PREVIEW_DIR)await page.screenshot({path:process.env.PREVIEW_DIR+'/informe-'+(mobile?'mobile':'desktop')+'.png'});
-  await f.locator('#tagoseed-cambiar').click();await f.getByText('Ensayo normal',{exact:true}).click();await f.locator('#setup:not([hidden])').waitFor();assert.equal(await button.isVisible(),false);
+  await f.locator('#tagoseed-cambiar').click();await f.getByText('Ensayo normal',{exact:true}).click();await f.locator('#home:not([hidden])').waitFor();assert.equal(await button.isVisible(),false);
   await f.locator('#tagoseed-cambiar').click();await f.locator('button[data-historico="99"]').click();await button.waitFor();await page.evaluate(()=>window.revokeTest());await button.click();await f.getByText('Ensayo normal',{exact:true}).waitFor();assert.equal(count,1);
  }else{await f.getByText('Ensayo normal',{exact:true}).waitFor();assert.equal(await button.isVisible(),false);assert.equal(await page.evaluate(()=>window.reportCalls),0);}
  assert.deepEqual(errors,[]);await ctx.close();console.log('PDF QA PASS',admin?'admin':'no-admin',mobile?'mobile':'desktop');

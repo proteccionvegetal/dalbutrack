@@ -56,10 +56,10 @@ try{
   await opciones.first().click();
   await f.locator('#dalbuseed-actual').filter({hasText:'Prueba A'}).waitFor();
   assert.equal(await f.locator('#product').inputValue(),'thiodicarb');
-  await f.locator('.tabs [data-view=ledger]').click();
-  const matrix=f.locator('#seed-comparar-ledger');await matrix.waitFor();assert.deepEqual(await matrix.locator('.seed-comp-card h3').allTextContents(),['Testigo','Dosis baja','Dosis alta']);
+  await f.locator('.tabs [data-view=capture]').click();await f.locator('#seed-comparar-toggle').click();
+  const matrix=f.locator('#seed-comparar-carga');await matrix.waitFor();assert.deepEqual(await matrix.locator('.seed-comp-card h3').allTextContents(),['Testigo','Dosis baja','Dosis alta']);
   assert.equal(await matrix.locator('.seed-comp-pot').count(),45);assert.equal(await matrix.locator('.seed-comp-pot[data-status=dead]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=pending]').count(),43);
-  await f.locator('#seed-ledger-next').click();assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=weak]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired].pot-done').count(),0);assert.equal(await matrix.locator('.seed-comp-pot[data-state=debil].pot-done').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=pending].pot-done').count(),0);
+  await f.locator('#seed-round-next').click();assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=weak]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired].pot-done').count(),0);assert.equal(await matrix.locator('.seed-comp-pot[data-state=debil].pot-done').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=pending].pot-done').count(),0);
   assert.equal(await matrix.locator('.seed-comp-pot').first().evaluate(el=>getComputedStyle(el).borderRadius),'50%');
 
   if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/comparacion-normal-'+(isMobile?'mobile':'desktop')+'.png'});
@@ -69,9 +69,15 @@ try{
    if(process.env.PREVIEW_DIR)fs.writeFileSync(process.env.PREVIEW_DIR+'/normal-'+type+'-'+theme+'-'+(isMobile?'mobile':'desktop')+'.png',bytes);
   }
   await exportPNG(matrix.getByRole('button',{name:'Descargar PNG',exact:true}),'dark','macetas');await exportPNG(matrix.getByRole('button',{name:'Descargar PNG',exact:true}),'light','macetas');
+  await f.locator('.tabs [data-view=ledger]').click();assert.equal(await f.locator('#rows tr').count(),3);assert.equal(await f.locator('#seed-comparar-ledger').count(),0);
+  await f.locator('#seed-ledger-next').click();assert.equal(await f.locator('#rows tr').count(),2);assert.equal(await f.locator('[data-ledger-state=dead]').count(),1);
+  await f.locator('#seed-ledger-next').click();assert.equal(await f.locator('#rows tr').count(),1);assert.equal(await f.locator('[data-ledger-state=weak]').count(),1);
+  await f.locator('#seed-ledger-treatment').selectOption('testigo');assert.equal(await f.locator('#rows tr').count(),0);
+  await f.locator('#seed-ledger-treatment').selectOption('todos');await f.locator('#seed-ledger-round').selectOption('todos');
+  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/planilla-normal-'+(isMobile?'mobile':'desktop')+'.png'});
   await exportPNG(f.locator('#seed-planilla-png'),'dark','planilla');await exportPNG(f.locator('#seed-planilla-png'),'light','planilla');
 
-  await f.locator('.tabs [data-view=capture]').click();assert.equal(await f.locator('#seed-panel-carga').isVisible(),true);await f.locator('#seed-comparar-toggle').click();assert.equal(await f.locator('#seed-comparar-carga .seed-comp-pot').count(),45);await f.locator('#seed-comparar-toggle').click();assert.equal(await f.locator('#seed-panel-carga').isVisible(),true);
+  await f.locator('.tabs [data-view=capture]').click();assert.equal(await f.locator('#round').inputValue(),'VE|4');await f.locator('#seed-comparar-toggle').click();assert.equal(await f.locator('#seed-panel-carga').isVisible(),true);
   await f.locator('#seed-round-prev').click();
   await f.locator('.tabs [data-view=setup]').click();
   assert.equal(await f.locator('#save-date').isDisabled(),true);
@@ -85,7 +91,7 @@ try{
   await opciones.nth(1).click();
   await f.locator('#dalbuseed-actual').filter({hasText:'Prueba B'}).waitFor();
   assert.equal(await f.locator('#product').inputValue(),'tiametoxam');
-  assert.equal(await f.locator('.tabs button').first().getAttribute('data-view'),'setup');
+  assert.equal(await f.locator('.tabs button').first().getAttribute('data-view'),'home');await f.locator('[data-home-view=setup]').click();
   await f.locator('#setup').waitFor();
   if(!isMobile){const calendar=await f.locator('#setup').evaluate(el=>({w:el.clientWidth,viewport:innerWidth}));assert.ok(calendar.w>=calendar.viewport*.87,JSON.stringify(calendar));}
 
