@@ -908,3 +908,38 @@ body.seed-menu .brand-row>.seed-brand-subtitle{
  /* Reduce unos píxeles de la fila principal, sin desplazar los controles de navegación. */
  body.seed-menu[data-en-vivo=si] .brand-row>#dalbu-volver-al-panel{min-height:38px!important}
 }
+
+/* Captura apaisada en teléfono: ronda, macetas y estados simultáneos.
+   Mantener los botones circulares y las acciones originales. */
+@media(orientation:landscape) and (max-height:480px) and (max-width:1000px){
+ body.seed-menu[data-en-vivo=si][data-view=capture] .brand-row{display:flex;gap:.35rem;padding:.1rem 0;min-height:0}
+ body.seed-menu[data-en-vivo=si][data-view=capture] .brand-row>.seed-brand-subtitle{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:.64rem}
+ body.seed-menu[data-en-vivo=si][data-view=capture] #dalbu-volver-al-panel{min-height:30px!important;font-size:.76rem}
+ body[data-en-vivo=si][data-view=capture] .tabs button{min-height:30px;font-size:.79rem}
+ body[data-en-vivo=si][data-view=capture] .esp-page-footer{display:none}
+ body[data-en-vivo=si][data-view=capture]>.seed-launch{padding-block:.04rem}
+ body[data-en-vivo=si][data-view=capture] main{padding-block:.14rem;justify-content:flex-start}
+ #capture.layout{gap:.3rem}
+ #capture .panel{padding:.3rem .38rem}
+ #capture .round-panel{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:.25rem}
+ #capture .round-heading,#capture .capture-head h2{font-size:.9rem;margin:0}
+ #capture .round-panel h3{font-size:.75rem;margin:0}
+ #capture .stage,#capture .group{gap:.18rem;margin:.12rem 0}
+ #capture .stage button,#capture .group button{min-height:29px;font-size:.78rem;padding:.1rem .2rem}
+ #capture #seed-comparar-toggle{min-height:32px;font-size:.78rem;padding:.2rem}
+ #capture .seed-round-stepper button{min-height:30px}
+ #capture .seed-round-current{padding:.12rem}
+ #capture #pot-title,#capture #pot-status{font-size:.78rem}
+ #capture .pots,#capture:has(#save:not([hidden])) .pots{grid-template-columns:repeat(8,minmax(0,1fr));gap:.18rem;margin:.12rem 0}
+ #capture .pots button,#capture:has(#save:not([hidden])) .pots button{width:min(100%,32px);height:32px;min-height:0;font-size:.87rem}
+ #capture .capture-head .bar button{min-height:28px;font-size:.72rem;padding:.1rem .25rem}
+ #capture .capture-actions .insect-title{display:none}
+ #capture .capture-actions{margin:.12rem 0 0}
+ #capture .capture-actions .states{grid-template-columns:repeat(2,minmax(0,1fr));gap:.17rem;margin:.12rem 0}
+ #capture .capture-actions .states button{min-height:30px;font-size:.76rem;line-height:1.08;padding:.12rem}
+ #capture .capture-actions .save{min-height:30px;font-size:.76rem;padding:.12rem;margin:.12rem 0 0}
+ #capture #batch-state,#capture #save-status,#capture #last,#capture #weak-key{font-size:.69rem;line-height:1.1;margin:.12rem 0}
+}
+@media(orientation:landscape) and (max-height:480px) and (max-width:1000px){
+ body.seed-menu[data-en-vivo=si][data-view=capture] .brand-row>.brand-tools{margin-inline-start:auto}
+}

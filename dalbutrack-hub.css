@@ -178,3 +178,11 @@ dialog form[method=dialog]{display:flex;justify-content:flex-end;flex-wrap:wrap;
  #hub-login-form .remember{padding:.18rem 0}
  #hub-login-form input:not([type=checkbox]),#hub-login-form>button{min-height:2.75rem}
 }
+
+/* Mantener las coordenadas de los módulos y sus breakpoints nativos en
+   un teléfono con viewport artificialmente ancho. El marco sigue llenando
+   el espacio visible y los eventos táctiles usan la transformación real. */
+#hub-module[data-marco-movil="si"] iframe{
+ width:var(--marco-ancho);height:var(--marco-alto);
+ transform:scale(var(--marco-escala));transform-origin:top left;
+}
