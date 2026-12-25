@@ -3,7 +3,7 @@ import {createRequire} from 'node:module';
 import fs from 'node:fs';
 const {chromium}=createRequire(import.meta.url)('playwright');
 const origin='http://127.0.0.1:43578/';
-const browser=await chromium.launch({channel:'chrome',headless:true,args:['--disable-background-networking']});
+const browser=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'}),headless:true,args:['--disable-background-networking']});
 const mock=()=>{
  const user={id:'aaaa0000-0000-4000-8000-000000000000',email:'prueba@example.test'};
  const ensayo=(n,nombre,producto)=>({id:'11111111-0000-4000-9000-00000000000'+n,nombre,producto});
@@ -12,6 +12,7 @@ const mock=()=>{
  window.pruebaSeed={get logins(){return logins},lecturas};
  window.supabase={createClient(){
   if(window!==parent)throw Error('Hub session required');
+  const sample=(h,g,n,state)=>({p:'thiodicarb',s:'VE',h,d:1,g,n,state,at:'2026-12-21T13:00:00Z',user:'Prueba',note:''});const sampleRows=Object.fromEntries([sample(2,'testigo',1,'muerta'),sample(2,'baja',1,'viva_planta'),sample(4,'alta',2,'debil_planta')].map(x=>[[x.p,x.s,x.h,x.g,x.n].join('|'),x]));
   const integrantes=[{ensayo_id:filas[0].id,rol:'lectura',puede_cargar:true},{ensayo_id:filas[1].id,rol:'lectura',puede_calendario:true}];
   return {
    auth:{onAuthStateChange(){},signInWithPassword:async()=>{logins++;return {data:{user}}},getUser:async()=>({data:{user}})},
@@ -22,7 +23,7 @@ const mock=()=>{
     then(resolve){resolve({data:table==='dalbuseed_integrantes'&&id===user.id?integrantes:[]})},
     limit(){return {data:integrantes.slice(0,1)}},
     order(){return {data:filas}},
-    maybeSingle(){lecturas.push(id);assertAuthorized(id);return {data:id===filas[0].id?{revision:1,estado:{protocol2:true,plan:{},dates:{VE:'2026-12-21T09:00'},rows:{}}}:{revision,estado:configured||{}}}}
+    maybeSingle(){lecturas.push(id);assertAuthorized(id);return {data:id===filas[0].id?{revision:1,estado:{protocol2:true,plan:{},dates:{VE:'2026-12-21T09:00'},rows:sampleRows}}:{revision,estado:configured||{}}}}
    }}
   };
   function assertAuthorized(id){if(!integrantes.some(x=>x.ensayo_id===id))throw Error('Unassigned trial')}
@@ -55,6 +56,23 @@ try{
   await opciones.first().click();
   await f.locator('#dalbuseed-actual').filter({hasText:'Prueba A'}).waitFor();
   assert.equal(await f.locator('#product').inputValue(),'thiodicarb');
+  await f.locator('.tabs [data-view=ledger]').click();
+  const matrix=f.locator('#seed-comparar-ledger');await matrix.waitFor();assert.deepEqual(await matrix.locator('.seed-comp-card h3').allTextContents(),['Testigo','Dosis baja','Dosis alta']);
+  assert.equal(await matrix.locator('.seed-comp-pot').count(),45);assert.equal(await matrix.locator('.seed-comp-pot[data-status=dead]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=pending]').count(),43);
+  await f.locator('#seed-ledger-next').click();assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=weak]').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=retired].pot-done').count(),0);assert.equal(await matrix.locator('.seed-comp-pot[data-state=debil].pot-done').count(),1);assert.equal(await matrix.locator('.seed-comp-pot[data-status=pending].pot-done').count(),0);
+  assert.equal(await matrix.locator('.seed-comp-pot').first().evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+
+  if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/comparacion-normal-'+(isMobile?'mobile':'desktop')+'.png'});
+  async function exportPNG(action,theme,type){
+   await action.click();const dlg=f.locator('dialog[aria-label="Exportar imagen PNG"][open]');await dlg.waitFor();await dlg.locator('input[value="'+theme+'"]').check();
+   const pending=p.waitForEvent('download',{timeout:90000});await dlg.getByRole('button',{name:'Descargar',exact:true}).click();const dl=await pending,bytes=fs.readFileSync(await dl.path());assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.ok(bytes.readUInt32BE(16)>1200);await dlg.waitFor({state:'hidden'});
+   if(process.env.PREVIEW_DIR)fs.writeFileSync(process.env.PREVIEW_DIR+'/normal-'+type+'-'+theme+'-'+(isMobile?'mobile':'desktop')+'.png',bytes);
+  }
+  await exportPNG(matrix.getByRole('button',{name:'Descargar PNG',exact:true}),'dark','macetas');await exportPNG(matrix.getByRole('button',{name:'Descargar PNG',exact:true}),'light','macetas');
+  await exportPNG(f.locator('#seed-planilla-png'),'dark','planilla');await exportPNG(f.locator('#seed-planilla-png'),'light','planilla');
+
+  await f.locator('.tabs [data-view=capture]').click();assert.equal(await f.locator('#seed-panel-carga').isVisible(),true);await f.locator('#seed-comparar-toggle').click();assert.equal(await f.locator('#seed-comparar-carga .seed-comp-pot').count(),45);await f.locator('#seed-comparar-toggle').click();assert.equal(await f.locator('#seed-panel-carga').isVisible(),true);
+  await f.locator('#seed-round-prev').click();
   await f.locator('.tabs [data-view=setup]').click();
   assert.equal(await f.locator('#save-date').isDisabled(),true);
   assert.equal(await f.locator('#seed-reloj-abrir').isDisabled(),true);
@@ -149,6 +167,7 @@ try{
   assert.equal(await p.evaluate(()=>pruebaSeed.logins),1);
   assert.deepEqual(await p.evaluate(()=>pruebaSeed.lecturas.map(id=>id.at(-1)).filter((x,i,a)=>!i||x!==a[i-1])),['1','2','1']);
   await f.locator('.tabs [data-view=capture]').click();
+  await f.locator('#groups button').filter({hasText:'Dosis alta'}).click();
   await f.locator('[data-answer=debil_planta]').click();
   assert.match(await f.locator('#pots button').nth(0).getAttribute('aria-label'),/Viva en planta · débil/);
   await f.locator('[data-answer=debil_fuera]').click();

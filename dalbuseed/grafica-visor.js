@@ -55,6 +55,27 @@
     const name = options.filename || link?.download || (url.endsWith(".png") ? "DalbuSeed-grafica.png" : "DalbuSeed-Abbott.svg");
     return {url,downloadUrl:original,owned:false,filename:sanitize(name)};
   };
+  const lightColors = new Map([["#251832","#faf5ff"],["#f4e6fa","#382443"],["#715779","#ded1e9"],["#e5b5ff","#75449f"],["#ff7eac","#b63570"],["#ffd2b1","#ab571d"]]);
+  function exportPNG(source,options={}){
+    if(!window.DalbuSeedPNG)return;
+    const guard=window.DalbuSeedCaptura?.exportGuard?.();
+    const check=async()=>source.isConnected&&(!guard||await guard());
+    return DalbuSeedPNG.choose(async tema=>{
+      let svgText,svgUrl;
+      const legends=typeof options.legend==='function'?options.legend():[];
+      if(source.namespaceURI===NS){
+        svgText=await serialize(source).text();
+        if(tema==='light'){
+          // Only replace the exact native color palette. No global filter or change of data.
+          svgText=svgText.replace(/rgb\(37, 24, 50\)/g,'#251832').replace(/#[0-9a-f]{6}/gi,c=>lightColors.get(c.toLowerCase())||c);
+        }
+      }else{
+        svgUrl=source.dataset.rOriginal?(tema==='light'?source.dataset.rClaro:source.dataset.rOscuro):source.getAttribute('src');
+        if(!svgUrl)throw Error('No se generó esa variante en R. Reintentá el análisis.');
+      }
+      return DalbuSeedPNG.graph({title:options.title?.()||titleOf(source),subtitle:document.getElementById('dalbuseed-actual')?.textContent?.trim()||'',svgText,svgUrl,caption:typeof options.caption==='function'?options.caption():'',legend:legends.map(l=>({...l,color:tema==='light'?(lightColors.get(l.color?.trim().toLowerCase())||l.color):l.color})),filename:(source.namespaceURI===NS?(options.filename||'DalbuSeed-mortalidad-observada.svg'):(objectFor(source,options)?.filename||'DalbuSeed-grafica.svg')).replace(/\.[^.]+$/,'.png')},tema);
+    },check);
+  }
   const sendDownload = obj => {
     const a = el("a"); a.href = obj.downloadUrl||obj.url; a.download = obj.filename;
     document.body.append(a); a.click(); a.remove();
@@ -84,7 +105,7 @@
     const plus=button("+",()=>resetZoom(Math.min(4,scale+.25)));
     plus.setAttribute("aria-label","Acercar gráfica");
     download=button("Descargar",()=>{if(current)sendDownload(current.source.namespaceURI===NS?objectFor(current.source,current.options):current.object)});
-    toolbar.append(minus,zoom,plus,button("Ajustar",()=>resetZoom(1)),download);
+    toolbar.append(minus,zoom,plus,button("Ajustar",()=>resetZoom(1)),download);if(window.DalbuSeedPNG)toolbar.append(button("Descargar PNG",()=>{if(current)exportPNG(current.source,current.options);}));
     caption=el("div",null,"dalbu-graf-caption");
     const tools=el("div");tools.append(toolbar,caption);
     plot=el("div",null,"dalbu-graf-pane");plot.tabIndex=0;plot.setAttribute("aria-label","Gráfica ampliada; desplazar dentro del visor");
@@ -113,11 +134,11 @@
     const actions=el("div",null,"dalbu-graf-actions");
     const expand=button("Ampliar gráfica",()=>open(source,options));
     const save=button("Descargar SVG",()=>{const obj=objectFor(source,options);if(obj)sendDownload(obj);});
-    actions.append(expand,save);
+    actions.append(expand,save);const png=window.DalbuSeedPNG?button("Descargar PNG",()=>exportPNG(source,options)):null;if(png)actions.append(png);
     const update=()=>{
       const isSvg=source.namespaceURI===NS;
       const hasSrc=isSvg||Boolean(source.getAttribute("src")&&safeUrl(source.getAttribute("src")));
-      expand.disabled=save.disabled=!hasSrc;
+      expand.disabled=save.disabled=!hasSrc;if(png)png.disabled=!hasSrc;
       const original=[...(source.parentElement?.querySelectorAll("a[download]")||[])].find(a=>a.href===source.src);
       if(!isSvg&&(original?.download.toLowerCase().endsWith(".png")||source.src?.endsWith(".png")))save.textContent="Descargar PNG";
     };

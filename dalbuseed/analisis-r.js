@@ -160,7 +160,7 @@
     let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual, disposed=false, cancelRun=null,failedCsv=null;
     const aplicarTema = () => {
       if(!config.seedLayout)return;
-      const claro=document.body.dataset.seedChartTheme==="light";
+      const claro=false;
       for(const im of contents.querySelectorAll("img[data-r-original]")){
         const url=claro?im.dataset.rClaro:im.dataset.rOscuro;im.src=url||im.dataset.rOriginal;
       }
@@ -219,6 +219,7 @@
           }
           wrap.append(table); area.append(wrap);
           if(rows.length>101)area.append(make("p","Se muestran 100 filas. El CSV incluye el resultado completo."));
+          if(config.seedLayout&&window.DalbuSeedPNG&&rows.length)area.append(DalbuSeedPNG.button('Tabla PNG',(tema,progress)=>DalbuSeedPNG.table({title:x.label,subtitle:config.exportTitle?.()||'DalbuSeed · Resultados R',headers:rows[0],rows:rows.slice(1),filename:x.file.replace(/\.csv$/,'.png')},tema,progress),config.authorizeExport?.()));
         } else if (["png","svg"].includes(x.type)) {
           const im=make("img"); im.alt=x.label;im.src=url;
           if(config.seedLayout&&x.type==="svg"){

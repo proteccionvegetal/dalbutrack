@@ -63,16 +63,20 @@ const exec=promisify(execFile),helper=process.env.R_PUBLIC_FETCH;
  await resultado(a,125000);
  const svg=a.locator('img[alt="Gráfico de mortalidad corregida (Abbott)"]');await svg.waitFor();assert.ok(await svg.evaluate(im=>im.decode().then(()=>im.naturalWidth>0)));
  const theme=async im=>{const x=await im.evaluate(n=>({src:n.src,original:n.dataset.rOriginal,dark:n.dataset.rOscuro,light:n.dataset.rClaro}));assert.ok(x.dark&&x.light&&x.original&&x.dark!==x.light&&x.original!==x.dark&&x.original!==x.light);return x;};
- const toggle=f.locator('#analisis [data-seed-chart-toggle]');
+ async function exportPNG(action,tema,name,allowZip=false){
+  await action.click();const d=f.locator('dialog[aria-label="Exportar imagen PNG"][open]');await d.waitFor();await d.locator('input[value="'+tema+'"]').check();const pending=p.waitForEvent('download',{timeout:180000});await d.getByRole('button',{name:'Descargar',exact:true}).click();const dl=await pending,bytes=fs.readFileSync(await dl.path());assert.ok(bytes.subarray(1,4).toString()==='PNG'||allowZip&&bytes.subarray(0,2).toString()==='PK');if(bytes.subarray(1,4).toString()==='PNG')assert.ok(bytes.readUInt32BE(16)>1200);await d.waitFor({state:'hidden'});if(process.env.PREVIEW_DIR&&bytes.subarray(1,4).toString()==='PNG')fs.writeFileSync(process.env.PREVIEW_DIR+'/R-export-'+(normal?'normal-':'')+name+'-'+tema+'.png',bytes);
+ }
+ assert.equal(await f.locator('[data-seed-chart-toggle]').count(),0);
  const x=await theme(svg);assert.equal(x.src,x.dark);
  const codes=await svg.evaluate(async n=>[await(await fetch(n.dataset.rOscuro)).text(),await(await fetch(n.dataset.rClaro)).text(),await(await fetch(n.dataset.rOriginal)).text()]);
  assert.match(codes[0],/#251832/);assert.match(codes[1],/#faf5ff/);assert.match(codes[2],/#fff/);
- await toggle.click();assert.equal(await svg.getAttribute('src'),x.light);await svg.evaluate(im=>im.decode());await snap((normal?'normal-':'')+'Abbott-claro');
- await toggle.click();assert.equal(await svg.getAttribute('src'),x.dark);await svg.evaluate(im=>im.decode());
+ const pngAbbott=svg.locator('xpath=..').getByRole('button',{name:'Descargar PNG',exact:true});
+ await exportPNG(pngAbbott,'light','Abbott');await exportPNG(pngAbbott,'dark','Abbott');assert.equal(await svg.getAttribute('src'),x.dark);
+
  assert.equal(await a.locator('details.r-seed-csv[open]').count(),0);
  assert.ok(await svg.evaluate(i=>i.getBoundingClientRect().width<=innerWidth&&i.getBoundingClientRect().height>100));
  await snap(normal?'normal-Abbott':'Abbott');
- await comprobar(a,'mortalidad_corregida_abbott.svg',/<svg/);await comprobar(a,'mortalidad_corregida_abbott.csv',/Mortalidad/);
+ await comprobar(a,'mortalidad_corregida_abbott.svg',/<svg/);await comprobar(a,'mortalidad_corregida_abbott.csv',/Mortalidad/);const csvArea=a.locator('a[download="mortalidad_corregida_abbott.csv"]').locator('xpath=..');await exportPNG(csvArea.getByRole('button',{name:'Tabla PNG',exact:true}),'light','tabla-abbott',true);
  const pdf=async(panel,label)=>{const area=panel.locator('details').filter({hasText:label});if(await area.getAttribute('open')===null)await area.locator('summary').click();const link=area.getByRole('link',{name:'Ver o guardar PDF'});assert.equal(await link.evaluate(async a=>new TextDecoder().decode((new Uint8Array(await (await fetch(a.href)).arrayBuffer())).slice(0,4))),'%PDF');};
  await pdf(a,'Gráfico de mortalidad observada en PDF');
  // R chart viewer must preserve natural proportions and permit enlargement.
@@ -82,7 +86,8 @@ const exec=promisify(execFile),helper=process.env.R_PUBLIC_FETCH;
  await b.locator('.r-seed-status').filter({hasText:/Calculando supervivencia|Descargando e instalando|Resultados calculados/}).waitFor();await snap(normal?'normal-cargando-supervivencia':'cargando-supervivencia');
  await resultado(b,650000);
  const surv=b.locator('img[alt="Curvas de supervivencia (Turnbull)"]');await surv.waitFor();assert.ok(await surv.evaluate(im=>im.decode().then(()=>im.naturalWidth>0)));
- const sv=await theme(surv);assert.equal(sv.src,sv.dark);await toggle.click();assert.equal(await surv.getAttribute('src'),sv.light);await surv.evaluate(im=>im.decode());await snap((normal?'normal-':'')+'supervivencia-claro');await toggle.click();assert.equal(await surv.getAttribute('src'),sv.dark);await surv.evaluate(im=>im.decode());
+ const sv=await theme(surv);assert.equal(sv.src,sv.dark);const pngSurv=surv.locator('xpath=..').getByRole('button',{name:'Descargar PNG',exact:true});await exportPNG(pngSurv,'light','supervivencia');await exportPNG(pngSurv,'dark','supervivencia');assert.equal(await surv.getAttribute('src'),sv.dark);
+
  await snap(normal?'normal-supervivencia':'supervivencia');await pdf(b,'Gráfico de supervivencia en PDF');
  if(!normal){const km=b.locator('img[alt="Kaplan–Meier por detección (sensibilidad)"]');await km.waitFor();assert.ok(await km.evaluate(im=>im.decode().then(()=>im.naturalWidth>0)));await pdf(b,'Kaplan–Meier en PDF');}
  const salidas=[['supervivencia.svg',/<svg/],['supervivencia_curvas.csv',/Supervivencia/],['ggplot_observada.svg',/<svg/],['ggplot_abbott.svg',/<svg/]];

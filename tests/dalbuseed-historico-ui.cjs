@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright');
 const origin='http://127.0.0.1:43596/';
+const {execFileSync}=require('node:child_process');
 function mock(admin){
  let allowed=admin;
  const user={id:'aaaa0000-0000-4000-8000-000000000000',email:'prueba@example.test'},live='11111111-0000-4000-9000-000000000002';
@@ -25,8 +26,33 @@ for(const [admin,mobile,alias] of [[true,false,false],[true,true,true],[false,fa
   assert.match(await f.locator('#seed-fin-repeticion').textContent(),/4.320 observaciones/);
   assert.match(await f.locator('#seed-inicios').textContent(),/Una matriz sin fecha/);
   const snap=async name=>{if(process.env.PREVIEW_DIR)await p.screenshot({path:process.env.PREVIEW_DIR+'/flujo-'+name+'-'+(mobile?'mobile':'desktop')+'.png'});};
-  await snap('calendario');
+  async function png(action,theme,name,zip=false){
+   await action.click();const d=f.locator('dialog[aria-label="Exportar imagen PNG"][open]');await d.waitFor();if(zip)assert.match(await d.locator('[role=status]').textContent(),/4320.*TODO.*100 MB/);await d.locator('input[name="seed-png-theme"][value="'+theme+'"]').check();
+   if(process.env.PREVIEW_DIR&&name==='macetas')await snap('exportar-dialogo');
+   const pending=p.waitForEvent('download',{timeout:360000});await d.getByRole('button',{name:'Descargar',exact:true}).click();const timer=zip?setInterval(async()=>{try{console.log('Avance ZIP:',await d.locator('[role=status]').textContent({timeout:100}));}catch{}},15000):null;
+   let download;try{download=await pending;}finally{if(timer)clearInterval(timer);}const bytes=fs.readFileSync(await download.path());
+   if(zip){assert.equal(bytes.subarray(0,2).toString(),'PK');const checked=execFileSync('python',['-c','import zipfile,sys,json,struct; z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None; names=z.namelist(); ps=[x for x in names if x.endswith(".png")]; assert len(ps)>1; assert all(z.read(x)[:8]==b"\\x89PNG\\r\\n\\x1a\\n" for x in ps); m=json.loads(z.read("manifest.json")); assert m["totalRows"]==4320; assert m["pageCount"]==len(ps); ranges=m["pages"]; assert ranges[0]["firstRow"]==1 and ranges[-1]["lastRow"]==4320; assert all(a["lastRow"]+1==b["firstRow"] for a,b in zip(ranges,ranges[1:])); print(len(ps),m["totalRows"])',await download.path()],{encoding:'utf8'});console.log('ZIP completo',checked);}
+   else{assert.equal(bytes.subarray(1,4).toString(),'PNG');assert.ok(bytes.readUInt32BE(16)>=1200&&bytes.readUInt32BE(20)>=500,download.suggestedFilename());}
+   if(process.env.PREVIEW_DIR&&zip)fs.writeFileSync(process.env.PREVIEW_DIR+'/planilla-4320-prueba.zip',bytes);
+   if(process.env.PREVIEW_DIR&&!zip)fs.writeFileSync(process.env.PREVIEW_DIR+'/descarga-'+name+'-'+theme+'-'+(mobile?'mobile':'desktop')+'.png',bytes);
+   await d.waitFor({state:'hidden'});assert.equal(await f.locator('body').getAttribute('data-seed-chart-theme'),'dark');
+  }
+
+  await snap('calendario');await png(f.locator('#seed-cal-png'),'dark','calendario');await png(f.locator('#seed-cal-png'),'light','calendario');
   await f.locator('#seed-seguir-carga').click();await f.locator('#capture:not([hidden])').waitFor();
+  const comp=f.locator('#seed-comparar-carga');await comp.waitFor();assert.deepEqual(await comp.locator('.seed-comp-card h3').allTextContents(),['Testigo','Dosis baja','Dosis alta']);
+  assert.deepEqual(await comp.locator('.seed-comp-card').evaluateAll(cards=>cards.map(c=>c.querySelectorAll('.seed-comp-pot').length)),[15,15,15]);
+  assert.equal(await comp.locator('.seed-comp-pot[data-status=alive]').count(),45);
+  assert.equal(await comp.locator('.seed-comp-pot.pot-done').count(),45);
+  const style=await comp.locator('.seed-comp-pot').first().evaluate(el=>({num:el.textContent,r:getComputedStyle(el).borderRadius,tick:getComputedStyle(el,'::after').content,w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height}));
+  assert.equal(style.num,'1');assert.equal(style.r,'50%');assert.match(style.tick,/✓/);assert.ok(style.w>=34&&Math.abs(style.w-style.h)<1,JSON.stringify(style));
+
+  await f.locator('#seed-round-next').click();assert.equal(await comp.locator('[data-tratamiento=testigo] .seed-comp-pot[data-status=dead][data-state=muerta].pot-done').count(),1);
+  await snap('comparacion');await png(comp.getByRole('button',{name:'Descargar PNG',exact:true}),'dark','macetas');await png(comp.getByRole('button',{name:'Descargar PNG',exact:true}),'light','macetas');assert.equal(await comp.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(37, 24, 50)');
+  await f.locator('#seed-round-next').click();assert.equal(await comp.locator('[data-tratamiento=testigo] .seed-comp-pot[data-status=dead]').count(),0);
+  const geometryComp=await comp.evaluate(el=>({bottom:el.getBoundingClientRect().bottom,viewport:innerHeight,width:document.documentElement.scrollWidth,vw:innerWidth,scroll:document.documentElement.scrollHeight}));
+  assert.ok(geometryComp.bottom<=geometryComp.viewport+2&&geometryComp.width<=geometryComp.vw+1&&geometryComp.scroll<=geometryComp.viewport+2,JSON.stringify(geometryComp));
+  await f.locator('#seed-round-prev').click();await f.locator('#seed-round-prev').click();await f.locator('#seed-comparar-toggle').click();
   assert.equal(await f.locator('#pots button').count(),15);assert.match(await f.locator('#round option').first().textContent(),/0.5 h/);
   assert.equal(await f.locator('[data-answer=viva]').isDisabled(),true);assert.equal(await f.locator('#save').isVisible(),false);
   assert.equal(await f.locator('#seed-round-prev').isDisabled(),true);await f.locator('#seed-round-next').click();assert.equal(await f.locator('#round').inputValue(),'VE|2');assert.match(await f.locator('#pots button').first().getAttribute('data-state'),/muerta/);
@@ -39,19 +65,26 @@ for(const [admin,mobile,alias] of [[true,false,false],[true,true,true],[false,fa
   assert.ok(geometry.noteTop-geometry.mainTop<20&&geometry.roundTop-geometry.mainTop<60,JSON.stringify(geometry));
   await f.locator('#pots button').nth(1).click();await f.locator('#seed-round-prev').click();assert.equal(await f.locator('#round').inputValue(),'VE|2');assert.match(await f.locator('#pot-title').textContent(),/Maceta 2/);await f.locator('#seed-round-next').click();assert.match(await f.locator('#pot-title').textContent(),/Maceta 2/);await f.locator('#pots button').first().click();
   await snap('toma');
-  await f.locator('.tabs button[data-view=ledger]').click();assert.equal(await f.locator('#rows tr').count(),1080);
+  await f.locator('.tabs button[data-view=ledger]').click();
+  const ledgerComp=f.locator('#seed-comparar-ledger');await ledgerComp.waitFor();assert.equal(await ledgerComp.locator('.seed-comp-pot').count(),45);
+  await f.locator('#seed-ledger-prev').click();assert.equal(await ledgerComp.locator('[data-tratamiento=testigo] .seed-comp-pot[data-status=dead]').count(),1);
+  await f.locator('#seed-historico-ledger-stage').selectOption('V2');assert.match(await ledgerComp.locator('[data-tratamiento=alta] .seed-comp-date').textContent(),/Sin fecha de matriz/);assert.match(await f.locator('#seed-ledger-time').textContent(),/por tratamiento/);await snap('planilla-comparacion');
+  await f.locator('#seed-historico-ledger-stage').selectOption('VE');await f.locator('#seed-ledger-toggle').click();
+  assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 1080/);
   await f.locator('#seed-historico-ledger-stage').selectOption('V2');assert.match(await f.locator('#table-count').textContent(),/V2/);
-  await f.locator('#table-filter').uncheck();assert.equal(await f.locator('#rows tr').count(),4320);
+  await f.locator('#table-filter').uncheck();assert.equal(await f.locator('#rows tr').count(),100);assert.match(await f.locator('#seed-ledger-page-info').textContent(),/100 de 4320/);await f.locator('#seed-ledger-page-next').click();assert.match(await f.locator('#seed-ledger-page-info').textContent(),/101–200 de 4320/);await f.locator('#seed-ledger-page-prev').click();if(!mobile&&!process.env.SKIP_FULL_ZIP)await png(f.locator('#seed-planilla-png'),'light','planilla-completa',true);
   assert.equal(await f.locator('#dalbu-table-actions').isVisible(),false);
   const waiting=p.waitForEvent('download');await f.locator('#csv').click();const download=await waiting;
   const csv=fs.readFileSync(await download.path(),'utf8');assert.equal(csv.split('\r\n').length,4321);assert.match(csv,/original_serial/);assert.match(csv,/"0.5"/);
   await f.locator('#table-filter').check();await snap('planilla');
   await f.locator('.tabs button[data-view=report]').click();await f.locator('#seed-historico-report-stage').selectOption('VE');await f.locator('#seed-report-next').click();
   assert.match(await f.locator('#stats').textContent(),/1 muertas \/ 15 observadas/);await f.locator('#seed-report-next').click();assert.match(await f.locator('#stats').textContent(),/0 muertas \/ 15 observadas/);await snap('avance');
-  const chart=f.locator('#chart'),toggle=f.locator('#report [data-seed-chart-toggle]');assert.match(await chart.getAttribute('style'),/rgb\(37, 24, 50\)/);
-  await toggle.click();assert.match(await chart.getAttribute('style'),/rgb\(250, 245, 255\)/);await snap('avance-claro');await toggle.click();
+  const chart=f.locator('#chart');assert.match(await chart.getAttribute('style'),/rgb\(37, 24, 50\)/);assert.equal(await f.locator('[data-seed-chart-toggle]').count(),0);
+  const graphPNG=f.locator('#report .dalbu-graf-actions').getByRole('button',{name:'Descargar PNG',exact:true});
+  await png(graphPNG,'dark','avance-grafica');await png(graphPNG,'light','avance-grafica');await png(f.locator('#seed-avance-png'),'dark','avance-tabla');await png(f.locator('#seed-avance-png'),'light','avance-tabla');
   await f.getByRole('button',{name:'Editar gráfica'}).click();const plot=f.locator('.plot-editor[open]');
   for(const tipo of ['SVG','PNG','PDF']){
+   if(tipo==='PNG'){await png(plot.getByRole('button',{name:tipo,exact:true}),'light','editor');continue;}
    const pending=p.waitForEvent('download');await plot.getByRole('button',{name:tipo,exact:true}).click();const file=await pending,bytes=fs.readFileSync(await file.path());
    assert.equal(file.suggestedFilename(),'DalbuSeed-grafica.'+tipo.toLowerCase());
    if(tipo==='SVG')assert.match(bytes.toString(),/Mortalidad observada/);

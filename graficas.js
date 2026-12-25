@@ -179,6 +179,14 @@
   bar.append(node('strong','Editar gráfica'),full);
   for(const type of ['SVG','PNG','PDF'])bar.append(button(type,async()=>{
    try{
+    if(type==='PNG'&&model.id==='DalbuSeed'&&window.DalbuSeedPNG){
+     const guard=window.DalbuSeedCaptura?.exportGuard?.();
+     return DalbuSeedPNG.choose(async tema=>{
+      const light=tema==='light',recolor=new Map([['#e5b5ff','#75449f'],['#ff7eac','#b63570'],['#ffd2b1','#ab571d']]);
+      const output=draw(series,{...style,bg:light?'#faf5ff':'#251832',ink:light?'#382443':'#f4e6fa',colors:style.colors.map(c=>light?(recolor.get(c.toLowerCase())||c):c)});
+      return {blob:await exportPlot(output,'PNG'),filename:model.id+'-grafica.png'};
+     },guard);
+    }
     status.textContent='Preparando '+type+'…';
     const blob=await exportPlot(preview.firstChild,type);
     const a=node('a');a.href=URL.createObjectURL(blob);a.download=model.id+'-grafica.'+type.toLowerCase();
