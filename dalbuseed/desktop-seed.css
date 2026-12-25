@@ -1,0 +1,156 @@
+/* Solo escritorio DalbuSeed: aprovecha el área útil sin afectar otros módulos ni móvil.
+   Debe cargarse después de desktop-compact.css para restaurar la escala nativa. */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine) {
+  html:has(body.seed-menu){zoom:1}
+  body.seed-menu{height:100dvh!important;max-height:100dvh!important}
+  body.seed-menu .esp-intro{height:100dvh!important}
+  body.seed-menu .wrap{width:100%;max-width:none;margin-inline:auto;padding-inline:clamp(12px,1.35vw,28px)}
+  body.seed-menu>main.wrap{padding-block:clamp(.5rem,1.35vh,1rem)}
+  body.seed-menu .brand-row{padding-block:.35rem}
+  body.seed-menu .tabs{margin-block:.12rem .25rem}
+  body.seed-menu .tabs button{min-height:38px}
+  body.seed-menu .seed-launch{padding-block:.18rem}
+  body.seed-menu .seed-launch strong{font-size:.9rem}
+  body.seed-menu[data-en-vivo=si]:is([data-view=capture],[data-view=home],[data-view=setup])>main.wrap{
+    display:flex;flex-direction:column;justify-content:safe center;
+  }
+  body.seed-menu[data-view=capture] #capture.layout{
+    grid-template-columns:minmax(238px,.78fr) minmax(0,2.22fr);gap:clamp(.7rem,1.15vw,1.2rem);flex:0 0 auto;
+  }
+  body.seed-menu[data-view=capture] #capture>.panel{
+    padding:clamp(.75rem,1.25vw,1.25rem);min-width:0
+  }
+  body.seed-menu[data-view=capture] #capture .round-panel{align-content:center;gap:.75rem}
+  body.seed-menu[data-view=capture] #capture .round-panel h2{font-size:1.18rem}
+  body.seed-menu[data-view=capture] #capture .round-panel .stage button{min-height:44px;font-size:.88rem;padding:.35rem .18rem}
+  body.seed-menu[data-view=capture] #capture .seed-round-stepper{grid-template-columns:43px minmax(0,1fr) 43px;gap:.35rem}
+  body.seed-menu[data-view=capture] #capture .seed-round-current{padding:.42rem .25rem}
+  body.seed-menu[data-view=capture] #capture .seed-round-current strong{font-size:.98rem}
+  body.seed-menu[data-view=capture] #capture .seed-round-current small{font-size:.8rem}
+  body.seed-menu[data-view=capture] #seed-comparar-toggle{min-height:40px}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga{
+    display:flex;flex-direction:column;justify-content:center;min-width:0
+  }
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .pots{
+    width:100%;max-width:58rem;margin:.6rem auto;gap:clamp(.28rem,.75vh,.65rem) clamp(.3rem,1vw,1rem)
+  }
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .pots button{
+    block-size:clamp(48px,min(8.3vh,6vw),82px);
+    inline-size:clamp(48px,min(8.3vh,6vw),82px);font-size:clamp(1rem,1.3vw,1.24rem)
+  }
+  body.seed-menu[data-view=capture] #capture .capture-actions .states{margin:.45rem auto;gap:.4rem}
+  body.seed-menu[data-view=capture] #capture .capture-actions .states button{min-height:clamp(42px,5.8vh,60px)}
+  body.seed-menu[data-view=capture] .seed-comparar{display:flex;flex-direction:column;justify-content:center}
+  body.seed-menu[data-view=capture] .seed-comp-head{margin-bottom:.75rem}
+  body.seed-menu[data-view=capture] .seed-comp-head h2{font-size:clamp(1.1rem,1.5vw,1.45rem)}
+  body.seed-menu[data-view=capture] .seed-comp-head small{font-size:.88rem}
+  body.seed-menu[data-view=capture] .seed-comp-grid{gap:clamp(.4rem,.8vw,.8rem);align-items:stretch}
+  body.seed-menu[data-view=capture] .seed-comp-card{
+    display:flex;flex-direction:column;justify-content:flex-start;padding:clamp(.42rem,.85vw,.9rem)
+  }
+  body.seed-menu[data-view=capture] .seed-comp-card h3{font-size:clamp(.94rem,1.25vw,1.23rem);margin:0 0 .55rem}
+  body.seed-menu[data-view=capture] .seed-comp-summary{gap:.16rem;margin-bottom:.65rem}
+  body.seed-menu[data-view=capture] .seed-comp-summary strong{font-size:clamp(1.16rem,1.5vw,1.5rem)}
+  body.seed-menu[data-view=capture] .seed-comp-summary small{font-size:clamp(.62rem,.8vw,.77rem)}
+  body.seed-menu[data-view=capture] .seed-comp-pots{gap:clamp(.23rem,.55vw,.65rem);margin:.15rem 0 .55rem}
+  body.seed-menu[data-view=capture] .seed-comp-pot{
+    width:min(100%,clamp(44px,4.8vw,84px));font-size:clamp(.9rem,1.25vw,1.3rem)
+  }
+  body.seed-menu[data-view=capture] .seed-comp-date{font-size:clamp(.66rem,.87vw,.82rem);margin-top:auto}
+  body.seed-menu[data-view=capture] .seed-comp-legend{font-size:.78rem;margin-top:.65rem}
+  body.seed-menu[data-view=home] #home.seed-home{gap:clamp(.65rem,1vw,1rem);align-items:stretch;flex:0 0 auto}
+  body.seed-menu[data-view=home] .seed-home-hero{min-height:clamp(290px,48vh,500px)}
+  body.seed-menu[data-view=home] .seed-home-pot picture{height:clamp(215px,39vh,420px)}
+  body.seed-menu[data-view=home] .seed-home-copy h2{font-size:clamp(1.7rem,2.8vw,3rem)}
+  body.seed-menu[data-view=home] .seed-home-scores>div{align-content:center;padding:.65rem}
+  body.seed-menu[data-view=home] .seed-home-tiles button{min-height:clamp(65px,9vh,100px);padding:.65rem .8rem}
+  body.seed-menu[data-view=home] .seed-home-tiles strong{font-size:1.1rem}
+  body.seed-menu[data-view=home] .seed-home-tiles small{font-size:.85rem}
+  body.seed-menu[data-view=setup] #setup{width:100%;max-width:none;flex:0 0 auto}
+  body.seed-menu[data-view=setup] .seed-cal-layout{grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr);gap:.85rem;align-items:start}
+  body.seed-menu[data-view=setup] .seed-cal-grid button{min-height:clamp(37px,5.15dvh,59px)}
+  body.seed-menu[data-view=setup] .seed-inicios button{min-height:clamp(72px,9.7vh,110px)}
+  body.seed-menu[data-view=setup] .cal-rondas{max-height:min(12dvh,120px)}
+  body.seed-menu[data-view=ledger] main>.heading{display:none}
+  body.seed-menu[data-view=ledger] #ledger{width:100%;max-width:none;padding:.9rem}
+  body.seed-menu[data-view=ledger] #ledger .table-wrap{max-height:max(200px,calc(100dvh - 330px))}
+  body.seed-menu[data-view=ledger] #ledger table{width:100%;font-size:.91rem}
+  body.seed-menu[data-view=ledger] #ledger th,body.seed-menu[data-view=ledger] #ledger td{padding:.48rem .5rem}
+  body.seed-menu[data-view=report] #report,body.seed-menu[data-view=analisis] #analisis{width:100%;max-width:none}
+  body.seed-menu[data-view=report] #chart{max-height:61dvh}
+  body.seed-menu[data-view=analisis] #esp-analisis-r table{font-size:.93rem}
+}
+@media (min-width:1000px) and (max-width:1150px) and (hover:hover) and (pointer:fine) {
+  body.seed-menu[data-view=capture] #capture.layout{grid-template-columns:minmax(226px,.72fr) minmax(0,2.28fr)}
+  body.seed-menu[data-view=capture] #capture>.panel{padding:.6rem}
+  body.seed-menu[data-view=capture] .seed-comp-card{padding:.35rem}
+  body.seed-menu[data-view=capture] .seed-comp-summary small{font-size:.58rem}
+  body.seed-menu[data-view=capture] .seed-comp-pot{font-size:.87rem}
+  body.seed-menu[data-view=capture] .seed-comp-date{font-size:.64rem}
+}
+
+/* Mantener controles de captura y acciones de calendario visibles también
+   cuando el navegador deja menos altura útil (barra de direcciones). */
+@media (min-width:1000px) and (hover:hover) and (pointer:fine) {
+  body.seed-menu>.esp-page-footer{padding:.18rem 0;font-size:.73rem}
+  body.seed-menu>.esp-page-footer .esp-install-actions:empty{display:none}
+  body.seed-menu>.esp-page-footer .esp-ticker-group{padding-block:.08rem;line-height:1.2}
+  body.seed-menu .brand-row{padding-block:.2rem}
+  body.seed-menu .esp-wordmark .mark{width:32px;height:32px}
+  body.seed-menu .esp-wordmark .word{font-size:1.48rem}
+  body.seed-menu .identity .overline{font-size:.67rem}
+  body.seed-menu .tabs button{min-height:36px;padding:.26rem}
+  body.seed-menu .seed-launch{padding-block:.12rem}
+  body.seed-menu #tagoseed-cambiar{min-height:36px;padding:.25rem .55rem}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .pots{
+    grid-template-columns:repeat(8,minmax(0,1fr));max-width:56rem;gap:.35rem .45rem;margin:.35rem auto
+  }
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .pots button{
+    block-size:clamp(44px,min(8vh,5.6vw),80px);inline-size:clamp(44px,min(8vh,5.6vw),80px)
+  }
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .capture-actions .states{
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin:.28rem auto
+  }
+  body.seed-menu[data-view=capture] #capture .capture-actions .states [data-answer=muerta]{grid-column:auto}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .group{margin:.3rem 0 .4rem}
+  body.seed-menu[data-view=setup] #setup .seed-cal-actions{position:static;width:100%;max-width:none;margin:0;padding:.32rem .4rem;box-shadow:none}
+  body.seed-menu[data-view=setup] #setup .seed-cal-actions .seed-cal-time{justify-content:flex-end}
+  body.seed-menu[data-view=ledger] #ledger .table-wrap{max-height:max(160px,calc(100dvh - 465px))}
+  body.seed-menu[data-view=report] main>.heading{display:none}
+  body.seed-menu[data-view=report] #report{
+    display:grid;grid-template-columns:minmax(0,1.45fr) minmax(280px,1fr);
+    gap:.45rem;align-items:start
+  }
+  body.seed-menu[data-view=report] #report>.tools{grid-column:1/-1;margin:0}
+  body.seed-menu[data-view=report] #report>.stats{grid-column:1/-1;margin:.05rem 0}
+  body.seed-menu[data-view=report] #report>.stats .metric{padding:.45rem .65rem}
+  body.seed-menu[data-view=report] #chart{grid-column:1;grid-row:3;max-height:clamp(160px,calc(100dvh - 440px),570px);width:100%;height:auto}
+  body.seed-menu[data-view=report] #report>.dalbu-graf-actions{grid-column:1;grid-row:4;margin:.05rem 0}
+  body.seed-menu[data-view=report] #report>#legend{grid-column:1;grid-row:5;margin:.05rem 0}
+  body.seed-menu[data-view=report] #chart-note{grid-column:1;grid-row:6;margin:.05rem 0;font-size:.8rem}
+  body.seed-menu[data-view=report] #report-table{grid-column:2;grid-row:3/7;margin:0;width:100%;max-height:clamp(220px,calc(100dvh - 335px),675px);overflow:auto}
+  body.seed-menu[data-view=report] #report-table table{font-size:.82rem}
+  body.seed-menu[data-view=report] #report-table :is(td,th){padding:.38rem .42rem}
+}
+@media (min-width:1000px) and (max-height:700px) and (hover:hover) and (pointer:fine) {
+  body.seed-menu[data-view=capture] #capture>.panel{padding:.55rem}
+  body.seed-menu[data-view=capture] #capture .round-panel{gap:.45rem}
+  body.seed-menu[data-view=capture] #capture .round-panel .stage button{min-height:38px}
+  body.seed-menu[data-view=capture] #capture .seed-round-current{padding:.23rem}
+  body.seed-menu[data-view=capture] .seed-comp-head{margin-bottom:.35rem}
+  body.seed-menu[data-view=capture] .seed-comp-card{padding:.4rem}
+  body.seed-menu[data-view=capture] .seed-comp-card h3{margin-bottom:.3rem}
+  body.seed-menu[data-view=capture] .seed-comp-summary{margin-bottom:.3rem}
+  body.seed-menu[data-view=capture] .seed-comp-pots{gap:.3rem;margin:.1rem 0 .25rem}
+  body.seed-menu[data-view=capture] .seed-comp-pot{width:min(100%,47px)}
+  body.seed-menu[data-view=capture] .seed-comp-legend{margin-top:.35rem}
+  body.seed-menu[data-view=capture] #capture .capture-actions .states button{min-height:37px;font-size:.84rem;padding:.3rem}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .pots button{block-size:46px;inline-size:46px}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .capture-head h2{font-size:1rem}
+  body.seed-menu[data-view=capture] #capture #seed-panel-carga .group button{min-height:36px;padding:.25rem}
+  body.seed-menu[data-view=capture] #capture .sub{padding:.25rem .4rem;font-size:.85rem}
+  body.seed-menu[data-view=setup] #setup .seed-cal-grid button{min-height:32px}
+  body.seed-menu[data-view=setup] #setup .seed-inicios button{min-height:68px}
+  body.seed-menu[data-view=setup] #setup .seed-cal-head button{min-height:36px}
+  body.seed-menu[data-view=setup] #setup .seed-cal-time button{min-height:36px}
+}
