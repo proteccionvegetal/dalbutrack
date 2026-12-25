@@ -874,3 +874,16 @@ body[data-view=home] .heading{display:none}
  #ledger #seed-ledger-pager{font-size:.68rem;gap:.3rem}
  #capture:has(#seed-comparar-carga:not([hidden])) .round-panel{position:sticky;top:0;z-index:3}
 }
+
+/* El gestor inserta Volver como primer hijo: marca a su lado, no centrada entre los extremos. */
+body.seed-menu .brand-row{justify-content:flex-start}
+body.seed-menu .brand-row>.identity{flex:0 1 auto;min-width:0}
+body.seed-menu .brand-row>.brand-tools{margin-inline-start:auto;flex:0 0 auto}
+body.seed-menu .brand-row .esp-wordmark{white-space:nowrap}
+@media(max-width:730px){
+ body.seed-menu .brand-row{column-gap:.24rem}
+ body.seed-menu[data-en-vivo=si]:not([data-view=home]) .brand-row>.identity>.overline{
+  display:block;font-size:clamp(.5rem,2.35vw,.58rem);line-height:1.05;
+  letter-spacing:.015em;white-space:nowrap;padding-inline-start:0
+ }
+}
