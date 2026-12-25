@@ -791,3 +791,6 @@ body[data-seed-chart-theme=light] .seed-comparar{--cb:#faf5ff;--cc:#eee3f6;--ct:
 #seed-planilla-png,#seed-avance-png{font-size:.75rem}
 
 #seed-ledger-pager{display:flex;justify-content:center;align-items:center;gap:.45rem;margin:.25rem 0;color:#f4e6fa;font-size:.75rem}#seed-ledger-pager button{min-width:38px;min-height:32px;font-size:1.1rem;padding:.1rem .3rem}#seed-ledger-pager[hidden]{display:none!important}
+
+#seed-informe-pdf{min-height:31px;padding:.15rem .45rem;font-size:.75rem;white-space:nowrap;color:#fff4fc;border-color:#b47cb6}#seed-informe-estado{font-size:.72rem;color:#e1cce7;max-width:100%;overflow-wrap:anywhere}#seed-informe-pdf[hidden],#seed-informe-estado[hidden]{display:none!important}
+@media(max-width:730px){#seed-informe-pdf{min-height:26px;padding:.1rem .35rem;font-size:.69rem}#seed-informe-estado{font-size:.66rem;grid-column:1/-1}body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis])>.seed-launch:has(#seed-informe-pdf:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}#seed-informe-pdf{grid-column:3;grid-row:1/3}}

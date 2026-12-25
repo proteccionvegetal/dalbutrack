@@ -19,7 +19,33 @@ function preparar({url,key}){
  const total=$('seed-list-count'),ayuda=$('seed-entrada-ayuda');
  const nuevo=$('seed-nuevo-ensayo'),cargar=$('seed-cargar-ensayo');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
- const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual');
+ const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual'), informeBoton=$('seed-informe-pdf'), informeEstado=$('seed-informe-estado');
+ const borrarInforme=()=>{informeBoton.hidden=true;informeBoton.onclick=null;informeBoton.disabled=false;informeEstado.hidden=true;informeEstado.textContent='';};
+ const notaInforme=mensaje=>{informeEstado.textContent=mensaje;informeEstado.hidden=!mensaje;};
+ async function prepararInforme(item,canal,verificar){
+  let meta;
+  try{const {data,error}=await client.rpc('dalbu_seed_informe_leer',{p_repeticion:item.repeticion});if(error||!data)return;meta=data;}catch{return;}
+  const hash=meta.sha256,bytes=Number(meta.bytes),path='rep-'+item.repeticion+'/informe-'+hash+'.pdf';
+  if(conectado!==canal||activo!=='historico:'+item.repeticion||meta.repeticion!==item.repeticion||!(/^[a-f0-9]{64}$/).test(hash)||meta.archivo!==path||
+     !Number.isSafeInteger(bytes)||bytes<1||bytes>20971520||typeof meta.nombre!=='string'||!(/^[^/\\]{1,235}\.pdf$/i).test(meta.nombre))return;
+  informeBoton.hidden=false;
+  informeBoton.onclick=async()=>{
+   if(informeBoton.disabled||conectado!==canal)return;
+   informeBoton.disabled=true;notaInforme('Preparando informe PDF…');
+   try{
+    if(!await verificar()||conectado!==canal)return;
+    const {data,error}=await client.storage.from('dalbuseed-informes-historicos').download(path);
+    if(error||(!data||typeof data.arrayBuffer!=='function')||data.size!==bytes)throw Error('El archivo no está disponible o no coincide con el informe registrado.');
+    const contenido=await data.arrayBuffer();
+    if(new TextDecoder().decode(contenido.slice(0,5))!=='%PDF-')throw Error('El archivo no es un PDF válido.');
+    const actual=[...new Uint8Array(await crypto.subtle.digest('SHA-256',contenido))].map(v=>v.toString(16).padStart(2,'0')).join('');
+    if(actual!==hash)throw Error('No coincide la integridad del informe. No se descargó.');
+    if(!await verificar()||conectado!==canal)return;
+    const uri=URL.createObjectURL(data),a=document.createElement('a');a.href=uri;a.download=meta.nombre;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),30000);notaInforme('Informe descargado.');
+   }catch(e){if(conectado===canal)notaInforme(e?.message||'No se pudo descargar el informe.');}
+   finally{if(conectado===canal)informeBoton.disabled=false;}
+  };
+ }
  const llaveElegida='dalbuseed-ensayo-elegido-v1';
  function leerElegido(){try{let x=window.parent.sessionStorage.getItem(llaveElegida);return /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(x??'')?x:null;}catch{return null;}}
  function borrarElegido(){try{window.parent.sessionStorage.removeItem(llaveElegida);}catch{}}
@@ -29,7 +55,7 @@ function preparar({url,key}){
  const text=(s)=>{aviso.textContent=s;};
  const estado=(s)=>{$('tagoseed-estado').textContent=s;};
  function failClosed(){
-   ++secuencia;
+   borrarInforme();++secuencia;
    document.body.dataset.enVivo='no';tituloActual.hidden=true;launch.hidden=false;
    conectado?.cerrar();
    const abierto=!!receptor;
@@ -114,7 +140,7 @@ function preparar({url,key}){
    text(mensaje+(lista.childElementCount?'Elegí un ensayo guardado.':admin?'No hay ensayos guardados de este curasemillas.':'Esta cuenta no tiene un ensayo asignado para la selección.'));
  }
  async function cerrarAnterior(){
-   if(!activo)return;
+   borrarInforme();if(!activo)return;
    const anterior=conectado;conectado=null;
    document.body.dataset.enVivo='no';tituloActual.hidden=true;tituloActual.textContent='';alternar.hidden=true;launch.hidden=false;
    receptor?.desconectar();receptor=null;activo=null;permisos.ocultar();
@@ -149,7 +175,7 @@ function preparar({url,key}){
    receptor=window.DalbuSeedCaptura.conectarHistorico(raw,item.repeticion,verificar);
    document.body.dataset.enVivo='si';activo=id;launch.hidden=true;alternar.hidden=false;tituloActual.textContent=item.nombre;tituloActual.hidden=false;estado('Histórico · Solo lectura');
    $('tagoseed-modulos').hidden=true;permisos.ocultar();lista.replaceChildren();total.textContent='';dialog.close();text('');
-   timer=setInterval(verificar,15000);window.addEventListener('online',verificar);document.addEventListener('visibilitychange',visible);
+   timer=setInterval(verificar,15000);window.addEventListener('online',verificar);document.addEventListener('visibilitychange',visible);void prepararInforme(item,canal,verificar);
    document.querySelector('.tabs button[aria-pressed=true]')?.focus({preventScroll:true});
   }catch{cerrar();if(conectado===canal)conectado=null;text('No se pudo consultar el registro histórico con esta cuenta.');}
   finally{delete document.body.dataset.seedHistoricoPendiente;cambio=false;boton.disabled=false;}
