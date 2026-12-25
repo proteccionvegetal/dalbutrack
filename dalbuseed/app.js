@@ -5,8 +5,9 @@ const names={capture:'Toma de datos',ledger:'Planilla',report:'Avance',setup:'Ca
 const colors={alta:'#e5b5ff',baja:'#ff7eac',testigo:'#ffd2b1'};
 let data=m.init(),view='capture',s='VE',p='thiodicarb',g='testigo',h=2,n=1;
 const drafts=new Map();
-let remoto=null, guardando=false;
+let remoto=null, historico=null, guardando=false;
 async function saveData(next){
+ if(historico)throw Error("El registro histórico es de solo lectura.");
  if(remoto){
   if(!Object.values(remoto.rol).some(Boolean))throw Error('Tu acceso es de solo lectura.');
   if(guardando)throw Error('Esperá a que termine el guardado anterior.');
@@ -22,21 +23,27 @@ const button=(t,selected,fn)=>{const b=E('button',t);b.type='button';b.setAttrib
 const round=()=>data.plan[s].find(r=>r.h===h);
 const context=(nn=n)=>({p,s,h,d:round()?.d,g,n:nn});
 const records=()=>Object.values(data.rows);
-const faltaVE=()=>!!remoto&&!data.dates.VE;
-const inicioPendiente=()=>!remoto?null:faltaVE()?'VE':!data.dates[s]?s:null;
-function label(r){const start=data.dates[r.s||s];return 'Día '+r.d+' · +'+r.h+' h'+(start?' · '+m.when(start,r.h):'');}
-function choosePot(){const deaths=m.firstDeaths(data.rows),q=context();n=m.remaining(data.rows,q,drafts,deaths)[0]??m.missing(data.rows,q,deaths)[0]??m.activePots(deaths,q)[0]??null;reset();}
+const faltaVE=()=>!historico&&!!remoto&&!data.dates.VE;
+const inicioPendiente=()=>historico||!remoto?null:faltaVE()?'VE':!data.dates[s]?s:null;
+function label(r){if(historico)return 'Día '+r.d+' · +'+r.h+' h';const start=data.dates[r.s||s];return 'Día '+r.d+' · +'+r.h+' h'+(start?' · '+m.when(start,r.h):'');}
+function choosePot(){if(historico){n=1;reset();return;}const deaths=m.firstDeaths(data.rows),q=context();n=m.remaining(data.rows,q,drafts,deaths)[0]??m.missing(data.rows,q,deaths)[0]??m.activePots(deaths,q)[0]??null;reset();}
 function reset(){$('save-status').textContent='';}
 function show(v){
  view=v;document.body.dataset.view=v;for(const name of Object.keys(names))$(name).hidden=name!==v;
  document.querySelectorAll('.tabs button[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===v)));
  $('screen-title').textContent=names[v];
  if(v==='ledger')drawTable();else if(v==='report')drawReport();else if(v==='setup')loadConfig();
- if(v==='analisis' && !$('estadio-analisis').dataset.elegido)$('estadio-analisis').value=s;
+ if(v==='analisis' && !$('estadio-analisis').dataset.elegido)$('estadio-analisis').value=historico?'todos':s;
  analisisR?.update();
 }
 function render(){
  const etapaPendiente=inicioPendiente(), bloqueada=!!etapaPendiente;
+ $('seed-captura-col').textContent=historico?'Fecha matriz / reloj literal':'Captura';
+ $('seed-tipo-ensayo').textContent=historico?'Histórico · solo lectura':'Ensayo real';
+ $('seed-insect-title').textContent=historico?'Estado registrado del insecto':'¿Cómo está el insecto?';
+ $('seed-historico-nota').hidden=!historico;$('seed-historico-r-aviso').hidden=!historico;$('seed-historico-nota').textContent=historico?'Registro original · 4.320 lecturas; sin inferir ubicación, fechas ni horarios.':''; $('seed-historico-nota').title=historico?.meta.titulo||'';
+ $('seed-historico-ledger-filter').hidden=$('seed-historico-report-filters').hidden=!historico;
+ let binario=document.querySelector('[data-answer=viva]');if(historico&&!binario){binario=button('Viva · ubicación no registrada',false,()=>{});binario.dataset.answer='viva';binario.disabled=true;document.querySelector('#capture .states').prepend(binario);}else if(!historico&&binario)binario.remove();
  $('seed-fijar-ve').hidden=!bloqueada;$('seed-panel-carga').hidden=bloqueada;
  document.querySelector('.round-panel').hidden=faltaVE();
  $('seed-ronda-selectores').hidden=bloqueada;
@@ -47,20 +54,20 @@ function render(){
  const plans=data.plan[s];if(!plans.some(r=>r.h===h))h=plans[0]?.h??null;
  $('stage').replaceChildren(...m.stages.map((id,i)=>button((i+1)+'. '+id,s===id,()=>{if(s!==id){s=id;h=data.plan[s][0]?.h??null;choosePot();render();}})));
  $('product').replaceChildren(...Object.entries(m.products).filter(([id])=>!remoto?.producto||id===remoto.producto).map(([id,name])=>opt(id,name)));$('product').value=p;$('product').disabled=!!remoto?.producto;
- const agenda=DalbuCalendario.resumen(data.dates,data.plan).rounds;
+ const agenda=historico?m.stages.flatMap(s=>data.plan[s].map(r=>({...r,s}))):DalbuCalendario.resumen(data.dates,data.plan).rounds;
  $('round').replaceChildren(...(agenda.length?agenda.map(r=>opt(r.s+"|"+r.h,r.s+" · "+label(r))):[opt('','Sin rondas configuradas')]));
  if(h!==null)$('round').value=s+"|"+h;$('round').disabled=!agenda.length||bloqueada;
  $('round-hint').hidden=bloqueada;
- $('round-hint').textContent=round()?'Horarios desde la hora de inicio del ensayo.':'Definí los horarios de '+s+' en Calendario.';
+ $('round-hint').textContent=historico?'24 rondas registradas por estadio · eje relativo; el reloj literal se muestra en la maceta.':round()?'Horarios desde la hora de inicio del ensayo.':'Definí los horarios de '+s+' en Calendario.';
  $('no-plan').hidden=bloqueada||!!plans.length;$('progress-box').hidden=bloqueada||!plans.length;
  const sections=Object.keys(m.groups), deaths=m.firstDeaths(data.rows);
- const active=sections.map(id=>m.activePots(deaths,{...context(),g:id}));
- const counts=sections.map(id=>m.remaining(data.rows,{...context(),g:id},drafts,deaths).length);
- const pending=sections.map(id=>m.missing(data.rows,{...context(),g:id},deaths).length);
+ const active=sections.map(id=>historico?m.pots:m.activePots(deaths,{...context(),g:id}));
+ const counts=sections.map(id=>historico?0:m.remaining(data.rows,{...context(),g:id},drafts,deaths).length);
+ const pending=sections.map(id=>historico?0:m.missing(data.rows,{...context(),g:id},deaths).length);
  const left=counts.reduce((a,b)=>a+b,0), total=active.reduce((sum,pots)=>sum+pots.length,0), notSaved=pending.reduce((a,b)=>a+b,0), done=total-notSaved, retired=45-total;
  const groupIdx=sections.indexOf(g), groupMissing=pending[groupIdx], groupLeft=counts[groupIdx];
  $('round-num').textContent=done+'/'+total+' registradas';$('progress').setAttribute('aria-valuenow',String(done));$('progress').setAttribute('aria-valuemax',String(total||1));$('progress').setAttribute('aria-valuetext',total?done+' de '+total+' registradas':'Sin macetas por seguir');$('progress').firstElementChild.style.width=(total?100*done/total:100)+'%';
- $('left').textContent=sections.map((id,i)=>({alta:'Alta',baja:'Baja',testigo:'Testigo'})[id]+' '+counts[i]).join(' · ')+' sin marcar'+(notSaved>left?' · '+(notSaved-left)+' sin guardar':'')+(retired?' · '+retired+(retired===1?' retirada':' retiradas'):'');
+ $('left').textContent=historico?'45/45 observaciones originales · sin retirar macetas de las rondas históricas':sections.map((id,i)=>({alta:'Alta',baja:'Baja',testigo:'Testigo'})[id]+' '+counts[i]).join(' · ')+' sin marcar'+(notSaved>left?' · '+(notSaved-left)+' sin guardar':'')+(retired?' · '+retired+(retired===1?' retirada':' retiradas'):'');
  $('groups').replaceChildren(...sections.map(id=>button(m.groups[id],id===g,()=>{if(g!==id){g=id;choosePot();render();}})));
  const groupPots=active[sections.indexOf(g)];
  if(!groupPots.includes(n))choosePot();
@@ -86,20 +93,20 @@ function render(){
  $('pot-status').textContent=existing?'Ya registrada':!round()?'Sin ronda':n===null?'':answer?'Marcada · sin guardar':'Pendiente';
  const prior=round()&&n!==null?m.previous(data.rows,c):null;
  const shown=existing??prior, last=$('last');
- const message=existing?'Observación guardada en esta ronda: '+m.states[existing.state]+'.':prior?'Lectura anterior: '+label(prior)+' · '+m.states[prior.state]+'.':'';
+ const message=historico&&existing?'Estado original: '+m.states[existing.state]+' · '+DalbuSeedHistorico.captura(existing)+' · '+DalbuSeedHistorico.nota(existing):existing?'Observación guardada en esta ronda: '+m.states[existing.state]+'.':prior?'Lectura anterior: '+label(prior)+' · '+m.states[prior.state]+'.':'';
  last.hidden=!message;last.textContent=message;last.classList.toggle('recorded',!!existing);
  last.classList.toggle('state-weak',m.isWeak(shown?.state));
  const marked=existing?(m.isDead(existing.state)?'muerta':existing.state):answer;
- document.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=!round()||n===null||!!existing||!!remoto&&!remoto.rol.cargar;b.setAttribute('aria-pressed',String(marked===b.dataset.answer));});
- $('note').disabled=!round()||n===null||!!existing;
+ document.querySelectorAll('[data-answer]').forEach(b=>{b.disabled=!!historico||!round()||n===null||!!existing||!!remoto&&!remoto.rol.cargar;b.setAttribute('aria-pressed',String(marked===b.dataset.answer));});
+ $('note').disabled=!!historico||!round()||n===null||!!existing;
  $('note').value=existing?.note??draft?.note??'';
  $('batch-state').textContent=round()&&groupMissing?((groupMissing-groupLeft)+' de '+groupMissing+' seleccionadas · '+(groupLeft?groupLeft+' sin marcar':'revisá y guardá el tratamiento')):'';
- $('save').hidden=!!groupLeft||!groupMissing||!round();
+ $('save').hidden=!!historico||!!groupLeft||!groupMissing||!round();
  $('save').disabled=bloqueada||$('save').hidden||!!remoto&&!remoto.rol.cargar;
  $('seed-carga-tabla').disabled=bloqueada||!round()||!remoto?.rol.cargar||!groupMissing;
  if(view==='analisis')analisisR?.update();else if(view==='report')drawReport();
 }
-$('round').onchange=e=>{const [etapa,hora]=e.target.value.split('|');if(!m.stages.includes(etapa)||!data.dates[etapa]||!data.plan[etapa].some(r=>r.h===Number(hora)))return;s=etapa;h=Number(hora);choosePot();render();};
+$('round').onchange=e=>{const [etapa,hora]=e.target.value.split('|');if(!m.stages.includes(etapa)||(!historico&&!data.dates[etapa])||!data.plan[etapa].some(r=>r.h===Number(hora)))return;s=etapa;h=Number(hora);choosePot();render();};
 $('product').onchange=e=>{if(remoto?.producto)return;p=e.target.value;choosePot();render();};
 $('seed-carga-tabla').onclick=()=>{
  if($('seed-carga-tabla').disabled||!remoto?.rol.cargar||!round()||inicioPendiente()||guardando)return;
@@ -179,12 +186,13 @@ window.addEventListener('beforeunload',event=>{
  if([...drafts.values()].some(x=>x.state)){event.preventDefault();event.returnValue='';}
 });
 const seedRConfig={
- scriptUrl:'./Espomero.R?v=survival1',
+ scriptUrl:'./Espomero.R?v=historico2',
  getInput:()=>{
-  const filas=records().filter(r=>r.p===p&&r.s===$('estadio-analisis').value);
+  const etapa=$('estadio-analisis').value;
+  const filas=records().filter(r=>r.p===p&&(r.s===etapa||historico&&etapa==='todos'));
   if(!filas.length)return null;
-  return {csv:LemarR.csv(['Principio activo','Estado fenológico','Día','Horas desde inicio','Tratamiento','Maceta','Estado del insecto'],
-   filas.map(r=>[m.products[r.p],r.s,r.d,r.h,m.groups[r.g],r.n,m.states[r.state]]))};
+  return {csv:LemarR.csv(['Principio activo','Estado fenológico','Día','Horas desde inicio','Tratamiento','Maceta','Estado del insecto',...(historico?['Tipo de registro']:[])],
+   filas.map(r=>[m.products[r.p],r.s,r.d,r.h,m.groups[r.g],r.n,m.states[r.state],...(historico?['historico']:[])]))};
  },
  runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE,supervivencia=FALSE)',
  outputs:[{file:'mortalidad_corregida_abbott.csv',label:'Mortalidad corregida · Abbott por ronda',type:'csv'},
@@ -194,21 +202,34 @@ const seedRConfig={
   {file:'revisar_macetas.csv',label:'Lecturas para revisar',type:'csv',open:false},
   {file:'LEEME_resultados.txt',label:'Cómo leer los resultados',type:'txt',open:false}]
 };
-const seedR=window.LemarR?.mount($('esp-analisis-r'),seedRConfig);
-const seedSurvival=window.LemarR?.mountSurvival?.($('esp-analisis-r'),{...seedRConfig,runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE,supervivencia=TRUE)'});
+let seedR,seedSurvival;
+function montarR(){
+ const selector=$('estadio-analisis');selector.querySelector('option[value=todos]')?.remove();if(historico)selector.prepend(opt('todos','Todos los estadios'));delete selector.dataset.elegido;selector.value=historico?'todos':s;
+ seedR?.dispose?.();seedSurvival?.dispose?.();$('esp-analisis-r').replaceChildren();
+ const config={...seedRConfig,historical:!!historico};
+ seedR=window.LemarR?.mount($('esp-analisis-r'),config);
+ seedSurvival=window.LemarR?.mountSurvival?.($('esp-analisis-r'),{...config,runCode:'analizar_espomero("/tmp/lemar/input.csv","/tmp/lemar/out",usar_calendario=FALSE,supervivencia=TRUE)'});
+}
+montarR();
 const analisisR={update(){seedR?.update();seedSurvival?.update();}};
 for(const id of m.stages)$('estadio-analisis').append(opt(id,id));
 $('estadio-analisis').onchange=()=>{$('estadio-analisis').dataset.elegido='1';analisisR?.update();};
 const sorted=list=>list.sort((a,b)=>a.s.localeCompare(b.s)||a.h-b.h||a.p.localeCompare(b.p)||a.g.localeCompare(b.g)||a.n-b.n);
 const rowsInView=()=>sorted(records().filter(r=>!$('table-filter').checked||(r.p===p&&r.s===s)));
 function tr(values){const row=E('tr');for(const v of values)row.append(E('td',v));return row;}
+for(const id of m.stages){$('seed-historico-ledger-stage').append(opt(id,id));$('seed-historico-report-stage').append(opt(id,id));}
+function elegirEstadioHistorico(id){if(!historico||!m.stages.includes(id))return;s=id;h=data.plan[s][0].h;choosePot();render();if(view==='ledger')drawTable();}
+$('seed-historico-ledger-stage').onchange=e=>elegirEstadioHistorico(e.target.value);
+$('seed-historico-report-stage').onchange=e=>elegirEstadioHistorico(e.target.value);
+$('seed-historico-report-round').onchange=e=>{if(!historico)return;h=Number(e.target.value);render();};
 function drawTable(){
+ if(historico)$('seed-historico-ledger-stage').value=s;
  const list=rowsInView();$('table-count').textContent=list.length+' lecturas'+($('table-filter').checked?' · '+m.products[p]+' · '+s:' · todos los curasemillas');
  $('no-rows').hidden=!!list.length;$('table-wrap').hidden=!list.length;$('csv').disabled=!list.length;
- const acciones=!!remoto&&(remoto.rol.editar||remoto.rol.borrar);
+ const acciones=!historico&&!!remoto&&(remoto.rol.editar||remoto.rol.borrar);
  $('dalbu-table-actions').hidden=!acciones;
  $('rows').replaceChildren(...list.map(r=>{
-   const fila=tr([m.products[r.p],r.s,label(r),m.groups[r.g],r.n,m.states[r.state],r.user||'—',new Date(r.at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}),r.note||'—']);
+   const fila=tr([m.products[r.p],r.s,label(r),m.groups[r.g],r.n,m.states[r.state],r.user||'—',historico?DalbuSeedHistorico.captura(r):new Date(r.at).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}),historico?DalbuSeedHistorico.nota(r):r.note||'—']);
    if(acciones){
     const control=E('td');
     if(remoto.rol.editar)control.append(button('Corregir',false,()=>editarLectura(r)));
@@ -250,17 +271,19 @@ async function borrarLectura(r){
  }catch(e){$('dalbu-tabla-aviso').textContent=e.message;}
 }
 $('table-filter').onchange=drawTable;
-$('csv').onclick=()=>{
+$('csv').onclick=async()=>{
+ const actual=historico;if(actual&&(!await actual.autorizar()||historico!==actual))return;
  const list=rowsInView();if(!list.length)return;
- const url=URL.createObjectURL(new Blob([m.csv(list)],{type:'text/csv;charset=utf-8'}));
- const link=E('a');link.href=url;link.download='dalbuseed-lecturas.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const url=URL.createObjectURL(new Blob([historico?DalbuSeedHistorico.csv(list):m.csv(list)],{type:'text/csv;charset=utf-8'}));
+ const link=E('a');link.href=url;link.download=historico?'dalbuseed-historico-rep'+historico.meta.repeticion+'.csv':'dalbuseed-lecturas.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 function svg(tag,attrs,text){
  const node=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [a,v] of Object.entries(attrs))node.setAttribute(a,String(v));if(text!=null)node.textContent=text;return node;
 }
 function drawReport(){
+ if(historico){$('seed-historico-report-stage').value=s;$('seed-historico-report-round').replaceChildren(...data.plan[s].map(r=>opt(r.h,label(r))));$('seed-historico-report-round').value=h;}
  const raw=records().filter(r=>r.p===p&&r.s===s), deaths=m.firstDeaths(raw);
- const list=raw.filter(r=>!m.retired(deaths,r));
+ const list=historico?raw:raw.filter(r=>!m.retired(deaths,r));
  const groups=Object.keys(m.groups),time=data.plan[s],rounds=list.filter(r=>r.h===h),x1=57,x2=655,y1=22,y2=234,xmax=time.at(-1)?.h||1;
  const fmt=x=>x==null?'—':x.toLocaleString('es-AR',{maximumFractionDigits:1})+' %';
  $('report-title').textContent='Mortalidad observada · '+m.products[p]+' · '+s;
@@ -287,7 +310,7 @@ function drawReport(){
   }))}))
  });
  $('legend').replaceChildren(...groups.map(g=>{const k=E('span',m.groups[g]);k.style.setProperty('--ink',colors[g]);return k;}));
- $('chart-note').textContent=list.length?'Se muestran solo rondas observadas. Los huecos sin lecturas no se unen.':'Todavía no hay lecturas en esta selección.';
+ $('chart-note').textContent=historico?'Estado observado en cada ronda (15 macetas por grupo). Muertes repetidas y reversiones se muestran tal como fueron registradas; no se fuerza una curva acumulativa.':list.length?'Se muestran solo rondas observadas. Los huecos sin lecturas no se unen.':'Todavía no hay lecturas en esta selección.';
  const table=E('table'),head=E('thead'),th=E('tr'),body=E('tbody');
  for(const text of ['Ronda',...groups.map(g=>m.groups[g])])th.append(E('th',text));head.append(th);table.append(head,body);
  body.replaceChildren(...time.map(t=>tr([label(t),...groups.map(g=>{const a=m.summarize(list.filter(r=>r.h===t.h&&r.g===g));return a.n?a.dead+'/'+a.n+' · '+fmt(a.percent):m.activePots(deaths,{p,s,g,h:t.h}).length?'Pendiente':'Sin seguimiento';})])));
@@ -301,7 +324,44 @@ function saltarMes(fecha){
  const date=fecha?new Date(fecha.slice(0,10)+'T00:00:00Z'):new Date();
  mesCalendario=new Date(Date.UTC(date.getUTCFullYear(),date.getUTCMonth(),1));
 }
+function dibujarHistorico(){
+ if(!mesCalendario)saltarMes();
+ const grid=$('seed-cal-grid'),inicios=$('seed-inicios'),estado=$('config-stage').value;
+ const matrices=[...historico.matrices.values()],days=new Map();
+ for(const q of matrices){
+  const fecha=DalbuSeedHistorico.fecha(q);if(!fecha)continue;
+  if(!days.has(fecha))days.set(fecha,new Map());const day=days.get(fecha);
+  if(!day.has(q.estadio))day.set(q.estadio,{s:q.estadio,inicio:true,fin:false,rondas:[],activo:false,transcurrido:false});
+ }
+ $('seed-cal-leyenda').textContent='I fecha de matriz documentada · no se infieren fechas de cada ronda';
+ $('seed-cal-filtros').replaceChildren(...['todos',...m.stages].map(k=>button(k==='todos'?'Todos':k,k===filtroCalendario,()=>{filtroCalendario=k;dibujarHistorico();})));
+ $('seed-mes').textContent=formatMes.format(mesCalendario);
+ grid.replaceChildren(...['Lu','Ma','Mi','Ju','Vi','Sá','Do'].map(x=>E('span',x)));
+ for(let i=0;i<(mesCalendario.getUTCDay()+6)%7;i++)grid.append(E('span'));
+ const d=new Date(mesCalendario);
+ while(d.getUTCMonth()===mesCalendario.getUTCMonth()){
+  const iso=d.toISOString().slice(0,10),marcas=DalbuCalendario.filtrar(days.get(iso),filtroCalendario);
+  const b=button(String(d.getUTCDate()),iso===diaElegido,()=>{diaElegido=iso;dibujarHistorico();});b.dataset.dia=iso;
+  b.setAttribute('aria-label',formatDia.format(d)+(marcas?.size?' · fecha de matriz documentada':''));
+  if(marcas?.size)b.classList.add('seed-cal-marca','con-datos');b.append(DalbuCalendario.chips(marcas));grid.append(b);d.setUTCDate(d.getUTCDate()+1);
+ }
+ $('seed-dia-detalle').textContent=diaElegido?'Matrices fechadas el '+formatDia.format(new Date(diaElegido+'T00:00:00Z')):'Elegí una fecha documentada';
+ const filas=matrices.filter(q=>DalbuSeedHistorico.fecha(q)===diaElegido&&(filtroCalendario==='todos'||q.estadio===filtroCalendario));
+ $('seed-rondas-dia').replaceChildren(...(filas.length?filas.map(q=>{const li=E('li');li.dataset.estadio=q.estadio;li.append(button(q.estadio+' · '+q.tratamiento+' · 24 rondas',false,()=>{s=q.estadio;g=['testigo','baja','alta'][q.tratamiento_id-1];h=data.plan[s][0].h;choosePot();show('capture');render();}));return li;}):[E('li','Sin matrices fechadas en este día.')]));
+ $('seed-fin-repeticion').textContent='Ensayo histórico completo · 96 rondas en 4 estadios · 4.320 observaciones. Fin calendario no inferido.';
+ inicios.replaceChildren(...m.stages.map(k=>{
+  const ms=matrices.filter(q=>q.estadio===k),fechas=[...new Set(ms.map(q=>DalbuSeedHistorico.fecha(q)).filter(Boolean))];
+  const b=button(k,k===estado,()=>{$('config-stage').value=k;configRead(true);});b.dataset.estado=k;
+  b.append(E('small','Fecha matriz: '+(fechas.join(' · ')||'Sin fecha')),E('small',ms.some(q=>!DalbuSeedHistorico.fecha(q))?'Una matriz sin fecha documentada':'3 matrices fechadas'),E('small','24/24 rondas con datos'));
+  const bar=E('span');bar.className='cal-progreso';bar.dataset.estadio=k;bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuenow','100');bar.setAttribute('aria-label','Rondas registradas '+k);const fill=E('i');fill.style.width='100%';bar.append(fill);b.append(bar);return b;
+ }));
+ $('seed-etiqueta-fecha').textContent=historico.meta.titulo+' · Fecha de matriz priorizada; consultar reloj original en Toma de datos.';
+ $('seed-seguir-carga').disabled=false;$('seed-seguir-carga').textContent='Ver toma de datos';
+}
 function dibujarCalendario(){
+ if(historico){dibujarHistorico();return;}
+ $('seed-cal-leyenda').textContent='I inicio · F fin previsto · ● con datos · barra de tiempo';
+ $('seed-seguir-carga').textContent='Ir a carga';
  if(!mesCalendario)saltarMes();
  const grid=$('seed-cal-grid'),inicios=$('seed-inicios'),estado=$('config-stage').value;
  const puede=!!remoto?.rol.calendario&&(!faltaVE()||estado==='VE');
@@ -372,11 +432,17 @@ function actualizarFecha(){
 $('seed-hora').oninput=$('seed-minutos').oninput=actualizarFecha;
 $('seed-seguir-carga').onclick=()=>{
  const etapa=$('config-stage').value;
- if(!data.dates.VE||!data.dates[etapa])return;
+ if(!historico&&(!data.dates.VE||!data.dates[etapa]))return;
  if(s!==etapa){s=etapa;h=data.plan[s][0]?.h??null;choosePot();}
  show('capture');render();
 };
 function configRead(mover=false){
+ if(historico){
+  const id=$('config-stage').value,known=[...historico.matrices.values()].find(q=>q.estadio===id&&DalbuSeedHistorico.fecha(q));
+  diaElegido=known?DalbuSeedHistorico.fecha(known):'';if(mover)saltarMes(diaElegido);
+  $('config-status').textContent='Solo lectura: no se modifica el calendario original.';$('seed-hora').value='';$('seed-minutos').value='';$('start-date').value='';$('config-stage').disabled=false;$('save-date').disabled=$('save-plan').disabled=$('copy-plan').disabled=$('seed-reloj-abrir').disabled=true;
+  dibujarHistorico();return;
+ }
  const sinPermiso=!!remoto&&!remoto.rol.calendario;
  const id=$('config-stage').value,fecha=data.dates[id];
  $('config-stage').disabled=faltaVE();
@@ -416,9 +482,26 @@ function estadoRemoto(value){
 }
 window.DalbuSeedCaptura={
  validar:estadoRemoto,
+ esHistorico:()=>!!historico||document.body.dataset.seedHistoricoPendiente==='si',
+ conectarHistorico(raw,rep,autorizar){
+  if(remoto||historico||!this.puedeCambiar())throw Error('El registro no se puede cambiar ahora.');
+  const proyectado=DalbuSeedHistorico.proyectar(raw,rep),local={data,p,s,h,g,n};
+  historico={...proyectado,autorizar};data=proyectado.data;p='thiodicarb';s='VE';g='testigo';h=data.plan.VE[0].h;n=1;
+  remoto={rol:{cargar:false,editar:false,borrar:false,calendario:false},producto:p,guardar:()=>{throw Error('Solo lectura');},revision:0};
+  document.body.dataset.seedHistorico='si';montarR();$('user').value='';show('setup');render();
+  function limpiar(revocado){
+   historico=null;remoto=null;delete document.body.dataset.seedHistorico;drafts.clear();
+   document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
+   $('rows').replaceChildren();$('seed-inicios').replaceChildren();$('seed-rondas-dia').replaceChildren();$('seed-cal-grid').replaceChildren();$('seed-etiqueta-fecha').textContent='';$('seed-fin-repeticion').textContent='';$('seed-dia-detalle').textContent='';$('stats').replaceChildren();$('chart').replaceChildren();$('report-table').replaceChildren();$('legend').replaceChildren();$('report .plot-edit')?.remove();
+   ({data,p,s,h,g,n}=local);if(revocado)data=m.init();
+   montarR();$('user').value='';$('note').value='';choosePot();show('capture');render();
+   if(revocado)document.body.replaceChildren(E('p','Sesión cerrada o permiso histórico revocado.'));
+  }
+  return {actualizar(){},desconectar:()=>limpiar(false),revocar:()=>limpiar(true)};
+ },
  puedeCambiar:()=>!guardando&&![...drafts.values()].some(x=>x.state||x.note),
  conectar(inicial,rol,guardar,producto=null){
-  if(remoto||!this.puedeCambiar())throw Error('El registro no se puede cambiar ahora.');
+  if(remoto||historico||!this.puedeCambiar())throw Error('El registro no se puede cambiar ahora.');
   if(producto!==null&&!Object.hasOwn(m.products,producto))throw Error('Curasemillas no válido.');
   const local={data,p,s,h,g,n};
   remoto={rol,guardar,revision:-1,producto};
@@ -440,7 +523,7 @@ window.DalbuSeedCaptura={
    document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
    choosePot();show('capture');render();
   },revocar(){
-   remoto=null;drafts.clear();data=m.init();
+   remoto=null;drafts.clear();data=m.init();seedR?.dispose?.();seedSurvival?.dispose?.();
    $('user').value='';$('note').value='';
    document.querySelectorAll('dialog[open]:not(#tagoseed-equipo)').forEach(d=>d.close());
    document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'Sesión cerrada. Volvé a ingresar en DalbuTrack.'}));

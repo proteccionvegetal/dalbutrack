@@ -602,3 +602,29 @@ body[data-en-vivo="si"][data-view=setup] main{flex:1 1 0;min-height:0;overflow:a
  body[data-en-vivo=si] .esp-page-footer .esp-install-actions:empty{display:none}
  body[data-en-vivo=si] .esp-ticker-group{padding-block:.1rem;line-height:1.2}
 }
+
+/* El registro histórico ocupa exactamente las pestañas y componentes originales. */
+body[data-seed-historico="si"] .capture-actions [data-answer]:not([data-answer="viva"]):not([data-answer="muerta"]){display:none!important}
+body[data-seed-historico="si"] #seed-historico-nota{font-size:.78rem;margin:.1rem 0;line-height:1.25}
+body[data-seed-historico="si"] #seed-panel-carga .capture-actions{min-height:0}
+body[data-seed-historico="si"] #seed-panel-carga .states{grid-template-columns:1fr 1fr}
+body[data-seed-historico="si"] #seed-carga-tabla,body[data-seed-historico="si"] #notes-open,body[data-seed-historico="si"] #seed-reloj-abrir,body[data-seed-historico="si"] #save-date,body[data-seed-historico="si"] .seed-cal-advanced{display:none!important}
+#capture .pots button[data-state="viva"],.states [data-answer="viva"]{background:#334c31;border-color:#a0ca8c;color:#e4f8d7}
+#capture .pots button[data-state="viva"][aria-pressed=true]{outline:2px solid #e6f8c7;outline-offset:-3px}
+body[data-seed-historico="si"] #last{overflow-wrap:anywhere;font-size:.84rem}
+body[data-seed-historico="si"] #capture .states [data-answer]{grid-column:auto!important;opacity:.55;cursor:default}
+body[data-seed-historico="si"] #capture .states [data-answer][aria-pressed=true]{opacity:1;outline:2px solid #e6f8c7;outline-offset:-3px}
+body[data-seed-historico="si"] #capture .states [data-answer="muerta"][aria-pressed=true]{outline-color:#ffd0d0}
+body[data-seed-historico="si"] #tagoseed-estado{margin-inline-start:.35rem;color:#eec1e9}
+@media(max-width:730px){
+ body[data-seed-historico="si"] #dalbuseed-actual{font-size:.77rem;line-height:1.15}
+ body[data-seed-historico="si"][data-view=setup] #seed-cal-grid button{min-height:29px}
+ body[data-seed-historico="si"][data-view=setup] #seed-cal-filtros button{min-height:30px}
+ body[data-seed-historico="si"][data-view=setup] #seed-rondas-dia{max-height:35px}
+ body[data-seed-historico="si"][data-view=setup] #seed-rondas-dia button{min-height:29px;font-size:.67rem;padding:.14rem .2rem}
+ body[data-seed-historico="si"][data-view=setup] #seed-inicios button{min-height:50px;padding:.2rem .3rem}
+ body[data-seed-historico="si"][data-view=setup] #seed-inicios button small{font-size:.66rem;margin:.08rem 0}
+ body[data-seed-historico="si"][data-view=setup] #seed-etiqueta-fecha{font-size:.65rem}
+ body[data-seed-historico="si"][data-view=setup] #setup .seed-cal-actions{position:static;padding:.1rem;box-shadow:none}
+ body[data-seed-historico="si"][data-view=setup] #config-status{display:none}
+}

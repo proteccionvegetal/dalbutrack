@@ -17,8 +17,6 @@ function preparar({url,key}){
  const dialog=$('tagoseed-equipo'), aviso=$('tagoseed-aviso'), lista=$('tagoseed-lista');
  const launch=$('tagoseed-online'),productoEntrada=$('seed-producto-entrada'),nuevoPanel=$('seed-entrada-nuevo');
  const total=$('seed-list-count'),ayuda=$('seed-entrada-ayuda');
- const historico=$('seed-historico-abrir');
- historico.onclick=()=>window.parent.dalbuCambiarHistoricoSeed?.(window,true);
  const nuevo=$('seed-nuevo-ensayo'),cargar=$('seed-cargar-ensayo');
  let conectado, activo, cuenta, receptor, cambio=false, secuencia=0,admin=false;
  const alternar=$('tagoseed-cambiar'), tituloActual=$('dalbuseed-actual');
@@ -36,7 +34,7 @@ function preparar({url,key}){
    conectado?.cerrar();
    const abierto=!!receptor;
    receptor?.revocar();receptor=null;
-   activo=null;cuenta=null;admin=false;historico.hidden=true;nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
+   activo=null;cuenta=null;admin=false;tituloActual.textContent='';nuevoPanel.hidden=true;permisos.ocultar();if(alternar)alternar.hidden=true;
    if(abierto)return;
    $('tagoseed-modulos').hidden=true;
    lista.replaceChildren();total.textContent='';
@@ -53,7 +51,7 @@ function preparar({url,key}){
    const {data:{user}={},error}=await client.auth.getUser();
    if(turno!==secuencia)return;
    lista.replaceChildren();total.textContent='';
-   if(!user||error){historico.hidden=true;text('Volvé a iniciar sesión en DalbuTrack.');return;}
+   if(!user||error){text('Volvé a iniciar sesión en DalbuTrack.');return;}
    cuenta=user.id;
    let mensaje='';
    if(enlacePendiente){
@@ -92,11 +90,69 @@ function preparar({url,key}){
      b.append(name,badge,arrow);
      lista.append(b);if(preferido===item.id&&!b.disabled)elegido={item,rol,b};
    }
+   if(admin&&(!productoEntrada.value||productoEntrada.value==='thiodicarb')){
+    const {data:historial,error:historialError}=await client.rpc('dalbu_seed_historico_listar');
+    if(turno!==secuencia)return;
+    if(!historialError&&Array.isArray(historial))for(const item of historial){
+     if(!Number.isSafeInteger(item.repeticion)||item.repeticion<1||typeof item.nombre!=='string'||item.cantidad!==4320)continue;
+     const id='historico:'+item.repeticion,b=document.createElement('button');b.type='button';b.className='seed-trial-card';
+     const name=document.createElement('span'),badge=document.createElement('span'),arrow=document.createElement('span');
+     name.className='seed-trial-name';name.textContent=item.nombre;badge.className='seed-trial-role';badge.textContent='Histórico · Solo lectura';arrow.className='seed-trial-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
+     if(activo===id){badge.textContent+=' · Actual';b.disabled=true;}else b.onclick=()=>entrarHistorico(item,b);
+     b.dataset.historico=String(item.repeticion);b.append(name,badge,arrow);lista.append(b);
+    }
+   }
    total.textContent=lista.childElementCount+' '+(lista.childElementCount===1?'ensayo':'ensayos');
    if(preferido)borrarElegido();
+   if(admin&&window.parent.dalbuTomarHistoricoSeed?.(window)){
+    productoEntrada.value='thiodicarb';
+    const b=lista.querySelector('[data-historico]');
+    if(b&&!b.disabled){b.click();return;}
+   }
    if(elegido){await entrar(elegido.item,elegido.rol,elegido.b);return;}
    if(preferido)mensaje='El ensayo elegido no está disponible para esta cuenta. ';
    text(mensaje+(lista.childElementCount?'Elegí un ensayo guardado.':admin?'No hay ensayos guardados de este curasemillas.':'Esta cuenta no tiene un ensayo asignado para la selección.'));
+ }
+ async function cerrarAnterior(){
+   if(!activo)return;
+   const anterior=conectado;conectado=null;
+   document.body.dataset.enVivo='no';tituloActual.hidden=true;tituloActual.textContent='';alternar.hidden=true;launch.hidden=false;
+   receptor?.desconectar();receptor=null;activo=null;permisos.ocultar();
+   $('tagoseed-modulos').hidden=true;launch.textContent='Ensayo en vivo';
+   await anterior?.cerrar();
+ }
+ async function entrarHistorico(item,boton){
+  const id='historico:'+item.repeticion;
+  if(!admin||!cuenta||cambio||activo===id)return;
+  if(!window.DalbuSeedCaptura?.puedeCambiar()){text('Guardá primero las lecturas locales que tenés abiertas.');return;}
+  const dueño=cuenta,turno=++secuencia;cambio=true;boton.disabled=true;document.body.dataset.seedHistoricoPendiente='si';
+  let timer,closed=false,checking=null;
+  const cerrar=()=>{closed=true;clearInterval(timer);window.removeEventListener('online',verificar);document.removeEventListener('visibilitychange',visible);};
+  const denegar=()=>{cerrar();if(conectado===canal){failClosed();location.reload();}};
+  async function verificar(){
+   if(closed||cuenta!==dueño||conectado!==canal)return false;
+   if(checking)return checking;
+   checking=(async()=>{try{
+    const {data:list,error}=await client.rpc('dalbu_seed_historico_listar');
+    if(closed||conectado!==canal)return false;
+    if(error||!Array.isArray(list)||!list.some(x=>x.repeticion===item.repeticion)){denegar();return false;}
+    return true;
+   }catch{denegar();return false;}finally{checking=null;}})();
+   return checking;
+  }
+  const visible=()=>{if(!document.hidden)void verificar();},canal={cerrar};
+  try{
+   await cerrarAnterior();if(cuenta!==dueño||turno!==secuencia)return;
+   conectado=canal;
+   const {data:raw,error}=await client.rpc('dalbu_seed_historico_leer',{p_repeticion:item.repeticion});
+   if(error||!raw||raw.nombre!==item.nombre||!cuenta||cuenta!==dueño||conectado!==canal||turno!==secuencia)throw Error();
+   receptor=window.DalbuSeedCaptura.conectarHistorico(raw,item.repeticion,verificar);
+   document.body.dataset.enVivo='si';activo=id;launch.hidden=true;alternar.hidden=false;tituloActual.textContent=item.nombre;tituloActual.hidden=false;estado('Histórico · Solo lectura');
+   $('tagoseed-modulos').hidden=true;permisos.ocultar();lista.replaceChildren();total.textContent='';dialog.close();text('');
+   timer=setInterval(verificar,15000);window.addEventListener('online',verificar);document.addEventListener('visibilitychange',visible);
+   document.querySelector('.tabs button[aria-pressed=true]')?.focus({preventScroll:true});
+  }catch{cerrar();if(conectado===canal)conectado=null;text('No se pudo consultar el registro histórico con esta cuenta.');}
+  finally{delete document.body.dataset.seedHistoricoPendiente;cambio=false;boton.disabled=false;}
  }
  async function entrar(item,rol,boton){
    if(cambio||activo===item.id)return;
@@ -104,14 +160,7 @@ function preparar({url,key}){
    cambio=true;boton.disabled=true;
    try{
      const adapter=window.DalbuSeedCaptura;
-     if(activo){
-       const anterior=conectado;conectado=null;
-       document.body.dataset.enVivo='no';tituloActual.hidden=true;alternar.hidden=true;launch.hidden=false;
-       receptor.desconectar();receptor=null;activo=null;permisos.ocultar();
-       $('tagoseed-modulos').hidden=true;launch.textContent='Ensayo en vivo';
-       await anterior?.cerrar();
-       if(!cuenta)return;
-     }
+     await cerrarAnterior();if(!cuenta)return;
      let snapshot;
      conectado=conectarEnsayo(client,item.id,{
        validar:adapter.validar,onStatus:estado,onDenied:()=>{if(activo){failClosed();location.reload();}},
@@ -130,7 +179,7 @@ function preparar({url,key}){
    }catch{await conectado?.cerrar();conectado=null;text('No se pudo conectar al ensayo real.');}
    finally{cambio=false;boton.disabled=false;}
  }
- function actualizarAcciones(){historico.hidden=!(admin&&(!productoEntrada.value||productoEntrada.value==='thiodicarb')&&window.parent.dalbuPuedeAbrirHistoricoSeed?.(window));nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;ayuda.hidden=!!productoEntrada.value;}
+ function actualizarAcciones(){nuevo.disabled=cargar.disabled=!admin||!productoEntrada.value||cambio;ayuda.hidden=!!productoEntrada.value;}
  productoEntrada.onchange=()=>{actualizarAcciones();if(dialog.open)void refrescar();};
  function abrirNuevo(importar){
    if(!admin||!productoEntrada.value||cambio||!cuenta)return;

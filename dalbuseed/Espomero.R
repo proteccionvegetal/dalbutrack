@@ -112,6 +112,8 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   if (anyDuplicated(names(entrada))) stop("El CSV tiene encabezados duplicados.")
   falta <- setdiff(cols, names(entrada))
   if (length(falta)) stop("Faltan columnas del CSV de Espomero: ", paste(falta, collapse=", "))
+  historico <- "Tipo de registro" %in% names(entrada) && nrow(entrada)>0 && all(!is.na(entrada[["Tipo de registro"]]) & entrada[["Tipo de registro"]]=="historico")
+  if(historico) usar_calendario <- FALSE
   d <- entrada[cols]
   names(d) <- c("Producto","Estadio","Dia","Horas","Tratamiento","Maceta","Estado")
   if (!nrow(d)) stop("No hay lecturas para analizar.")
@@ -119,8 +121,10 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   if (anyNA(d) || any(vapply(d, function(x) any(!nzchar(x)), logical(1))))
     stop("Hay celdas obligatorias vacías. Revisá el CSV; no se interpretan como muertes.")
   for (n in c("Dia","Horas","Maceta")) {
-    v <- suppressWarnings(as.numeric(d[[n]]))
-    if (any(!is.finite(v) | v != floor(v))) stop("Valores no enteros en ", n, ".")
+    literal <- d[[n]]
+    if(historico && n=="Horas") literal <- sub(",",".",literal,fixed=TRUE)
+    v <- suppressWarnings(as.numeric(literal))
+    if (any(!is.finite(v) | (if(historico && n=="Horas") v*2 != floor(v*2) else v != floor(v)))) stop("Valores fuera de precisión válida en ", n, ".")
     d[[n]] <- v
   }
   grupos <- c("Testigo","Dosis baja","Dosis alta")
@@ -156,14 +160,14 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   names(first)[names(first)=="Horas"] <- "Primera_muerte"
   d <- merge(d,first,by=cohort_pot,all.x=TRUE,sort=FALSE)
   posterior <- !is.na(d$Primera_muerte) & d$Horas>d$Primera_muerte
-  revisar <- d[posterior,c(clave,"Dia","Estado","Primera_muerte")]
-  registro <- d[!posterior,]
+  revisar <- d[if(historico) posterior & d$Muertas==0L else posterior,c(clave,"Dia","Estado","Primera_muerte")]
+  registro <- if(historico) d else d[!posterior,]
   t <- aggregate(registro[estados_conteo], registro[llaves], sum)
   t <- merge(plan,t,by=llaves,all.x=TRUE)
   for (n in estados_conteo) t[[n]][is.na(t[[n]])] <- 0L
   t$Observadas <- rowSums(t[c("Vivas_en_planta","Vivas_fuera_de_planta","Vivas_sin_ubicacion","Muertas")])
   t$Previstas <- 15L
-  t$Retiradas <- vapply(seq_len(nrow(t)),function(i) {
+  t$Retiradas <- if(historico) rep(0L,nrow(t)) else vapply(seq_len(nrow(t)),function(i) {
     as.integer(sum(first$Producto==t$Producto[i] & first$Estadio==t$Estadio[i] &
       first$Tratamiento==t$Tratamiento[i] & first$Primera_muerte<t$Horas[i]))
   },integer(1))
@@ -196,6 +200,12 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
     c(comparacion,"Tratamiento","Mortalidad_observada_pct","Muertas_acumuladas","Sin_registro",
       "Testigo_muertas_acumuladas","Testigo_sin_registro","Mortalidad_acumulada_tratamiento_pct",
       "Mortalidad_acumulada_testigo_pct","Mortalidad_corregida_Abbott_pct","Estado_Abbott")]
+  if(historico) {
+    names(a)[names(a)=="Muertas_acumuladas"] <- "Muertas_observadas"
+    names(a)[names(a)=="Testigo_muertas_acumuladas"] <- "Testigo_muertas_observadas"
+    names(a)[names(a)=="Mortalidad_acumulada_tratamiento_pct"] <- "Mortalidad_observada_tratamiento_pct"
+    names(a)[names(a)=="Mortalidad_acumulada_testigo_pct"] <- "Mortalidad_observada_testigo_pct"
+  }
   dir.create(salida,recursive=TRUE,showWarnings=FALSE)
   guardar <- function(x,n) write.csv2(x,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
   guardar(t,"resumen_por_ronda.csv")
@@ -205,15 +215,15 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   if (demo) guardar(entrada,"lecturas_demo.csv")
   reporte <- c(if (demo) "DATOS SIMULADOS. No representan eficacia de ningún producto.",
     "Espomero | Análisis descriptivo",
-    sprintf("%d lecturas. %d lecturas posteriores a una muerte excluidas del resumen y listadas para revisar.", nrow(d),nrow(revisar)),
+    if(historico) sprintf("%d lecturas originales; %d registros vivos posteriores a muerte señalados y conservados. Ninguna observación se retira del resumen.",nrow(d),nrow(revisar)) else sprintf("%d lecturas. %d lecturas posteriores a una muerte excluidas del resumen y listadas para revisar.", nrow(d),nrow(revisar)),
     "Mortalidad observada = muertas / lecturas con estado registrado. Débil cuenta como observada, no como muerta.",
     "Las lecturas antiguas «Viva» se cuentan como vivas sin ubicación; «Muerta en la planta» cuenta como muerta.",
-    "Sin registro no significa muerto. Con 0 lecturas el porcentaje no se calcula. Una muerte retira la maceta desde la siguiente ronda, sin volver a contarla.",
+    if(historico) "Sin registro no significa muerto. Todas las macetas registradas por ronda se conservan; las muertes repetidas no son muertes nuevas, y las reversiones no se recodifican." else "Sin registro no significa muerto. Con 0 lecturas el porcentaje no se calcula. Una muerte retira la maceta desde la siguiente ronda, sin volver a contarla.",
     "Se usan 15 macetas previstas por producto, estadio y grupo. No se combinan productos, estadios ni testigos.",
     if (usar_calendario) "Rondas estándar más rondas registradas. Para un cronograma editado, usá --solo-rondas-registradas." else "Se muestran las rondas presentes en el CSV, sin agregar el calendario estándar.",
-    "Abbott usa mortalidad acumulada por ronda, con el testigo del mismo producto, estadio y hora. Las muertes previas confirmadas se incluyen una sola vez.",
+    if(historico) "Abbott compara mortalidad observada por ronda (estado literal de las 15 macetas) con testigo del mismo estadio y tiempo relativo. No fuerza acumulación ni modifica reversiones." else "Abbott usa mortalidad acumulada por ronda, con el testigo del mismo producto, estadio y hora. Las muertes previas confirmadas se incluyen una sola vez.",
     "Abbott no se calcula si faltan registros en el tratamiento o testigo, o si la mortalidad del testigo es 100 %. No se imputa ninguna muerte.",
-    "Un resultado negativo indica menor mortalidad acumulada en el tratamiento que en el testigo; no se fuerza a cero.",
+    if(historico) "Un resultado negativo indica menor mortalidad observada en el tratamiento que en el testigo; no se fuerza a cero." else "Un resultado negativo indica menor mortalidad acumulada en el tratamiento que en el testigo; no se fuerza a cero.",
     "El grafico de Abbott muestra puntos sin unir; las rondas no calculables no se dibujan.",
     "Referencia: Abbott (1925), doi:10.1093/jee/18.2.265a.",
     "Las rondas repiten macetas: no son réplicas independientes. La corrección es descriptiva."
@@ -242,6 +252,7 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   dibujar()
   if(supervivencia) {
     seed_supervivencia(d,salida)
+    if(historico) seed_historico_sensibilidad(d,salida)
     gg <- merge(t,a[c("Producto","Estadio","Horas","Dia","Tratamiento","Mortalidad_corregida_Abbott_pct")],
        by=c("Producto","Estadio","Horas","Dia","Tratamiento"),all.x=TRUE)
     try(dalbu_graficas_ggplot(data.frame(Grupo=paste(gg$Producto,gg$Estadio,gg$Tratamiento,sep=" / "),
@@ -368,6 +379,71 @@ seed_supervivencia <- function(d,salida) {
 
 
 
+# Sensibilidad prevista para registros históricos completos. La primera
+# detección es un límite de observación, no el momento exacto de muerte.
+seed_historico_sensibilidad <- function(d,salida) {
+ info <- file.path(salida,"historico_metodo.txt")
+ nota <- c("Registro histórico: comparación R base y Turnbull en la misma cohorte elegible.",
+   "Kaplan–Meier y log-rank como sensibilidad al tiempo nominal de detección; no se interpreta como tiempo exacto de muerte.",
+   "Se excluyen de supervivencia las trayectorias con viva después de muerte; se mantienen en mortalidad observada.",
+   "Holm se aplica a pares únicamente cuando el contraste global es significativo (p < 0,05). Comparaciones descriptivas/exploratorias de una repetición.")
+ writeLines(enc2utf8(nota),info,useBytes=TRUE)
+ if(!requireNamespace("survival",quietly=TRUE))return(invisible(NULL))
+ tryCatch({
+  ids <- interaction(d$Producto,d$Estadio,d$Tratamiento,d$Maceta,drop=TRUE)
+  rr <- list(); eligible <- rep(FALSE,nrow(d))
+  for(ix in split(seq_len(nrow(d)),ids)){
+   ix <- ix[order(d$Horas[ix])]; z <- d[ix,,drop=FALSE]
+   if(any(diff(z$Muertas)<0))next
+   eligible[ix] <- TRUE; dead <- which(z$Muertas==1L); event <- length(dead)>0
+   j <- if(event) dead[1] else nrow(z)
+   rr[[length(rr)+1L]] <- data.frame(Producto=z$Producto[1],Estadio=z$Estadio[1],Tratamiento=z$Tratamiento[1],Maceta=z$Maceta[1],
+    Desde=if(event) if(j>1) z$Horas[j-1] else NA_real_ else z$Horas[j],
+    Hasta=if(event) z$Horas[j] else NA_real_,Evento=event,Deteccion=z$Horas[j])
+  }
+  if(!length(rr))stop("Sin trayectorias elegibles.")
+  rr <- do.call(rbind,rr); base <- d[eligible,,drop=FALSE]
+  out <- list()
+  for(ix in split(seq_len(nrow(rr)),interaction(rr$Producto,rr$Estadio,rr$Tratamiento,drop=TRUE))){
+   z <- rr[ix,,drop=FALSE]; b <- base[base$Producto==z$Producto[1]&base$Estadio==z$Estadio[1]&base$Tratamiento==z$Tratamiento[1],]
+   tt <- sort(unique(b$Horas))
+   tb <- survival::survfit(survival::Surv(Desde,Hasta,type="interval2")~1,data=z,conf.int=FALSE)
+   km <- survival::survfit(survival::Surv(Deteccion,Evento)~1,data=z)
+   a <- summary(tb,times=tt,extend=TRUE)$surv; k <- summary(km,times=tt,extend=TRUE)$surv
+   ob <- vapply(tt,function(h)100*mean(b$Muertas[b$Horas==h]==0),numeric(1))
+   stopifnot(length(a)==length(tt),length(k)==length(tt))
+   out[[length(out)+1L]] <- data.frame(Producto=z$Producto[1],Estadio=z$Estadio[1],Tratamiento=z$Tratamiento[1],Hora=tt,N=nrow(z),R_base=ob,Turnbull=100*a,KM_deteccion=100*k,Diferencia_pp=100*a-ob)
+  }
+  cmp <- do.call(rbind,out)
+  lr <- function(z,v){
+   z$Grupo <- factor(z[[v]])
+   if(!sum(z$Evento)||nlevels(z$Grupo)<2)return(c(Chi2=NA_real_,gl=NA_real_,p=NA_real_))
+   tryCatch({f<-survival::survdiff(survival::Surv(Deteccion,Evento)~Grupo,data=z);gl<-length(f$n)-1;c(Chi2=f$chisq,gl=gl,p=pchisq(f$chisq,gl,lower.tail=FALSE))},error=function(e)c(Chi2=NA_real_,gl=NA_real_,p=NA_real_))
+  }
+  tests<-list();pairs<-list()
+  for(prod in unique(rr$Producto))for(v in c("Tratamiento","Estadio")){
+   by<-if(v=="Tratamiento")"Estadio" else "Tratamiento";z0<-rr[rr$Producto==prod,]
+   for(level in unique(z0[[by]])){
+    z<-z0[z0[[by]]==level,]; if(length(unique(z[[v]]))<2)next
+    x<-lr(z,v);tests[[length(tests)+1L]]<-data.frame(Producto=prod,Comparacion=v,Nivel=level,Chi2=x["Chi2"],gl=x["gl"],p=x["p"],N=nrow(z))
+    if(is.finite(x["p"])&&x["p"]<.05){
+     cc<-combn(unique(z[[v]]),2,simplify=FALSE);pp<-vapply(cc,function(g)unname(lr(z[z[[v]]%in%g,],v)["p"]),numeric(1))
+     pairs[[length(pairs)+1L]]<-data.frame(Producto=prod,Comparacion=v,Nivel=level,Grupo1=vapply(cc,`[`,character(1),1),Grupo2=vapply(cc,`[`,character(1),2),p=pp,p_Holm=p.adjust(pp,method="holm"))
+    }
+   }
+  }
+  guardar<-function(x,n)write.csv(x,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
+  guardar(cmp,"historico_comparacion_R.csv");guardar(if(length(tests))do.call(rbind,tests)else data.frame(Producto=character(),Comparacion=character(),Nivel=character(),Chi2=numeric(),gl=numeric(),p=numeric(),N=integer()),"historico_logrank.csv")
+  guardar(if(length(pairs))do.call(rbind,pairs)else data.frame(Producto=character(),Comparacion=character(),Nivel=character(),Grupo1=character(),Grupo2=character(),p=numeric(),p_Holm=numeric()),"historico_logrank_holm.csv")
+  guardar(rr,"historico_eventos.csv")
+  if(requireNamespace("ggplot2",quietly=TRUE)&&requireNamespace("survminer",quietly=TRUE)){
+   q<-ggplot2::ggplot(cmp,ggplot2::aes(x=Hora,y=KM_deteccion,colour=Tratamiento,group=Tratamiento))+ggplot2::geom_step()+ggplot2::geom_point()+ggplot2::facet_grid(Producto~Estadio)+ggplot2::scale_y_continuous(limits=c(0,100))+ggplot2::labs(title="Kaplan–Meier (sensibilidad)",subtitle="Tiempo nominal de detección; no es el instante exacto de muerte",x="Horas relativas",y="Supervivencia (%)")+survminer::theme_survminer()
+   dalbu_svg_ggplot(q,file.path(salida,"historico_km.svg"),10,6)
+   ggplot2::ggsave(file.path(salida,"historico_km.pdf"),plot=q,width=10,height=6,device="pdf")
+  }
+  writeLines(enc2utf8(c(nota,paste("Unidades elegibles:",nrow(rr),"de",length(unique(ids))))),info,useBytes=TRUE)
+ }, error=function(e)writeLines(enc2utf8(c(nota,paste("Análisis de sensibilidad no completado:",conditionMessage(e)))),info,useBytes=TRUE))
+}
 # Gráficos alternativos ggplot2: se conservan los resultados y SVG originales.
 # WebR dispone del dispositivo Cairo de R, que evita la incompatibilidad de
 # systemfonts/svglite en determinadas versiones WebAssembly.

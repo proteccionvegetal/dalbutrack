@@ -108,7 +108,7 @@
     formula.style.cssText="font-weight:700;overflow-wrap:anywhere";method.append(formula);
     method.append(make("p","Mt = mortalidad del tratamiento (%). Mc = mortalidad del testigo (%). Ejemplo ficticio: con Mt = 60 % y Mc = 20 %, Abbott = 50 %. Si Mc = 0 %, la mortalidad corregida coincide con Mt."));
     method.append(make("h4","Aplicación en este ensayo"));
-    method.append(make("p", seed
+    method.append(make("p", config.historical ? "Registro histórico: se conserva cada estado literal de las 15 macetas por ronda. Abbott compara mortalidad observada (no acumulada) contra su testigo del mismo estadio y tiempo relativo. Las reversiones no se recodifican; la supervivencia excluye trayectorias incompatibles y documenta la exclusión." : seed
       ? "Se analiza cada curasemillas y estadio (VE, V1, V2 o V3) por separado. R compara la misma hora de evaluación entre cada dosis y su testigo. Las muertes confirmadas de rondas anteriores se conservan una sola vez; la mortalidad acumulada se divide por las 15 macetas previstas en cada grupo. Los registros débiles siguen siendo vivos. Si faltan observaciones en cualquiera de los dos grupos, Abbott queda sin calcular."
       : "R suma vivos y muertos de las macetas registradas por tratamiento y minuto de evaluación. La mortalidad observada es 100 × muertos / (vivos + muertos). Los insectos no encontrados se informan aparte y no se incluyen como muertos ni en el denominador. Cada tratamiento se compara con el testigo identificado de la misma ronda; si no existe un testigo único o no hay observaciones válidas, Abbott queda sin calcular."));
     method.append(make("h4","Interpretación y límites"));
@@ -154,7 +154,7 @@
     state.setAttribute("role","status"); state.setAttribute("aria-live","polite");
     const retry = make("button",config.manual?"Calcular supervivencia y gráficos":"Reintentar análisis"); retry.type="button"; retry.hidden=!config.manual;
     const contents = make("div");
-    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual;
+    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual, disposed=false, cancelRun=null;
     const loadSource = () => fetchScript ||= fetch(sourceUrl, {credentials:"same-origin", redirect:"error"})
       .then(r=>{if(!r.ok)throw Error("no se pudo leer el script.");return r.text();})
       .catch(e=>{fetchScript=null;throw e;});
@@ -218,15 +218,16 @@
       }
     }
     async function run(input) {
-      if (job || !visible()) return;
+      if (disposed || job || !visible()) return;
       const id=++seq; job=id; retry.hidden=true;
       clear(); done=null;
       state.textContent=config.survival?"Calculando supervivencia en R…":"Calculando en R… La primera vez puede demorar.";
       let failed=false;
       try {
         const [f, source] = await Promise.all([getFrame(), loadSource()]);
+        if(disposed)return;
         const files=await new Promise((resolve,reject)=>{
-          const cleanup=()=>{clearTimeout(limit);removeEventListener("message",result);};
+          const cleanup=()=>{clearTimeout(limit);removeEventListener("message",result);cancelRun=null;};
           const result=e=>{
             if(e.source!==f.contentWindow || e.data?.label!==label || e.data?.id!==id)return;
             if(e.data.event==="result"){cleanup();resolve(e.data.data);}
@@ -234,21 +235,23 @@
             else if(e.data.event==="progress")state.textContent=e.data.data;
           };
           const limit=setTimeout(()=>{cleanup();reject(Error("el motor tardó más de lo esperado."));},config.survival?420000:100000);
+          cancelRun=()=>{cleanup();reject(Error("Análisis cerrado"));};
           addEventListener("message",result);
           f.contentWindow.postMessage({label,action:"run",id,source,csv:input.csv,code:config.runCode,outputs:config.outputs,survival:!!config.survival}, "*");
         });
-        if (visible() && wanted?.csv === input.csv) {display(files);done=input.csv;
+        if (!disposed && visible() && wanted?.csv === input.csv) {display(files);done=input.csv;
           state.textContent=config.survival&&!files.some(f=>["supervivencia.svg","supervivencia.pdf"].includes(f.file))?
             "Análisis realizado; no se generó curva. Consultá método y auditoría.":
             "Resultados calculados con los datos de esta vista.";}
       } catch(e) {
-        failed=true; discardFrame(); clear(); if (visible()) showError(e.message);
+        failed=true; discardFrame(); clear(); if (!disposed && visible()) showError(e.message);
       } finally {
         job=null;
-        if (!failed || wanted?.csv !== input.csv) update();
+        if (!disposed && (!failed || wanted?.csv !== input.csv)) update();
       }
     }
     function update() {
+      if(disposed)return;
       if (!visible()) {wanted=null;done=null;clearTimeout(timer);clear();return;}
       if(!started)return;
       try { wanted=config.getInput(); }
@@ -258,7 +261,7 @@
       clearTimeout(timer); timer=setTimeout(()=>{if(wanted?.csv && wanted.csv!==done)run(wanted);},220);
     }
     retry.addEventListener("click",()=>{started=true;done=null;update();});
-    return {update};
+    return {update,dispose(){disposed=true;wanted=null;done=null;clearTimeout(timer);cancelRun?.();discardFrame();clear();}};
   }
   function mountSurvival(parent,config){
     const section=make("section");section.className="r-supervivencia";section.style.cssText="min-width:0;margin-top:1rem;border-top:1px solid currentColor;padding-top:.7rem";
@@ -272,7 +275,14 @@
       {file:"ggplot_matriz.svg",label:"Mapa de calor · ggplot2",type:"svg",optional:true,open:false},
       {file:"supervivencia_curvas.csv",label:"Estimaciones de supervivencia",type:"csv",optional:true,open:false},
       {file:"supervivencia_intervalos.csv",label:"Intervalos observados y censuras",type:"csv",open:false},
-      {file:"supervivencia_auditoria.csv",label:"Auditoría de trayectorias por unidad",type:"csv",open:false}]});
+      {file:"supervivencia_auditoria.csv",label:"Auditoría de trayectorias por unidad",type:"csv",open:false},
+      ...(config.historical?[{file:"historico_metodo.txt",label:"Método específico del registro histórico",type:"txt",optional:true,open:false},
+        {file:"historico_comparacion_R.csv",label:"Comparación R base, Turnbull y Kaplan–Meier",type:"csv",optional:true},
+        {file:"historico_km.svg",label:"Kaplan–Meier por detección (sensibilidad)",type:"svg",optional:true},
+        {file:"historico_km.pdf",label:"Kaplan–Meier en PDF",type:"pdf",optional:true,open:false},
+        {file:"historico_logrank.csv",label:"Log-rank global por detección",type:"csv",optional:true},
+        {file:"historico_logrank_holm.csv",label:"Pares ajustados Holm cuando global significativo",type:"csv",optional:true},
+        {file:"historico_eventos.csv",label:"Eventos y censuras de cohortes elegibles",type:"csv",optional:true,open:false}]:[])]});
     return engine;
   }
   window.LemarR=Object.freeze({mount,mountSurvival,csv,documentation});
