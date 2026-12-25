@@ -112,7 +112,7 @@
   status.setAttribute('role','status');
   const series=model.series.filter(s=>s.values.some(v=>Number.isFinite(v.y)));
   const style={...model,kind:'Líneas y puntos',palette:model.palette||'Campo',grid:true,legend:true,font:'Arial',size:17,radius:6,width:3,
-    ink:'#25354a',bg:'#ffffff',colors:[],labels:series.map(s=>s.name)};
+    ink:model.theme?.ink||'#25354a',bg:model.theme?.bg||'#ffffff',colors:[],labels:series.map(s=>s.name)};
   const key='dalbutrack-grafica-v1-'+model.id;
   const redraw=()=>preview.replaceChildren(draw(series,style));
   const fields={};
@@ -168,7 +168,7 @@
   field('Fondo','bg','color');field('Texto','ink','color');field('Paleta','palette',Object.keys(palettes));
   heading('Series');
   series.forEach((s,i)=>{field('Nombre '+(i+1),i,'text',style.labels);colors.push(field('Color '+(i+1),i,'color',style.colors))});
-  applyPalette();controls.append(save,load);
+  applyPalette();if(model.theme?.colors)colors.forEach((x,i)=>{const c=Array.isArray(model.theme.colors)?model.theme.colors[i]:model.theme.colors[series[i].name];if(c)x.value=style.colors[i]=c;});controls.append(save,load);
   let entered=false;
   const full=button('Ampliar',async()=>{
    try{if(entered&&document.fullscreenElement){await document.exitFullscreen();entered=false}

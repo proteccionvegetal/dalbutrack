@@ -50,12 +50,13 @@
     if (!url || !source.getAttribute("src")) return null;
     // The R panel supplies the original download URL; reuse it byte-for-byte.
     // Only use SVG for SVG assets, never relabel photographs/PNG as vector files.
-    const link = [...(source.parentElement?.querySelectorAll("a[download]") || [])].find(a => a.href === url);
+    const original=safeUrl(source.dataset.rOriginal||url)||url;
+    const link = [...(source.parentElement?.querySelectorAll("a[download]") || [])].find(a => a.href === original);
     const name = options.filename || link?.download || (url.endsWith(".png") ? "DalbuSeed-grafica.png" : "DalbuSeed-Abbott.svg");
-    return {url, owned:false,filename:sanitize(name)};
+    return {url,downloadUrl:original,owned:false,filename:sanitize(name)};
   };
   const sendDownload = obj => {
-    const a = el("a"); a.href = obj.url; a.download = obj.filename;
+    const a = el("a"); a.href = obj.downloadUrl||obj.url; a.download = obj.filename;
     document.body.append(a); a.click(); a.remove();
     if (obj.owned) setTimeout(() => URL.revokeObjectURL(obj.url), 1000);
   };
@@ -63,12 +64,12 @@
     scale = value; zoom.textContent = Math.round(scale*100)+"%";
     const img = plot.querySelector("img");
     if(img) {img.style.width = (scale*100)+"%"; img.style.maxWidth = scale === 1 ? "100%" : "none";
-      img.style.maxHeight = scale === 1 ? "100%" : "none"; img.style.minWidth = scale > 1 ? (scale*100)+"%" : "0";}
+      img.style.maxHeight = "none"; img.style.minWidth = scale > 1 ? (scale*100)+"%" : "0";}
   };
   const ensureDialog = () => {
     if (dialog) return;
     const st = el("style");
-    st.textContent = ".dalbu-graf-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.32rem 0}.dalbu-graf-actions button{padding:.3rem .65rem;min-height:34px;font-size:.8rem}.dalbu-graf-view{box-sizing:border-box;width:min(98vw,72rem);height:94dvh;max-width:none;max-height:none;padding:.6rem;margin:auto;border:1px solid #9a689f;border-radius:1rem;background:radial-gradient(ellipse at top,#442753,#22152d 60%);color:#f6e7f9;box-shadow:0 1rem 3rem #110a18cc;overflow:hidden}.dalbu-graf-view[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.4rem}.dalbu-graf-view::backdrop{background:#12091dd9}.dalbu-graf-heading{margin:0;font-size:1.03rem;line-height:1.15}.dalbu-graf-header{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.dalbu-graf-view button{padding:.35rem .6rem;border:1px solid #9867a0;border-radius:.55rem;background:#3d264b;color:#faeaff;min-height:38px;font-weight:700}.dalbu-graf-view button:focus-visible{outline:2px solid #ffb8d8;outline-offset:2px}.dalbu-graf-toolbar{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;font-size:.8rem}.dalbu-graf-caption{font-size:.75rem;line-height:1.2;padding:.2rem 0;margin:0}.dalbu-graf-pane{min-height:0;min-width:0;overflow:auto;background:#1e1129;border:1px solid #68426b;border-radius:.65rem;display:flex;flex-direction:column;align-items:start;overscroll-behavior:contain}.dalbu-graf-pane img{display:block;flex:none;object-fit:contain;object-position:top left;margin:0;width:100%;max-width:100%;max-height:100%;height:auto}.dalbu-graf-legend{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.75rem}.dalbu-graf-legend span{border-radius:.35rem;padding:.2rem .4rem;border:1px solid currentColor}@media(max-width:430px){.dalbu-graf-view{padding:.4rem;width:98vw;height:96dvh}.dalbu-graf-toolbar button{font-size:.75rem;min-height:40px}.dalbu-graf-heading{font-size:.87rem}}";
+    st.textContent = ".dalbu-graf-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem;margin:.32rem 0}.dalbu-graf-actions button{padding:.3rem .65rem;min-height:34px;font-size:.8rem}.dalbu-graf-view{box-sizing:border-box;width:min(98vw,72rem);height:94dvh;max-width:none;max-height:none;padding:.6rem;margin:auto;border:1px solid #9a689f;border-radius:1rem;background:radial-gradient(ellipse at top,#442753,#22152d 60%);color:#f6e7f9;box-shadow:0 1rem 3rem #110a18cc;overflow:hidden}.dalbu-graf-view[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr);gap:.4rem}.dalbu-graf-view::backdrop{background:#12091dd9}.dalbu-graf-heading{margin:0;font-size:1.03rem;line-height:1.15}.dalbu-graf-header{display:flex;justify-content:space-between;align-items:center;gap:.4rem}.dalbu-graf-view button{padding:.35rem .6rem;border:1px solid #9867a0;border-radius:.55rem;background:#3d264b;color:#faeaff;min-height:38px;font-weight:700}.dalbu-graf-view button:focus-visible{outline:2px solid #ffb8d8;outline-offset:2px}.dalbu-graf-toolbar{display:flex;align-items:center;gap:.3rem;flex-wrap:wrap;font-size:.8rem}.dalbu-graf-caption{font-size:.75rem;line-height:1.2;padding:.2rem 0;margin:0}.dalbu-graf-pane{min-height:0;min-width:0;overflow:auto;background:#1e1129;border:1px solid #68426b;border-radius:.65rem;display:flex;flex-direction:column;align-items:start;overscroll-behavior:contain}.dalbu-graf-pane img{display:block;flex:none;object-fit:contain;object-position:top left;margin:0;width:100%;max-width:100%;max-height:none;height:auto}.dalbu-graf-legend{display:flex;flex-wrap:wrap;gap:.4rem;font-size:.75rem}.dalbu-graf-legend span{border-radius:.35rem;padding:.2rem .4rem;border:1px solid currentColor}@media(max-width:430px){.dalbu-graf-view{padding:.4rem;width:98vw;height:96dvh}.dalbu-graf-toolbar button{font-size:.75rem;min-height:40px}.dalbu-graf-heading{font-size:.87rem}}";
     document.head.append(st);
     dialog = el("dialog",null,"dalbu-graf-view");
     heading = el("h3", "Gráfica", "dalbu-graf-heading");
@@ -120,7 +121,7 @@
       const original=[...(source.parentElement?.querySelectorAll("a[download]")||[])].find(a=>a.href===source.src);
       if(!isSvg&&(original?.download.toLowerCase().endsWith(".png")||source.src?.endsWith(".png")))save.textContent="Descargar PNG";
     };
-    source.insertAdjacentElement("afterend",actions);update();
+    source.insertAdjacentElement(source.closest(".r-seed-result")?"beforebegin":"afterend",actions);update();
     if(source.localName==="img")new MutationObserver(update).observe(source,{attributes:true,attributeFilter:["src"]});
   }
   function observe(root,selector="img",options={}) {

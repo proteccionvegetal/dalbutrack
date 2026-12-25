@@ -9,3 +9,9 @@ stopifnot(sum(res$resumen$Observadas)==nrow(x),all(res$resumen$Observadas==15),a
 a<-res$abbott
 stopifnot(all(a[a$Horas==2&a$Tratamiento=="Dosis alta","Mortalidad_corregida_Abbott_pct"]==13.33),all(a[a$Horas==4&a$Tratamiento=="Dosis alta","Mortalidad_corregida_Abbott_pct"]==6.67))
 cat("PASS histórico: fracción, observaciones completas, reversión conservada, Abbott observado\n")
+
+h<-c(.5,2,4,6,8,10,12,14,16,18,20,22,24,30,36,42,48,54,60,66,96,120,144,168)
+ticks<-ticks_abbott_espomero(h)
+stopifnot(length(ticks)<=5,all(ticks%in%h),ticks[1]==.5,tail(ticks,1)==168,all(diff(ticks)>=diff(range(h))/8))
+cat("PASS marcas de eje con separación y horas originales
+")

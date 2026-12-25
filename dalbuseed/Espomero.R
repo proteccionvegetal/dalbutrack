@@ -52,7 +52,27 @@ leer_espomero <- function(ruta) {
 }
 
 # Grafico vectorial generado en R, sin paquetes ni dispositivo grafico extra.
-grafico_abbott_espomero <- function(a,ruta) {
+ticks_abbott_espomero <- function(horas, n=5L) {
+  h <- sort(unique(horas[is.finite(horas)]))
+  if(length(h)<=1L)return(h)
+  ancho <- diff(range(h))
+  objetivo <- seq(h[1],tail(h,1),length.out=min(n,length(h)))
+  candidatos <- sort(unique(vapply(objetivo,function(t)h[which.min(abs(h-t))],numeric(1))))
+  salida <- h[1]
+  for(t in candidatos[candidatos>h[1] & candidatos<tail(h,1)]) {
+    if(t-tail(salida,1)>=ancho/8 && tail(h,1)-t>=ancho/8)salida<-c(salida,t)
+  }
+  c(salida,tail(h,1))
+}
+
+paleta_app_seed <- function(tema=c("oscuro","claro","cientifico")) {
+ tema<-match.arg(tema)
+ if(tema=="oscuro")list(bg="#251832",ink="#f4e6fa",grid="#715779",axis="#c4a8ce",series=c("Dosis alta"="#e5b5ff","Dosis baja"="#ff7eac","Testigo"="#ffd2b1"))
+ else if(tema=="claro")list(bg="#faf5ff",ink="#382443",grid="#ded1e9",axis="#887099",series=c("Dosis alta"="#75449f","Dosis baja"="#b63570","Testigo"="#ab571d"))
+ else list(bg="#fff",ink="#272131",grid="#e1d9e6",axis="#7b7087",series=c("Dosis alta"="#af285d","Dosis baja"="#7040a8","Testigo"="#52525b"))
+}
+grafico_abbott_espomero <- function(a,ruta,tema="cientifico") {
+  colores_vista<-paleta_app_seed(tema)
   esc <- function(x) {
     x <- gsub("&","&amp;",x,fixed=TRUE)
     x <- gsub("<","&lt;",x,fixed=TRUE)
@@ -66,10 +86,10 @@ grafico_abbott_espomero <- function(a,ruta) {
   altura <- 300L*max(1L,nrow(paneles))
   f <- c(sprintf('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 %d" role="img">',altura),
     '<title>Mortalidad corregida por Abbott</title>',
-    sprintf('<rect width="620" height="%d" fill="#fff"/>',altura),
-    '<g fill="#272131" font-family="system-ui, sans-serif" font-size="13">')
+    sprintf('<rect width="620" height="%d" fill="%s"/>',altura,colores_vista$bg),
+    sprintf('<g fill="%s" font-family="system-ui, sans-serif" font-size="15">',colores_vista$ink))
   if (!nrow(paneles)) f <- c(f,texto(35,130,"Todavia no hay datos para graficar."))
-  colores <- c("Dosis baja"="#7040a8","Dosis alta"="#af285d")
+  colores <- colores_vista$series
   for (i in seq_len(nrow(paneles))) {
     off <- (i-1)*300
     z <- a[a$Producto==paneles$Producto[i] & a$Estadio==paneles$Estadio[i],]
@@ -83,16 +103,16 @@ grafico_abbott_espomero <- function(a,ruta) {
     x <- function(h) 82+507*(h-xr[1])/diff(xr)
     y <- function(v) off+207-153*(v-yr[1])/diff(yr)
     f <- c(f,texto(26,off+25,paste(paneles$Producto[i],paneles$Estadio[i],sep=" | "),
-                  'font-size="18" font-weight="700"'),
+                  'font-size="20" font-weight="700"'),
         texto(82,off+47,"Mortalidad corregida (%)"),
-        unlist(lapply(yt,function(k) c(linea(82,y(k),589,y(k),if(k==0)"#7b7087" else "#e1d9e6"),
+        unlist(lapply(yt,function(k) c(linea(82,y(k),589,y(k),if(k==0)colores_vista$axis else colores_vista$grid),
           texto(70,y(k)+4,format(k,trim=TRUE),'text-anchor="end"')))))
-    ticks <- if(length(horas)>8) horas[unique(round(seq(1,length(horas),length.out=7)))] else horas
-    f <- c(f,unlist(lapply(ticks,function(h) texto(x(h),off+227,paste0(h," h"),'text-anchor="middle"'))),
+    ticks <- ticks_abbott_espomero(horas)
+    f <- c(f,unlist(lapply(ticks,function(h) texto(x(h),off+227,paste0(h," h"),'text-anchor="middle" font-size="15"'))),
            texto(334,off+247,"Horas desde inicio",'text-anchor="middle"'),
-           texto(82,off+273,"Dosis baja",'fill="#7040a8" font-weight="700"'),
-           texto(170,off+273,"Dosis alta",'fill="#af285d" font-weight="700"'),
-           texto(286,off+273,"Sin punto: no calculable."))
+           texto(82,off+273,"Dosis baja",sprintf('fill="%s" font-weight="700"',colores['Dosis baja'])),
+           texto(203,off+273,"Dosis alta",sprintf('fill="%s" font-weight="700"',colores['Dosis alta'])),
+           texto(335,off+273,"Sin punto: no calculable."))
     if (!any(is.finite(valor))) f <- c(f,texto(335,off+130,"Ninguna ronda calculable.",'text-anchor="middle"'))
     for (j in which(is.finite(valor))) {
       xj <- x(z$Horas[j])+if(z$Tratamiento[j]=="Dosis baja")-4 else 4
@@ -105,7 +125,7 @@ grafico_abbott_espomero <- function(a,ruta) {
 
 # Una fila es una lectura, no una réplica nueva. La maceta se sigue en el tiempo.
 analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultados-espomero",
-                              usar_calendario=TRUE, demo=FALSE, supervivencia=TRUE) {
+                              usar_calendario=TRUE, demo=FALSE, supervivencia=TRUE,vistas_app=FALSE) {
   entrada <- if (demo) demo_espomero() else leer_espomero(archivo)
   cols <- c("Principio activo","Estado fenológico","Día","Horas desde inicio",
             "Tratamiento","Maceta","Estado del insecto")
@@ -211,6 +231,7 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   guardar(t,"resumen_por_ronda.csv")
   guardar(a,"mortalidad_corregida_abbott.csv")
   grafico_abbott_espomero(a,file.path(salida,"mortalidad_corregida_abbott.svg"))
+  if(vistas_app)for(tema in c("oscuro","claro"))grafico_abbott_espomero(a,file.path(salida,paste0("mortalidad_corregida_abbott_vista_",tema,".svg")),tema)
   guardar(revisar,"revisar_macetas.csv")
   if (demo) guardar(entrada,"lecturas_demo.csv")
   reporte <- c(if (demo) "DATOS SIMULADOS. No representan eficacia de ningún producto.",
@@ -251,12 +272,12 @@ analizar_espomero <- function(archivo="espomero-lecturas.csv", salida="resultado
   }
   dibujar()
   if(supervivencia) {
-    seed_supervivencia(d,salida)
-    if(historico) seed_historico_sensibilidad(d,salida)
+    seed_supervivencia(d,salida,vistas_app)
+    if(historico) seed_historico_sensibilidad(d,salida,vistas_app)
     gg <- merge(t,a[c("Producto","Estadio","Horas","Dia","Tratamiento","Mortalidad_corregida_Abbott_pct")],
        by=c("Producto","Estadio","Horas","Dia","Tratamiento"),all.x=TRUE)
     try(dalbu_graficas_ggplot(data.frame(Grupo=paste(gg$Producto,gg$Estadio,gg$Tratamiento,sep=" / "),
-      Hora=gg$Horas,Observada=gg$Mortalidad_observada_pct,Abbott=gg$Mortalidad_corregida_Abbott_pct),salida),silent=TRUE)
+      Hora=gg$Horas,Observada=gg$Mortalidad_observada_pct,Abbott=gg$Mortalidad_corregida_Abbott_pct),salida,vistas_app),silent=TRUE)
   }
   message("Espomero: resultados guardados en ", salida)
   invisible(list(resumen=t,abbott=a,revisar=revisar))
@@ -299,7 +320,7 @@ dalbu_cohortes <- function(x, inicio_conocido=FALSE, n_previsto=NULL) {
   }
   list(intervalos=intervalos,auditoria=audit)
 }
-dalbu_supervivencia <- function(preparado,salida,metodo) {
+dalbu_supervivencia <- function(preparado,salida,metodo,vistas_app=FALSE) {
   dir.create(salida,recursive=TRUE,showWarnings=FALSE)
   d <- preparado$intervalos; a <- preparado$auditoria
   guardar <- function(obj,n) write.csv(obj,file.path(salida,n),row.names=FALSE,na="",fileEncoding="UTF-8")
@@ -349,6 +370,7 @@ dalbu_supervivencia <- function(preparado,salida,metodo) {
     ggplot2::ggsave(file.path(salida,"supervivencia.pdf"),plot=p,device="pdf",width=10,height=6)
     etapa <- "exportación SVG"
     dalbu_svg_ggplot(p,file.path(salida,"supervivencia.svg"),10,6)
+    if(vistas_app)dalbu_vistas_seed(p,file.path(salida,"supervivencia.svg"),levels(s$strata))
     writeLines(enc2utf8(c(nota,"Motor: survival::survfit (Turnbull) + ggplot2 con tema de survminer. No se agrega supervivencia de 100 % al origen.",
       paste("Versiones:",as.character(packageVersion("survival")),as.character(packageVersion("survminer"))))),info,useBytes=TRUE)
     invisible(s)
@@ -357,7 +379,7 @@ dalbu_supervivencia <- function(preparado,salida,metodo) {
 # END DALBU_SUPERVIVENCIA
 
 # Cada maceta identifica un insecto; no se completa ninguna observación ausente.
-seed_supervivencia <- function(d,salida) {
+seed_supervivencia <- function(d,salida,vistas_app=FALSE) {
   intervalos <- dalbu_intervalos_vacios()
   audit <- dalbu_auditoria(character(),character(),character(),integer(),integer())
   for(ix in split(seq_len(nrow(d)),interaction(d$Producto,d$Estadio,d$Tratamiento,d$Maceta,drop=TRUE))) {
@@ -374,14 +396,14 @@ seed_supervivencia <- function(d,salida) {
     }else intervalos<-rbind(intervalos,dalbu_intervalo(g,u,max(z$Horas),NA_real_,1L))
   }
   dalbu_supervivencia(list(intervalos=intervalos,auditoria=audit),salida,
-    "DalbuSeed: un insecto por maceta, por producto, estadio y tratamiento. Débil se considera vivo. Las macetas nunca leídas no ingresan; no son muertes. Si la primera lectura es muerte, queda censurada a la izquierda.")
+    "DalbuSeed: un insecto por maceta, por producto, estadio y tratamiento. Débil se considera vivo. Las macetas nunca leídas no ingresan; no son muertes. Si la primera lectura es muerte, queda censurada a la izquierda.",vistas_app)
 }
 
 
 
 # Sensibilidad prevista para registros históricos completos. La primera
 # detección es un límite de observación, no el momento exacto de muerte.
-seed_historico_sensibilidad <- function(d,salida) {
+seed_historico_sensibilidad <- function(d,salida,vistas_app=FALSE) {
  info <- file.path(salida,"historico_metodo.txt")
  nota <- c("Registro histórico: comparación R base y Turnbull en la misma cohorte elegible.",
    "Kaplan–Meier y log-rank como sensibilidad al tiempo nominal de detección; no se interpreta como tiempo exacto de muerte.",
@@ -440,6 +462,7 @@ seed_historico_sensibilidad <- function(d,salida) {
    q<-ggplot2::ggplot(cmp,ggplot2::aes(x=Hora,y=KM_deteccion,colour=Tratamiento,group=Tratamiento))+ggplot2::geom_step()+ggplot2::geom_point()+ggplot2::facet_grid(Producto~Estadio)+ggplot2::scale_y_continuous(limits=c(0,100))+ggplot2::labs(title="Kaplan–Meier (sensibilidad)",subtitle="Tiempo nominal de detección; no es el instante exacto de muerte",x="Horas relativas",y="Supervivencia (%)")+survminer::theme_survminer()
    dalbu_svg_ggplot(q,file.path(salida,"historico_km.svg"),10,6)
    ggplot2::ggsave(file.path(salida,"historico_km.pdf"),plot=q,width=10,height=6,device="pdf")
+   if(vistas_app)dalbu_vistas_seed(q,file.path(salida,"historico_km.svg"),unique(cmp$Tratamiento))
   }
   writeLines(enc2utf8(c(nota,paste("Unidades elegibles:",nrow(rr),"de",length(unique(ids))))),info,useBytes=TRUE)
  }, error=function(e)writeLines(enc2utf8(c(nota,paste("Análisis de sensibilidad no completado:",conditionMessage(e)))),info,useBytes=TRUE))
@@ -456,7 +479,35 @@ dalbu_svg_ggplot <- function(p,ruta,w=10,h=6) {
     ggplot2::ggsave(ruta,p,device=svglite::svglite,width=w,height=h)
   } else stop("Dispositivo SVG no disponible; el PDF vectorial sigue disponible.")
 }
-dalbu_graficas_ggplot <- function(x,salida) {
+# Vistas temáticas: los mismos datos, escalas, capas y geometrías de la
+# figura científica, con un tema de impresión distinto. Los originales
+# SVG/PDF permanecen separados para su descarga.
+dalbu_vistas_seed <- function(p,ruta,grupos) {
+ for(tema in c("oscuro","claro")){
+  c<-paleta_app_seed(tema);g<-unique(as.character(grupos))
+  claves<-sub("^.* / ","",g)
+  colores<-if(length(g)<=3 && all(claves%in%names(c$series)))unname(c$series[claves]) else grDevices::hcl(seq(15,375,length.out=length(g)+1)[seq_along(g)],c=80,l=if(tema=="oscuro")77 else 46)
+  names(colores)<-g
+  q<-p+ggplot2::scale_colour_manual(values=colores)+ggplot2::theme(
+    text=ggplot2::element_text(colour=c$ink,family="sans",size=14),
+    plot.background=ggplot2::element_rect(fill=c$bg,colour=NA),
+    panel.background=ggplot2::element_rect(fill=c$bg,colour=NA),
+    panel.border=ggplot2::element_rect(fill=NA,colour=c$axis),
+    panel.grid.major=ggplot2::element_line(colour=c$grid,linewidth=.35),
+    panel.grid.minor=ggplot2::element_blank(),
+    axis.line=ggplot2::element_line(colour=c$axis),axis.ticks=ggplot2::element_line(colour=c$axis),
+    axis.text=ggplot2::element_text(colour=c$ink,size=12),
+    axis.title=ggplot2::element_text(colour=c$ink,size=13),
+    legend.background=ggplot2::element_rect(fill=c$bg,colour=NA),
+    legend.key=ggplot2::element_rect(fill=c$bg,colour=NA),legend.text=ggplot2::element_text(colour=c$ink,size=11),
+    legend.title=ggplot2::element_text(colour=c$ink,size=12),
+    strip.background=ggplot2::element_rect(fill=c$grid,colour=NA),strip.text=ggplot2::element_text(colour=c$ink),
+    plot.title=ggplot2::element_text(colour=c$ink,face="bold",size=17),
+    plot.subtitle=ggplot2::element_text(colour=c$ink,size=12))
+  dalbu_svg_ggplot(q,sub("\\.svg$",paste0("_vista_",tema,".svg"),ruta),10,6)
+ }
+}
+dalbu_graficas_ggplot <- function(x,salida,vistas_app=FALSE) {
   if(!requireNamespace("ggplot2",quietly=TRUE))return(invisible(NULL))
   stopifnot(all(c("Grupo","Hora","Observada","Abbott")%in%names(x)))
   for(k in c("Observada","Abbott")){
@@ -471,7 +522,9 @@ dalbu_graficas_ggplot <- function(x,salida) {
       ggplot2::theme_bw(base_size=12)+ggplot2::theme(legend.position="bottom")+
       ggplot2::guides(colour=ggplot2::guide_legend(ncol=2))
     if(k=="Abbott")p<-p+ggplot2::geom_hline(yintercept=0,colour="grey55",linetype=2)
-    dalbu_svg_ggplot(p,file.path(salida,paste0("ggplot_",tolower(k),".svg")),10,6)
+    ruta<-file.path(salida,paste0("ggplot_",tolower(k),".svg"))
+    dalbu_svg_ggplot(p,ruta,10,6)
+    if(vistas_app)dalbu_vistas_seed(p,ruta,unique(z$Grupo))
   }
   invisible(NULL)
 }

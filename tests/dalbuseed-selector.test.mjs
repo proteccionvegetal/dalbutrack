@@ -110,10 +110,9 @@ try{
     assert.match(await f.locator('#seed-cal-grid button[data-dia="'+iso+'"]').innerText(),new RegExp(stage));
     await f.locator('#seed-seguir-carga').click();
     await f.locator('#seed-panel-carga').waitFor();
-    assert.match(await f.locator('#round+.cid-picker-trigger').innerText(),/ · .*\//);
+    assert.match(await f.locator('#seed-round-time').innerText(),/\//);
   }
-  await f.locator('#round+.cid-picker-trigger').click();
-  await f.locator('#round+.cid-picker-trigger+.seed-inline-picker').getByRole('button',{name:/^V2 · Día 1 · \+24 h/}).click();
+  await f.locator('#stage button').filter({hasText:'V2'}).click();
   assert.equal(await f.locator('#round').inputValue(),'V2|24');
   assert.match(await f.locator('#stage button[aria-pressed=true]').innerText(),/V2/);
   await f.locator('.tabs [data-view=setup]').click();
@@ -133,17 +132,10 @@ try{
   await f.locator('#stage button').filter({hasText:'VE'}).click();
 
   await f.locator('.tabs [data-view=capture]').click();
-  await f.locator('#round+.cid-picker-trigger').click();
-  const rounds=f.locator('#round+.cid-picker-trigger+.seed-inline-picker');
-  await rounds.locator('.seed-inline-track').waitFor();
-  assert.equal(await rounds.locator('.seed-inline-options').evaluate(e=>e.scrollHeight>e.clientHeight),true);
-  await rounds.getByRole('button',{name:/^VE · Día 1 · \+4 h/}).click();
-  await menu.waitFor({state:'detached'});
-  assert.equal(await f.locator('#round').inputValue(),'VE|4');
-  await f.locator('#round+.cid-picker-trigger').click();
-  await rounds.getByRole('button',{name:/^VE · Día 1 · \+2 h/}).click();
-  await menu.waitFor({state:'detached'});
-  assert.equal(await f.locator('#round').inputValue(),'VE|2');
+  assert.equal(await f.locator('#round+.cid-picker-trigger').count(),0);
+  await f.locator('#seed-round-next').click();assert.equal(await f.locator('#round').inputValue(),'VE|4');
+  await f.locator('#seed-round-prev').click();assert.equal(await f.locator('#round').inputValue(),'VE|2');
+  await f.locator('.tabs [data-view=report]').click();assert.equal(await f.locator('#seed-historico-report-filters').isVisible(),true);await f.locator('#seed-report-next').click();assert.match(await f.locator('#seed-report-round-label').innerText(),/\+4 h/);await f.locator('#seed-report-prev').click();assert.match(await f.locator('#seed-report-round-label').innerText(),/\+2 h/);
   await f.locator('.tabs [data-view=setup]').click();
   await f.locator('#seed-inicios [data-estado=V1]').click();
   assert.equal(await f.locator('#config-stage').inputValue(),'V1');

@@ -25,7 +25,7 @@
       let mod;
       try{mod=await import(loader);}finally{URL.revokeObjectURL(loader);}
       const r = new mod.WebR({baseUrl: base, channelType: mod.ChannelType.PostMessage,
-        interactive: false, downloadTimeout: 24000});
+        interactive: false, downloadTimeout: 60000});
       await r.init();
       await r.evalRVoid('dir.create("/tmp/lemar", showWarnings=FALSE)');
       return r;
@@ -150,21 +150,31 @@
     const sourceUrl = new URL(config.scriptUrl, document.baseURI);
     if (sourceUrl.origin !== location.origin) throw Error("El script de análisis debe estar en esta misma app.");
     const heading = make("h3", config.title || "Análisis automático en R");
-    const state = make("p", config.manual ? "Ejecutá este análisis para comparar trayectorias de supervivencia. Requiere descargar paquetes R la primera vez." : "Se calcula con los datos de esta vista.");
+    const state = make("p", config.manual ? "Ejecutá este análisis para comparar trayectorias de supervivencia. Requiere descargar paquetes R la primera vez." : config.survival ? "Al abrir se calcula supervivencia en R. La primera vez descarga los paquetes." : "Se calcula con los datos de esta vista.");
+    if(config.seedLayout)state.className="r-seed-status";
     state.setAttribute("role","status"); state.setAttribute("aria-live","polite");
-    const retry = make("button",config.manual?"Calcular supervivencia y gráficos":"Reintentar análisis"); retry.type="button"; retry.hidden=!config.manual;
-    const contents = make("div");
-    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual, disposed=false, cancelRun=null;
+    const retry = make("button",config.manual?"Calcular supervivencia y gráficos":config.survival?"Reintentar supervivencia":"Reintentar análisis"); retry.type="button"; retry.hidden=!config.manual;
+    const vistaFile=(f,tema)=>f.replace(/\.svg$/, "_vista_"+tema+".svg");
+    const requestedOutputs=config.seedLayout?config.outputs.flatMap(x=>x.type==="svg"?[x,{file:vistaFile(x.file,"oscuro"),optional:true},{file:vistaFile(x.file,"claro"),optional:true}]:[x]):config.outputs;
+    const contents = make("div");if(config.seedLayout)contents.className="r-seed-results";
+    let frame, fetchScript, job, done, wanted, timer, seq=0, urls=[], started=!config.manual, disposed=false, cancelRun=null,failedCsv=null;
+    const aplicarTema = () => {
+      if(!config.seedLayout)return;
+      const claro=document.body.dataset.seedChartTheme==="light";
+      for(const im of contents.querySelectorAll("img[data-r-original]")){
+        const url=claro?im.dataset.rClaro:im.dataset.rOscuro;im.src=url||im.dataset.rOriginal;
+      }
+    };
+    if(config.seedLayout)addEventListener("dalbu:chart-theme",aplicarTema);
     const loadSource = () => fetchScript ||= fetch(sourceUrl, {credentials:"same-origin", redirect:"error"})
       .then(r=>{if(!r.ok)throw Error("no se pudo leer el script.");return r.text();})
       .catch(e=>{fetchScript=null;throw e;});
-    documentation(node,config,loadSource);
-    node.append(heading,state,retry,contents);
+    if(config.seedLayout){node.classList.add('r-seed-panel');heading.className='r-seed-heading';node.append(heading,state,retry,contents);documentation(node,config,loadSource);}else{documentation(node,config,loadSource);node.append(heading,state,retry,contents);}
     const clear = () => { urls.forEach(URL.revokeObjectURL); urls=[]; contents.replaceChildren(); };
     const visible = () => node.isConnected && Boolean(node.getClientRects().length) &&
       getComputedStyle(node).visibility !== "hidden";
     function showError(message) {
-      state.textContent="No se pudo ejecutar R: " + message; retry.hidden=false;
+      state.textContent="No se pudo ejecutar R: " + (config.seedLayout&&/failed to fetch|networkerror|network request/i.test(message)?"No se pudo descargar el motor o los paquetes. Comprobá tu conexión y reintentá.":message);if(config.seedLayout)state.title=message;retry.hidden=false;
     }
     function discardFrame() { frame?.remove(); frame=null; }
     function getFrame() {
@@ -188,7 +198,7 @@
       for (const x of config.outputs) {
         const bytes=files.find(f=>f.file===x.file)?.bytes;
         if (!(bytes instanceof Uint8Array)) continue;
-        const area = make("details"); area.open= x.open !== false;
+        const area = make("details"); area.open= x.open !== false;if(config.seedLayout)area.className='r-seed-result r-seed-'+x.type;
         area.append(make("summary", x.label));
         const mime = {pdf:"application/pdf",png:"image/png",svg:"image/svg+xml",csv:"text/csv",txt:"text/plain"}[x.type] || "application/octet-stream";
         const url=URL.createObjectURL(new Blob([bytes],{type:mime})); urls.push(url);
@@ -210,12 +220,21 @@
           wrap.append(table); area.append(wrap);
           if(rows.length>101)area.append(make("p","Se muestran 100 filas. El CSV incluye el resultado completo."));
         } else if (["png","svg"].includes(x.type)) {
-          const im=make("img"); im.alt=x.label; im.src=url; im.style.cssText="display:block;width:100%;max-height:23rem;object-fit:contain;background:white"; area.append(im);
+          const im=make("img"); im.alt=x.label;im.src=url;
+          if(config.seedLayout&&x.type==="svg"){
+            im.dataset.rOriginal=url;
+            for(const [tema,key] of [["oscuro","rOscuro"],["claro","rClaro"]]){
+              const v=files.find(f=>f.file===vistaFile(x.file,tema))?.bytes;
+              if(v instanceof Uint8Array){const themed=URL.createObjectURL(new Blob([v],{type:"image/svg+xml"}));urls.push(themed);im.dataset[key]=themed;}
+            }
+          }
+          im.style.cssText=config.seedLayout?"display:block;width:100%;max-width:100%;height:auto":"display:block;width:100%;max-height:23rem;object-fit:contain;background:white"; area.append(im);
         } else if(x.type==="txt") {
           const p=make("pre",decoder.decode(bytes));p.style.whiteSpace="pre-wrap";area.append(p);
         }
         area.append(a);contents.append(area);
       }
+      aplicarTema();
     }
     async function run(input) {
       if (disposed || job || !visible()) return;
@@ -234,17 +253,17 @@
             else if(e.data.event==="error"){cleanup();reject(Error(e.data.data));}
             else if(e.data.event==="progress")state.textContent=e.data.data;
           };
-          const limit=setTimeout(()=>{cleanup();reject(Error("el motor tardó más de lo esperado."));},config.survival?420000:100000);
+          const limit=setTimeout(()=>{cleanup();reject(Error("el motor tardó más de lo esperado."));},config.survival?(config.seedLayout?600000:420000):100000);
           cancelRun=()=>{cleanup();reject(Error("Análisis cerrado"));};
           addEventListener("message",result);
-          f.contentWindow.postMessage({label,action:"run",id,source,csv:input.csv,code:config.runCode,outputs:config.outputs,survival:!!config.survival}, "*");
+          f.contentWindow.postMessage({label,action:"run",id,source,csv:input.csv,code:config.runCode,outputs:requestedOutputs,survival:!!config.survival}, "*");
         });
-        if (!disposed && visible() && wanted?.csv === input.csv) {display(files);done=input.csv;
+        if (!disposed && (visible()||config.retainHidden) && wanted?.csv === input.csv) {display(files);done=input.csv;
           state.textContent=config.survival&&!files.some(f=>["supervivencia.svg","supervivencia.pdf"].includes(f.file))?
             "Análisis realizado; no se generó curva. Consultá método y auditoría.":
             "Resultados calculados con los datos de esta vista.";}
       } catch(e) {
-        failed=true; discardFrame(); clear(); if (!disposed && visible()) showError(e.message);
+        failed=true;failedCsv=input.csv; discardFrame(); clear(); if (!disposed && (visible()||config.retainHidden)) showError(e.message);
       } finally {
         job=null;
         if (!disposed && (!failed || wanted?.csv !== input.csv)) update();
@@ -252,23 +271,22 @@
     }
     function update() {
       if(disposed)return;
-      if (!visible()) {wanted=null;done=null;clearTimeout(timer);clear();return;}
+      if (!visible()) {if(config.retainHidden){clearTimeout(timer);return;}wanted=null;done=null;clearTimeout(timer);clear();return;}
       if(!started)return;
       try { wanted=config.getInput(); }
       catch (e) {clear();showError(e.message);return;}
       if (!wanted?.csv) {done=null;clear();state.textContent="Todavía no hay datos para analizar en esta vista.";retry.hidden=true;return;}
-      if (wanted.csv===done || job) return;
+      if (wanted.csv===done || job || (config.seedLayout&&wanted.csv===failedCsv)) return;
       clearTimeout(timer); timer=setTimeout(()=>{if(wanted?.csv && wanted.csv!==done)run(wanted);},220);
     }
-    retry.addEventListener("click",()=>{started=true;done=null;update();});
-    return {update,dispose(){disposed=true;wanted=null;done=null;clearTimeout(timer);cancelRun?.();discardFrame();clear();}};
+    retry.addEventListener("click",()=>{started=true;done=null;failedCsv=null;update();});
+    return {update,dispose(){disposed=true;if(config.seedLayout)removeEventListener("dalbu:chart-theme",aplicarTema);wanted=null;done=null;clearTimeout(timer);cancelRun?.();discardFrame();clear();}};
   }
   function mountSurvival(parent,config){
     const section=make("section");section.className="r-supervivencia";section.style.cssText="min-width:0;margin-top:1rem;border-top:1px solid currentColor;padding-top:.7rem";
     parent.append(section);
-    const engine=mount(section,{...config,manual:true,survival:true,title:"Supervivencia y gráficos científicos · survival + survminer + ggplot2",outputs:[
-      {file:"supervivencia_metodo.txt",label:"Método y estado de análisis",type:"txt",open:false},
-      {file:"supervivencia.svg",label:"Curvas de supervivencia (Turnbull)",type:"svg",optional:true},
+    const engine=mount(section,{...config,manual:config.auto!==true,survival:true,title:"Supervivencia y gráficos científicos · survival + survminer + ggplot2",outputs:[
+      ...(config.seedLayout?[{file:"supervivencia.svg",label:"Curvas de supervivencia (Turnbull)",type:"svg",optional:true},{file:"supervivencia_metodo.txt",label:"Método y estado de análisis",type:"txt",open:false}]:[{file:"supervivencia_metodo.txt",label:"Método y estado de análisis",type:"txt",open:false},{file:"supervivencia.svg",label:"Curvas de supervivencia (Turnbull)",type:"svg",optional:true}]),
       {file:"supervivencia.pdf",label:"Gráfico de supervivencia en PDF",type:"pdf",optional:true,open:false},
       {file:"ggplot_observada.svg",label:"Mortalidad observada · ggplot2",type:"svg",optional:true,open:false},
       {file:"ggplot_abbott.svg",label:"Abbott · ggplot2",type:"svg",optional:true,open:false},
@@ -277,11 +295,11 @@
       {file:"supervivencia_intervalos.csv",label:"Intervalos observados y censuras",type:"csv",open:false},
       {file:"supervivencia_auditoria.csv",label:"Auditoría de trayectorias por unidad",type:"csv",open:false},
       ...(config.historical?[{file:"historico_metodo.txt",label:"Método específico del registro histórico",type:"txt",optional:true,open:false},
-        {file:"historico_comparacion_R.csv",label:"Comparación R base, Turnbull y Kaplan–Meier",type:"csv",optional:true},
+        {file:"historico_comparacion_R.csv",label:"Comparación R base, Turnbull y Kaplan–Meier",type:"csv",optional:true,open:false},
         {file:"historico_km.svg",label:"Kaplan–Meier por detección (sensibilidad)",type:"svg",optional:true},
         {file:"historico_km.pdf",label:"Kaplan–Meier en PDF",type:"pdf",optional:true,open:false},
-        {file:"historico_logrank.csv",label:"Log-rank global por detección",type:"csv",optional:true},
-        {file:"historico_logrank_holm.csv",label:"Pares ajustados Holm cuando global significativo",type:"csv",optional:true},
+        {file:"historico_logrank.csv",label:"Log-rank global por detección",type:"csv",optional:true,open:false},
+        {file:"historico_logrank_holm.csv",label:"Pares ajustados Holm cuando global significativo",type:"csv",optional:true,open:false},
         {file:"historico_eventos.csv",label:"Eventos y censuras de cohortes elegibles",type:"csv",optional:true,open:false}]:[])]});
     return engine;
   }

@@ -164,7 +164,7 @@ function options(el){
  return focus;
 }
 function upgrade(el){
- if(el.closest(".seed-import-tabla,.seed-map,.seed-bulk,.plot-controls"))return;
+ if(el.hasAttribute("data-no-picker")||el.closest(".seed-import-tabla,.seed-map,.seed-bulk,.plot-controls"))return;
  if(states.has(el)||el.multiple)return;
  const label=el.getAttribute('aria-label')||el.labels?.[0]?.textContent.trim()||'Seleccionar';
  const titleText=el.tagName==='SELECT'&&el.labels?.length

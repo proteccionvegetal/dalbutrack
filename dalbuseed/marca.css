@@ -628,3 +628,100 @@ body[data-seed-historico="si"] #tagoseed-estado{margin-inline-start:.35rem;color
  body[data-seed-historico="si"][data-view=setup] #setup .seed-cal-actions{position:static;padding:.1rem;box-shadow:none}
  body[data-seed-historico="si"][data-view=setup] #config-status{display:none}
 }
+
+/* Carga: navegación táctil inmediata, nunca un selector desplegable de ronda. */
+body[data-en-vivo=si][data-view=capture] > main{justify-content:flex-start;padding-block:.35rem}
+#seed-ronda-selectores{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);align-items:center;gap:.5rem}
+.seed-round-stepper{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:.3rem;align-items:stretch;min-width:0}
+#capture .seed-round-stepper button{min-height:44px;font-size:1.65rem;line-height:1;padding:.05rem;touch-action:manipulation;display:grid;place-items:center}
+#capture .seed-round-stepper button:disabled{opacity:.28}
+.seed-round-current{border:1px solid var(--line,#774872);border-radius:.55rem;padding:.2rem .25rem;min-width:0;display:grid;align-content:center;text-align:center;line-height:1.2;background:#231730}
+.seed-round-current strong{font-size:.88rem;overflow-wrap:anywhere}
+.seed-round-current small{font-size:.71rem;line-height:1.22;overflow-wrap:anywhere;color:#e3cce8}
+.seed-round-current small:empty{display:none}
+#seed-round-progress{font-weight:650;color:#efb9dd}
+#seed-ronda-selectores.seed-product-locked{grid-template-columns:minmax(0,1fr)}
+#seed-ronda-selectores.seed-product-locked .seed-round-product{display:none!important}
+#seed-ronda-selectores.seed-product-locked + #round-hint{display:none!important}
+body[data-en-vivo=si]:is([data-view=analisis],[data-view=report],[data-view=ledger]){height:100dvh;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+body[data-en-vivo=si]:is([data-view=analisis],[data-view=report],[data-view=ledger]) main{min-height:0;flex:1 1 0;overflow:auto;overscroll-behavior:contain;padding-block:.28rem}
+#analisis,#esp-analisis-r,.r-seed-panel,.r-seed-results,.r-seed-result{min-width:0;max-width:100%}
+#seed-analisis-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;position:sticky;top:0;z-index:5;background:#241831;padding:.22rem;border-radius:.65rem}
+#seed-analisis-nav button{min-height:44px;padding:.25rem;touch-action:manipulation;font-size:.88rem}
+.r-seed-heading{font-size:.97rem;line-height:1.2;margin:.45rem 0 .25rem}
+.r-seed-status{font-size:.83rem;color:#dbc8e7;margin:.25rem 0 .45rem;line-height:1.32;overflow-wrap:anywhere}
+.r-seed-result{margin:.45rem 0;padding:.35rem;border:1px solid #65416e;border-radius:.58rem;overflow:hidden}
+.r-seed-result summary{font-size:.84rem;line-height:1.2;font-weight:700;cursor:pointer;padding:.22rem 0;overflow-wrap:anywhere}
+.r-seed-result img{border-radius:.25rem}
+.r-seed-result a{display:inline-block;padding:.3rem .15rem;font-size:.8rem}
+.r-seed-result .dalbu-graf-actions{margin:.28rem 0;gap:.24rem}
+.r-seed-result .dalbu-graf-actions button{min-height:40px;flex:1;padding:.25rem .2rem}
+.r-seed-result pre{overflow:auto;max-width:100%;overflow-wrap:anywhere}
+#seed-r-panel-supervivencia .r-supervivencia{margin-top:0!important;border:0!important;padding-top:0!important}
+@media(max-width:730px){
+ body[data-en-vivo=si][data-view=capture] > main{padding-block:.25rem}
+ #capture .round-panel{padding:.28rem .36rem;gap:.18rem}
+ #seed-ronda-selectores{grid-template-columns:1fr;gap:.2rem}
+ .seed-round-stepper{grid-template-columns:46px minmax(0,1fr) 46px;gap:.24rem}
+ .seed-round-current strong{font-size:.81rem}
+ .seed-round-current small{font-size:.66rem}
+ #capture #round-num{font-size:.67rem}
+ body[data-seed-historico=si] #capture #left{font-size:.67rem}
+ body[data-seed-historico=si] #seed-historico-nota{margin:.08rem 0;font-size:.68rem}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .brand-row{min-height:0;padding:.06rem 0}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .identity .overline{display:none}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .esp-wordmark .mark{width:25px;height:25px}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .esp-wordmark .word{font-size:1.04rem}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .esp-lemar-m{width:29px;height:29px}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .tabs{gap:.12rem;margin:.06rem 0;padding:.08rem}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) .tabs button{min-height:31px;padding:.12rem;font-size:.72rem}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) > .seed-launch{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.06rem .3rem;font-size:.69rem;line-height:1.15}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) #tagoseed-cambiar{min-height:28px;padding:.1rem .35rem;font-size:.69rem;grid-row:1/3}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) #dalbuseed-actual{font-size:.74rem;overflow-wrap:anywhere}
+ body[data-en-vivo=si]:is([data-view=report],[data-view=ledger],[data-view=analisis]) #tagoseed-estado{font-size:.67rem;overflow-wrap:anywhere}
+ body[data-view=analisis] #analisis{padding:.45rem;gap:.35rem}
+ body[data-view=analisis] #titulo-abbott{font-size:.96rem;margin:0 0 .18rem}
+ body[data-view=analisis] #estadio-analisis+.cid-picker-trigger{min-height:36px;font-size:.82rem}
+ body[data-view=analisis] #seed-historico-r-aviso{font-size:.67rem;line-height:1.2}
+ body[data-view=analisis] #seed-historico-nota{display:none!important}
+ body[data-view=report] #chart{width:100%;height:auto;max-height:none}
+ body[data-view=report] #report .tools{gap:.2rem}
+ body[data-view=report] .heading{display:none}
+ body[data-view=report] #report-title{font-size:1.05rem}
+ body[data-view=report] #seed-historico-nota{font-size:.68rem}
+}
+
+@media(max-width:730px){
+ #capture #progress-box .micro{display:none}
+ #capture #left{line-height:1.15}
+ body[data-view=report] #report{padding:.42rem}
+ body[data-view=report] #report .metric{padding:.38rem .24rem}
+ body[data-view=report] #report .metric div{font-size:.77rem}
+ body[data-view=report] #report .metric strong{font-size:1.06rem}
+ body[data-view=report] #report .metric small{display:block;font-size:.68rem;line-height:1.15}
+ body[data-view=report] #report .tools .bar{gap:.25rem}
+ body[data-view=report] #report .tools button{min-height:34px;font-size:.76rem;padding:.25rem .45rem}
+ body[data-view=report] #report .tools small{font-size:.75rem;line-height:1.17}
+ body[data-view=analisis] .r-seed-heading{font-size:.78rem;margin:.15rem 0;color:#d8bce5}
+}
+@media(max-width:730px) and (min-height:750px){
+ #capture .pots button,#capture:has(#save:not([hidden])) .pots button{block-size:clamp(45px,6.4dvh,55px);inline-size:min(100%,clamp(46px,7.5dvh,60px))}
+ #capture .capture-actions .states button{min-height:48px}
+}
+
+.seed-report-stepper{display:grid;grid-template-columns:38px minmax(0,1fr) 38px;gap:.22rem;align-items:stretch;min-width:0}
+.seed-report-stepper button{min-height:42px;font-size:1.35rem;line-height:1;padding:.06rem;touch-action:manipulation}
+.seed-report-stepper div{display:grid;place-content:center;text-align:center;line-height:1.15;min-width:0;border:1px solid #66436d;border-radius:.5rem;padding:.2rem .3rem}
+.seed-report-stepper strong{font-size:.85rem}.seed-report-stepper small{font-size:.66rem;overflow-wrap:anywhere}
+@media(max-width:730px){
+ #seed-historico-report-filters{display:grid;grid-template-columns:minmax(65px,.34fr) minmax(0,1fr);align-items:center;width:100%;gap:.27rem}
+ #report .seed-report-stepper button{min-height:44px;font-size:1.35rem;padding:0}
+ #report .seed-report-stepper strong{font-size:.78rem}
+ #report .seed-report-stepper small{font-size:.6rem}
+}
+
+.seed-chart-theme-actions{display:flex;justify-content:flex-end;gap:.3rem;margin:.15rem 0}
+.seed-chart-theme-actions button{min-height:35px;padding:.16rem .45rem;font-size:.72rem;touch-action:manipulation}
+body[data-seed-chart-theme=dark] .r-seed-result img{background:#251832}
+body[data-seed-chart-theme=light] .r-seed-result img{background:#faf5ff}
+@media(max-width:730px){.seed-chart-theme-actions button{min-height:34px}#analisis .seed-chart-theme-actions{margin:0}#analisis .r-seed-heading{margin:.1rem 0}}
