@@ -76,3 +76,29 @@
  .people .cidex-lista{padding:.3rem 0}
  .people .cidex-lista button{min-height:54px}
 }
+/* El panel también puede recibir un viewport vertical ancho de la app instalada. */
+@media (orientation:portrait) and (max-aspect-ratio:3/4){
+ :root{font-size:clamp(16px,4.1vw,48px);zoom:1!important}
+ body{height:100dvh!important;max-height:100dvh!important}
+ .console{width:100%;height:100dvh!important}
+ .console-grid{grid-template-columns:minmax(0,1fr)}
+ .workspace[data-vista=equipo] .profile,.workspace:not([data-vista=equipo]) .people{display:none}
+ .console h1{font-size:1.5rem}
+ .console h2{font-size:1.25rem}
+ .console .overline{font-size:.72rem}
+ .console .session{font-size:.88rem}
+ .console .view-tabs button,.console-pane :is(button,select),.console .photo-tools .file-button{min-height:2.75rem}
+ .console .view-tabs button{font-size:.96rem}
+ .console-pane input:not([type=checkbox],[type=radio]){font-size:1rem;min-height:2.5rem}
+ .console-pane .cidex-lista button{min-height:3.4rem}
+ .cidex-lista strong{font-size:1rem}
+ .cidex-lista small,.console .muted,.console .status{font-size:.875rem}
+ .cidex-lista .avatar{width:2.65rem;height:2.65rem}
+ .people-pages{font-size:.9rem}
+ .people-pages button{min-height:2.75rem;width:2.75rem}
+ .fields label,#perm-panel>label,#dalbu-permiso>label{font-size:.92rem}
+ .toggle-grid label{min-height:2.75rem;font-size:.94rem}
+ .console #cidex-invitar{min-height:2.75rem;font-size:.9rem}
+ .console .invitacion-titulo{font-size:.78rem}
+ .console .badge{font-size:.82rem}
+}
