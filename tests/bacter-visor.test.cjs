@@ -132,3 +132,16 @@ test('only the middle four tunnels are experimental; outer groups empty and unco
  assert.ok(g.OTHER_TUNNELS.every(b=>b.covered===false&&b.empty));
  assert.equal(g.sceneBlocks(2)[0].z,0);
 });
+
+test('procedural materials deterministic, distinct, opaque and local',()=>{
+ const {pixels}=require('../bacter-texturas.js');
+ for(const kind of ['grass','darkGrass','earth','drySoil','path','roof','masonry']){
+  const a=pixels(kind,32),b=pixels(kind,32);
+  assert.deepEqual(a,b);assert.equal(a.color.length,4096);
+  assert.equal(a.relief.length,a.color.length);
+  for(let i=3;i<a.color.length;i+=4){assert.equal(a.color[i],255);assert.equal(a.relief[i],255)}
+  assert.ok(new Set(a.relief).size>20);
+ }
+ assert.notDeepEqual(pixels('grass',32).color,pixels('earth',32).color);
+ assert.throws(()=>pixels('grass',8192));assert.throws(()=>pixels('other',32));
+});

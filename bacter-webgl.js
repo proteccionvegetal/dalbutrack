@@ -18,14 +18,16 @@ window.bacterRenderer = (g,refresh)=>{
  soil.colorSpace=T.SRGBColorSpace;
  soil.wrapS=soil.wrapT=T.RepeatWrapping;soil.repeat.set(2,4);
  const mat=(color,params={})=>new T.MeshStandardMaterial({color,roughness:.84,...params});
- const metal=mat(0xb6b8ae,{metalness:.58,roughness:.46});
+ const metal=mat(0xbfc4c0,{metalness:.36,roughness:.62});
+ const footing=mat(0x777a72,{roughness:.84});
  // Repeatable weathering, small texture, no external assets or extra geometry.
  const filmPixels=new Uint8Array(64*64*4);
  for(let y=0;y<64;y++)for(let x=0;x<64;x++){
   const i=4*(64*y+x),streak=.5+.5*Math.sin(x*Math.PI/16+.15*Math.sin(y*Math.PI/16)),
    haze=.5+.5*Math.sin(x*.29+y*.21)*Math.sin(y*.17-x*.11),
-   value=Math.round(225+15*haze+8*streak);
-  filmPixels[i]=value;filmPixels[i+1]=Math.min(255,value+5);filmPixels[i+2]=Math.min(255,value+8);filmPixels[i+3]=Math.round(215+23*haze+10*streak);
+   speck=.5+.5*Math.sin(x*2.13+y*3.07)*Math.cos(x*3.29-y*1.67),
+   value=Math.round(215+19*haze+10*streak+6*speck);
+  filmPixels[i]=value;filmPixels[i+1]=Math.min(255,value+5);filmPixels[i+2]=Math.min(255,value+8);filmPixels[i+3]=Math.round(194+33*haze+17*streak+7*speck);
  }
  const filmMap=new T.DataTexture(filmPixels,64,64);
  filmMap.colorSpace=T.SRGBColorSpace;filmMap.wrapS=filmMap.wrapT=T.RepeatWrapping;filmMap.repeat.set(3,6);filmMap.generateMipmaps=true;
@@ -60,7 +62,7 @@ window.bacterRenderer = (g,refresh)=>{
  const kernel=mat(0xedb450), cache=new Map();
  const {WIDTH:W,LENGTH:L,ROOF_HEIGHT:H,SHOULDER_HEIGHT:S}=g;
  const arch=Array.from({length:33},(_,i)=>new V(-W/2*Math.cos(i*Math.PI/32),S+(H-S)*Math.sin(i*Math.PI/32),0));
- const rib=new T.TubeGeometry(new T.CatmullRomCurve3(arch),36,.019,6,false);
+ const rib=new T.TubeGeometry(new T.CatmullRomCurve3(arch),36,.024,6,false);
  const skin=new T.PlaneGeometry(1,1,32,1);
  for(let i=0;i<66;i++){const p=arch[i%33];skin.attributes.position.setXYZ(i,p.x,p.y,i<33?-L/2:L/2)}
  skin.computeVertexNormals();
@@ -101,7 +103,11 @@ window.bacterRenderer = (g,refresh)=>{
   for(let i=0;i<=8;i++){
    const at=z-L/2+i;
    add(rib,metal,x,0,at);
-   for(const side of [-1,1])add(unit,metal,x+side*W/2,S/2,at,.032,S,.032);
+   for(const side of [-1,1]){
+    add(unit,metal,x+side*W/2,S/2,at,.042,S,.042);
+    // Small illustrative post bases. Do not change the roof envelope or coordinates.
+    add(unit,footing,x+side*(W/2-.05),.035,at,.12,.08,.12);
+   }
   }
   for(const i of [0,8,16,24,32])add(unit,metal,x+arch[i].x,arch[i].y,z,.036,.036,L);
   for(const side of [-1,1]){

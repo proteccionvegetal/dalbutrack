@@ -7,30 +7,20 @@ window.bacterTerrain=function(T,g,scene){
  const {left,right,rear,front}=g.SITE;
  let seed=58391;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
- function noise(){
-  // Periodic octaves keep the surface continuous at the tile edges.
-  const n=256,data=new Uint8Array(n*n*4),fields=[4,8,16,32,64,128].map(s=>({
-   s,a:Float32Array.from({length:s*s},()=>random()-.5)
-  }));
-  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-   let v=176+55*(random()-.5);
-   for(const {s,a} of fields){
-    const u=x*s/n,w=y*s/n,i=Math.floor(u),j=Math.floor(w),p=u-i,q=w-j;
-    const sample=(dx,dy)=>a[((j+dy)%s)*s+(i+dx)%s];
-    v+=42*((1-q)*((1-p)*sample(0,0)+p*sample(1,0))+q*((1-p)*sample(0,1)+p*sample(1,1)));
-   }
-   const k=4*(y*n+x),c=Math.min(255,Math.max(20,v));
-   data[k]=c;data[k+1]=c;data[k+2]=c;data[k+3]=255;
+ const box=new T.BoxGeometry(),flat=new T.PlaneGeometry().rotateX(-Math.PI/2),maps=new Map();
+ function material(kind,rx=1,rz=1,bump=.035,tint=0xffffff,rotation=0){
+  if(!maps.has(kind))maps.set(kind,globalThis.BacterTexturas.pixels(kind));
+  const {color,relief,size}=maps.get(kind);
+  function texture(data,albedo){
+   const map=new T.DataTexture(data,size,size);
+   if(albedo)map.colorSpace=T.SRGBColorSpace;
+   map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rx,rz);
+   map.center.set(.5,.5);map.rotation=rotation;
+   map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;
+   map.generateMipmaps=true;map.needsUpdate=true;map.anisotropy=4;
+   return map;
   }
-  return data;
- }
- const pixels=noise(),box=new T.BoxGeometry(),flat=new T.PlaneGeometry().rotateX(-Math.PI/2);
- function material(color,rx=1,rz=1,bump=.035){
-  const map=new T.DataTexture(pixels,256,256);
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rx,rz);
-  map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;
-  map.generateMipmaps=true;map.needsUpdate=true;map.anisotropy=4;
-  return new T.MeshStandardMaterial({color,map,bumpMap:map,bumpScale:bump,roughness:.94});
+  return new T.MeshStandardMaterial({color:tint,map:texture(color,true),bumpMap:texture(relief,false),bumpScale:bump,roughness:kind==='roof'?.72:.96});
  }
  function mesh(group,geo,mat,x,y,z,w,h,d){
   const a=new T.Mesh(geo,mat);a.scale.set(w,h,d);a.position.set(x,y,z);
@@ -39,25 +29,21 @@ window.bacterTerrain=function(T,g,scene){
  function land(group,mat,x0,x1,z0,z1,y){
   return mesh(group,flat,mat,(x0+x1)/2,y,(z0+z1)/2,x1-x0,1,z1-z0);
  }
- const grass=material(0x6d7d43,9,15,.08);
+ const grass=material('grass',13,18,.10);
  land(site,grass,left,right,rear,front,-.06);
  // Clip the inspection cutaway at the surrounding aisle, using the plan's margins.
  const first=g.sceneBlocks(0)[0].x-g.WIDTH/2,last=-first;
  const outer=last+g.ROW_MARGIN,edge=g.LENGTH/2+g.PLANT_MARGIN;
- land(apron,material(0x738545,5,2,.08),-outer,outer,-edge,edge,-.045);
- const track=material(0xc6aa80,5,1),rut=material(0xad9066,4,1);
+ land(apron,material('grass',6,3,.08),-outer,outer,-edge,edge,-.045);
  function path(x0,x1,z0,z1){
-  land(site,track,x0,x1,z0,z1,-.045);
-  for(const f of [.28,.68]){
-   const offset=(n,m)=>n+f*(m-n);
-   if(x1-x0>z1-z0)land(site,rut,x0,x1,offset(z0,z1),offset(z0,z1)+.09,-.037);
-   else land(site,rut,offset(x0,x1),offset(x0,x1)+.09,z0,z1,-.037);
-  }
+  const w=x1-x0,l=z1-z0,longX=w>l;
+  const track=material('path',Math.max(1,(longX?w:l)/3),1,.025,0xffffff,longX?0:Math.PI/2);
+  land(site,track,x0,x1,z0,z1,-.044);
  }
  for(const bounds of g.SITE_PATHS)path(...bounds);
- const soil=material(0xa59562,2,2,.07),canopy=material(0x405d2c,2,2,.05),furrows=material(0x7c6845);
+ const soil=material('drySoil',3,4,.08),canopy=material('darkGrass',4,5,.06,0xcad1bd),furrows=material('earth',1,4,.055);
  // A shared low-detail maize mesh, not records or inferred phenological stages.
- const model={leaves:5,fill:'#64853c',stem:'#4d7438'};
+ const model={leaves:7,fill:'#527f35',stem:'#527839'};
  const rows=9,plants=28;
  const leaves=new T.InstancedMesh(window.BacterMaiz.mesh(T,'context',model,0),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93}),g.CONTEXT_PLOTS.length*rows*plants);
  const obj=new T.Object3D(),green=new T.Color();
@@ -66,24 +52,25 @@ window.bacterTerrain=function(T,g,scene){
   land(site,row>2?soil:canopy,x,x+w,z,z+l,-.026);
   for(let i=0;i<rows;i++){
    const center=x+(i+.5)*w/rows;
-   land(site,furrows,center-.15,center+.15,z+.10,z+l-.10,-.019);
+   if(row>2)land(site,furrows,center-.12,center+.12,z+.10,z+l-.10,-.019);
    for(let k=0;k<plants;k++){
     obj.position.set(center+(random()-.5)*.12,-.018,z+.16+(k+.5)*(l-.32)/plants);
     // Back two rows are lighter as in the aerial reference; all are maize.
-    obj.scale.set(.36+random()*.13,(row>2?.58:1.03)+random()*.22,.36+random()*.13);
+    const spread=row>2?.31:.53;
+    obj.scale.set(spread+random()*.10,(row>2?.58:1.03)+random()*.27,spread+random()*.10);
     obj.rotation.set(0,random()*Math.PI*2,0);
     obj.updateMatrix();leaves.setMatrixAt(count,obj.matrix);
-    leaves.setColorAt(count++,green.setHSL(.18+random()*.045,row>2?.12:.19,.73+random()*.2));
+    leaves.setColorAt(count++,green.setHSL(.17+random()*.07,row>2?.13:.24,(row>2?.73:.51)+random()*.21));
    }
   }
  }
  leaves.count=count;leaves.receiveShadow=true;site.add(leaves);
- const masonry=material(0xeee2c8,2,1),seams=material(0xbab8ab,1,2);
+ const masonry=material('masonry',2,2,.045),seams=material('roof',1,2,.016);
  for(const {x,z,w,d,h,roof} of g.BUILDINGS){
   // Keep the previously defined ridge height and footprint.
   const rise=h*.23,half=w/2,eave=h-rise;
   mesh(site,box,masonry,x,eave/2-.03,z,w,eave+.06,d);
-  const roofMat=material(roof,2,3,.014),pitch=Math.atan2(rise,half);
+  const roofMat=material('roof',Math.max(1,w/3),Math.max(1,d/4),.026,new T.Color(roof).lerp(new T.Color(0xffffff),.46)),pitch=Math.atan2(rise,half);
   const triangle=new T.Shape();triangle.moveTo(-half,0);triangle.lineTo(0,rise);triangle.lineTo(half,0);triangle.closePath();
   const facade=new T.ShapeGeometry(triangle);
   for(const side of [-1,1]){
