@@ -160,3 +160,16 @@ test('plano acotado: 8 m por 4.20 m, 7 hileras, 28 posiciones, margenes teoricos
  for(let n=1;n<g.PLANTS;n++)assert.ok(Math.abs(g.plantZ(n+1)-g.plantZ(n)-.25)<1e-10);
  assert.equal(g.worldRows.length,196);
 });
+
+test('PBR photographic assets are embedded and complete, no network URLs',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const ctx={window:{}};
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../bacter-pbr-assets.js'),'utf8'),ctx);
+ const assets=ctx.window.BacterPBR;
+ assert.deepEqual(Object.keys(assets).sort(),['drySoil','grass','masonry','path','roof']);
+ for(const item of Object.values(assets))for(const key of ['color','roughness','normal']){
+  assert.ok(item[key].startsWith('data:image/jpeg;base64,'));
+  const bytes=Buffer.from(item[key].split(',')[1],'base64');
+  assert.equal(bytes[0],255);assert.equal(bytes[1],216);assert.ok(bytes.length<150000);
+ }
+});

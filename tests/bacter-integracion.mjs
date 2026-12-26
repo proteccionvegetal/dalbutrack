@@ -65,6 +65,7 @@ try{
   await p.click('a[href="#infectivas"]');const f=p.frameLocator('iframe:visible');
   await f.locator('#scene[data-motor="'+(canvas?'Canvas':'WebGL')+'"]').waitFor();
   await f.locator('#bacter-corte').waitFor({state:'attached'});
+  if(!canvas)await f.locator('#scene[data-pbr-materials="5"]').waitFor();
   await p.waitForFunction(()=>window.clientePrueba.logins===1);
   return {...a,f};
  }

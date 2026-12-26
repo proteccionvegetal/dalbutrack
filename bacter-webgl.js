@@ -10,10 +10,15 @@ window.bacterRenderer = (g,refresh)=>{
  sun.castShadow=true;
  sun.shadow.mapSize.set(1024,1024);
  sun.shadow.normalBias=.006;
- const terrain=window.bacterTerrain(T,g,scene);
+ let lastLayout='',lastFrame='',lastRecords=null,shadowKey='',textureVersion=0;
+ const terrain=window.bacterTerrain(T,g,scene,loaded=>{
+   textureVersion++;
+   const canvas=document.querySelector('#scene');
+   if(canvas)canvas.dataset.pbrMaterials=String(loaded);
+   refresh();
+ });
  scene.add(sun.target);
  const frame=document.createElement('canvas'),buffer=frame.getContext('2d');
- let lastLayout='',lastFrame='',lastRecords=null,shadowKey='',textureVersion=0;
  const soil=new T.TextureLoader().load('referencias/suelo-blender.webp',()=>{textureVersion++;refresh()});
  soil.colorSpace=T.SRGBColorSpace;
  soil.wrapS=soil.wrapT=T.RepeatWrapping;soil.repeat.set(2,4);

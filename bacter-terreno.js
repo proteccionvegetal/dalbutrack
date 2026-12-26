@@ -1,13 +1,31 @@
 'use strict';
 // Context only. The extent, buildings and paths come from the original viewer.
 // Grass and field texture carry no information about individual observations.
-window.bacterTerrain=function(T,g,scene){
+window.bacterTerrain=function(T,g,scene,notify=()=>{}){
  const site=new T.Group(),apron=new T.Group(),details=new T.Group(),fullGround=new T.Group(),areaGround=new T.Group(),buildings=new T.Group();
  scene.add(site,apron,details);site.add(fullGround,areaGround,buildings);
  const {left,right,rear,front}=g.SITE;
  let seed=58391;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
  const box=new T.BoxGeometry(),flat=new T.PlaneGeometry().rotateX(-Math.PI/2),maps=new Map();
+ const pbr=new Map();let loaded=0;
+ // Each photographic map is decoded once; the procedural maps remain as a fallback.
+ function photographic(kind){
+  const key=({darkGrass:'grass',earth:'drySoil'})[kind]||kind;
+  const sources=globalThis.BacterPBR?.[key];
+  if(!sources)return null;
+  if(!pbr.has(key)){
+   const loader=new T.TextureLoader();
+   pbr.set(key,Promise.all(['color','roughness','normal'].map(k=>new Promise((resolve,reject)=>{
+    loader.load(sources[k],resolve,undefined,reject);
+   }))).then(([color,roughness,normal])=>{
+    color.colorSpace=T.SRGBColorSpace;
+    return {color,roughness,normal};
+   }));
+  }
+  return pbr.get(key);
+ }
+ const completed=new Set();
  function material(kind,rx=1,rz=1,bump=.035,tint=0xffffff,rotation=0){
   if(!maps.has(kind))maps.set(kind,globalThis.BacterTexturas.pixels(kind));
   const {color,relief,size}=maps.get(kind);
@@ -20,7 +38,22 @@ window.bacterTerrain=function(T,g,scene){
    map.generateMipmaps=true;map.needsUpdate=true;map.anisotropy=4;
    return map;
   }
-  return new T.MeshStandardMaterial({color:tint,map:texture(color,true),bumpMap:texture(relief,false),bumpScale:bump,roughness:kind==='roof'?.72:.96});
+  const result=new T.MeshStandardMaterial({color:tint,map:texture(color,true),bumpMap:texture(relief,false),bumpScale:bump,roughness:kind==='roof'?.72:.96});
+  photographic(kind)?.then(({color,roughness,normal})=>{
+   function mapped(original){
+    const map=original.clone();
+    map.wrapS=map.wrapT=T.RepeatWrapping;map.repeat.set(rx,rz);map.center.set(.5,.5);map.rotation=rotation;
+    map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+    return map;
+   }
+   result.map.dispose();result.bumpMap.dispose();
+   result.map=mapped(color);result.bumpMap=null;result.roughnessMap=mapped(roughness);result.normalMap=mapped(normal);
+   result.normalScale.set(.68,.68);result.needsUpdate=true;
+   const key=({darkGrass:'grass',earth:'drySoil'})[kind]||kind;
+   if(!completed.has(key)){completed.add(key);loaded++}
+   notify(loaded);
+  }).catch(()=>{/* offline or decode error: preserve procedural fallback */});
+  return result;
  }
  function mesh(group,geo,mat,x,y,z,w,h,d){
   const a=new T.Mesh(geo,mat);a.scale.set(w,h,d);a.position.set(x,y,z);
