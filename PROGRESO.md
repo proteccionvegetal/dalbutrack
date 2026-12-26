@@ -33,3 +33,9 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 - Calle y separacion del edificio principal hacia los invernaderos reducidas al 30 % del modelo anterior; edificios sin deformar. Medidas de contexto ilustrativas, no relevamiento.
 - B1-B4 son los cuatro invernaderos centrales, con las mismas 784 posiciones y registros sin cambios. Ocho estructuras exteriores vacias y sin cubierta; la vista recortada B1-B4 mantiene el origen local. Renders WebGL y Canvas coherentes.
 - Nueva vista privada ../../outputs/DalbuBacter-parcelas.html. Node: 13/13 pruebas. Chrome: WebGL, croquis, predio, comparacion, inspector y ficha PC/movil, permisos simulados, cero errores. Capturas Parcelas-*.png. No se publico, no se modifico produccion ni los modulos Seed/Cidex.
+
+## 26/12/2026 - refinamiento de materiales del predio
+- Mapas procedimentales locales de color y relieve para pasto, suelo, tierra seca, cubierta de edificios, mamposteria y camino; variacion de distintas escalas, huellas de rodado y acanalado. No hay recursos externos ni datos de campo nuevos.
+- Las parcelas de maiz mantienen sus cuatro filas, las tres primeras alineadas, y las dos delanteras tienen follaje visual mas cerrado; las traseras tienen cobertura mas ligera conforme a la referencia. Maiz contextual ilustrativo, sin fenologia ni conteos inferidos.
+- Arcos mas legibles, metal mate, bases ilustrativas de postes, pelicula translucida con mas variacion. Se mantienen dimensiones y datos reales; B1-B4 al centro, ocho estructuras vacias sin techo, 784 posiciones.
+- 14/14 Node; prueba Chrome WebGL y comparacion de referencia, predio, inspector/ficha, PC y movil simulado 390x844/844x390, acceso lectura y denegado, cero errores JS. Nuevo HTML local ../../outputs/DalbuBacter-materiales.html; imagenes Materiales-*.png. Pendiente validacion de medidas en sitio, Android real y Supabase de prueba. No publicar ni aplicar SQL a produccion.
