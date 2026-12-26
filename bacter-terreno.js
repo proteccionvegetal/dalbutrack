@@ -2,8 +2,8 @@
 // Context only. The extent, buildings and paths come from the original viewer.
 // Grass and field texture carry no information about individual observations.
 window.bacterTerrain=function(T,g,scene){
- const site=new T.Group(),apron=new T.Group(),details=new T.Group();
- scene.add(site,apron,details);
+ const site=new T.Group(),apron=new T.Group(),details=new T.Group(),fullGround=new T.Group(),areaGround=new T.Group(),buildings=new T.Group();
+ scene.add(site,apron,details);site.add(fullGround,areaGround,buildings);
  const {left,right,rear,front}=g.SITE;
  let seed=58391;
  function random(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -30,17 +30,19 @@ window.bacterTerrain=function(T,g,scene){
   return mesh(group,flat,mat,(x0+x1)/2,y,(z0+z1)/2,x1-x0,1,z1-z0);
  }
  const grass=material('grass',13,18,.10);
- land(site,grass,left,right,rear,front,-.06);
+ land(fullGround,grass,left,right,rear,front,-.06);
+ land(areaGround,material("grass",13,10,.10),left,right,rear,g.AREA_SITE.front,-.06);
  // Clip the inspection cutaway at the surrounding aisle, using the plan's margins.
  const first=g.sceneBlocks(0)[0].x-g.WIDTH/2,last=-first;
  const outer=last+g.ROW_MARGIN,edge=g.LENGTH/2+g.PLANT_MARGIN;
  land(apron,material('grass',6,3,.08),-outer,outer,-edge,edge,-.045);
- function path(x0,x1,z0,z1){
+ function path(group,x0,x1,z0,z1){
   const w=x1-x0,l=z1-z0,longX=w>l;
   const track=material('path',Math.max(1,(longX?w:l)/3),1,.025,0xffffff,longX?0:Math.PI/2);
-  land(site,track,x0,x1,z0,z1,-.044);
+  land(group,track,x0,x1,z0,z1,-.044);
  }
- for(const bounds of g.SITE_PATHS)path(...bounds);
+ for(const bounds of g.SITE_PATHS)path(fullGround,...bounds);
+ for(const bounds of g.AREA_PATHS)path(areaGround,...bounds);
  const soil=material('drySoil',3,4,.08),canopy=material('darkGrass',4,5,.06,0xcad1bd),furrows=material('earth',1,4,.055);
  // A shared low-detail maize mesh, not records or inferred phenological stages.
  const model={leaves:7,fill:'#527f35',stem:'#527839'};
@@ -69,15 +71,15 @@ window.bacterTerrain=function(T,g,scene){
  for(const {x,z,w,d,h,roof} of g.BUILDINGS){
   // Keep the previously defined ridge height and footprint.
   const rise=h*.23,half=w/2,eave=h-rise;
-  mesh(site,box,masonry,x,eave/2-.03,z,w,eave+.06,d);
+  mesh(buildings,box,masonry,x,eave/2-.03,z,w,eave+.06,d);
   const roofMat=material('roof',Math.max(1,w/3),Math.max(1,d/4),.026,new T.Color(roof).lerp(new T.Color(0xffffff),.46)),pitch=Math.atan2(rise,half);
   const triangle=new T.Shape();triangle.moveTo(-half,0);triangle.lineTo(0,rise);triangle.lineTo(half,0);triangle.closePath();
   const facade=new T.ShapeGeometry(triangle);
   for(const side of [-1,1]){
-   mesh(site,facade,masonry,x,eave,z+side*d/2,1,1,1).rotation.y=side===1?Math.PI:0;
-   mesh(site,box,roofMat,x+side*half/2,eave+rise/2,z,Math.hypot(half,rise),.07,d).rotation.z=-side*pitch;
+   mesh(buildings,facade,masonry,x,eave,z+side*d/2,1,1,1).rotation.y=side===1?Math.PI:0;
+   mesh(buildings,box,roofMat,x+side*half/2,eave+rise/2,z,Math.hypot(half,rise),.07,d).rotation.z=-side*pitch;
   }
-  mesh(site,box,seams,x,h+.03,z,.14,.09,d);
+  mesh(buildings,box,seams,x,h+.03,z,.14,.09,d);
  }
  // A sparse, instanced fringe follows the same boundaries as the cutaway.
  const blades=new T.BufferGeometry(),verts=[];
@@ -96,7 +98,8 @@ window.bacterTerrain=function(T,g,scene){
   edgeGrass.setColorAt(i,green.setHSL(.18+random()*.09,.46,.07+random()*.13));
  }
  edgeGrass.receiveShadow=true;details.add(edgeGrass);
- return (fullSite,block,scale)=>{
+ return (fullSite,block,scale,area=false)=>{
+  fullGround.visible=!area;areaGround.visible=area;buildings.visible=!area;
   site.visible=fullSite;apron.visible=!fullSite&&!block;details.visible=!block&&scale>18;details.position.z=fullSite?g.sceneBlocks(0)[0].z:0;
  };
 };

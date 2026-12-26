@@ -24,6 +24,7 @@ const CONTEXT_STEP=9.25,CONTEXT_PLOT_ROWS=4,CONTEXT_PLOT_COLUMNS=3;
 const SITE_GAP_RATIO=.30,ROAD_FRONT=5+1.6*SITE_GAP_RATIO;
 const BUILDING_SHIFT=(21.8-LENGTH/2)*(1-SITE_GAP_RATIO);
 const SITE={left:-36,right:15,rear:-(CONTEXT_PLOT_ROWS-1)*CONTEXT_STEP-LENGTH/2-2,front:51-BUILDING_SHIFT};
+const AREA_SITE=Object.freeze({...SITE,front:6.6});
 const CONTEXT_PLOTS=Object.freeze(Array.from({length:CONTEXT_PLOT_ROWS*CONTEXT_PLOT_COLUMNS},(_,i)=>{
  const row=Math.floor(i/CONTEXT_PLOT_COLUMNS),column=i%CONTEXT_PLOT_COLUMNS;
  return Object.freeze({row:row+1,column:column+1,x:-24.25+(column-1)*6.42,z:-row*CONTEXT_STEP-LENGTH/2,w:5.73,l:LENGTH,crop:'maiz',covered:false});
@@ -35,6 +36,7 @@ const SITE_PATHS=Object.freeze([
  [-10.7,-8.4,ROAD_FRONT-.05,SITE.front-.2],
  [-28,14,20-BUILDING_SHIFT,20-BUILDING_SHIFT+2.1*SITE_GAP_RATIO]
 ]);
+const AREA_PATHS=Object.freeze(SITE_PATHS.filter(p=>p[2]<AREA_SITE.front).map(p=>Object.freeze([p[0],p[1],p[2],Math.min(p[3],AREA_SITE.front)])));
 const OTHER_TUNNELS=Object.freeze(sceneBlocks(0).flatMap((t)=>[0,-2*CONTEXT_STEP].map(z=>Object.freeze({x:t.x,z,covered:false,empty:true}))));
 const CAMERAS=Object.freeze({
  perspective:{yaw:INITIAL_YAW,pitch:INITIAL_PITCH,perspective:true},
@@ -175,7 +177,7 @@ function renderPixelRatio(w,h,dpr,maxRatio=1.6,maxPixels=1600000){
  if(!(w>0&&h>0))return 1;
  return Math.min(Math.max(1,Number(dpr)||1),maxRatio,Math.sqrt(maxPixels/(w*h)));
 }
-const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,CONTEXT_PLOTS,SITE_PATHS,SITE_GAP_RATIO,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,CONTEXT_PLOTS,SITE_PATHS,AREA_PATHS,AREA_SITE,SITE_GAP_RATIO,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');
@@ -712,7 +714,7 @@ function draw(){
   initGL();materials?.backdrop(w,h);
   const fullSite=!state.block&&state.scope!=='four',bs=sceneBlocks(state.block,fullSite);
   // Frame the documented section of the same site without translating its contents.
-  const area=state.scope==='area',bounds=area?{...SITE,front:6.6}:SITE;
+  const area=state.scope==='area',bounds=area?AREA_SITE:SITE;
   const a=Math.cos(state.yaw);
   const cx=fullSite?(bounds.left+bounds.right)/2:0,cz=fullSite?(bounds.front+bounds.rear)/2:0;
   const span=fullSite?Math.hypot(bounds.right-bounds.left,bounds.front-bounds.rear):state.block?Math.hypot(WIDTH,LENGTH):Math.hypot(WIDTH*4+2.34,LENGTH);
@@ -746,9 +748,9 @@ function draw(){
   };
   const solar=globalThis.DalbuSolar?.current();
   if(fullSite&&materials&&!webgl){
-    materials.site(project,SITE,scale,aerial,CONTEXT_PLOTS,SITE_PATHS);
-    globalThis.DalbuSolar?.grounds(ctx,project,BUILDINGS,solar);
-    for(const building of [...BUILDINGS].sort((i,j)=>raw(i.x,0,i.z).depth-raw(j.x,0,j.z).depth))globalThis.DalbuSolar?.building(ctx,project,building);
+    materials.site(project,bounds,scale,aerial,CONTEXT_PLOTS,area?AREA_PATHS:SITE_PATHS);
+    globalThis.DalbuSolar?.grounds(ctx,project,area?[]:BUILDINGS,solar);
+    for(const building of [...(area?[]:BUILDINGS)].sort((i,j)=>raw(i.x,0,i.z).depth-raw(j.x,0,j.z).depth))globalThis.DalbuSolar?.building(ctx,project,building);
 
     if(!webgl&&!refInFront)drawReferences();
   }

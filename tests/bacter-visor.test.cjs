@@ -145,3 +145,18 @@ test('procedural materials deterministic, distinct, opaque and local',()=>{
  assert.notDeepEqual(pixels('grass',32).color,pixels('earth',32).color);
  assert.throws(()=>pixels('grass',8192));assert.throws(()=>pixels('other',32));
 });
+
+test('experimental area omits buildings and clips contextual roads without changing the site',()=>{
+ assert.ok(g.AREA_SITE.front<g.SITE.front);
+ assert.ok(g.AREA_PATHS.every(p=>p[2]<p[3]&&p[3]<=g.AREA_SITE.front));
+ assert.ok(g.CONTEXT_PLOTS.every(p=>p.z+p.l<=g.AREA_SITE.front));
+});
+
+test('plano acotado: 8 m por 4.20 m, 7 hileras, 28 posiciones, margenes teoricos',()=>{
+ assert.equal(g.WIDTH,4.2);assert.equal(g.LENGTH,8);
+ assert.equal(g.ROWS,7);assert.equal(g.PLANTS,28);
+ assert.ok(Math.abs(g.ROW_MARGIN-.60)<1e-10);assert.equal(g.PLANT_MARGIN,.625);
+ for(let r=1;r<g.ROWS;r++)assert.ok(Math.abs(g.rowX(r+1)-g.rowX(r)-.50)<1e-10);
+ for(let n=1;n<g.PLANTS;n++)assert.ok(Math.abs(g.plantZ(n+1)-g.plantZ(n)-.25)<1e-10);
+ assert.equal(g.worldRows.length,196);
+});

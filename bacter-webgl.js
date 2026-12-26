@@ -135,7 +135,8 @@ window.bacterRenderer = (g,refresh)=>{
   const light=solar?.p||{x:-.6,up:.86,z:.43};
   const detail=!!state.block&&scale>51;
   const origin=project(cx,0,cz),a=state.yaw,b=state.pitch;
-  const layout=[fullSite,state.block,detail,aerial,cover,scale>18].join('/');
+  const area=fullSite&&state.scope==="area",bounds=area?g.AREA_SITE:g.SITE;
+  const layout=[fullSite,area,state.block,detail,aerial,cover,scale>18].join('/');
   const illumination=[light.x,light.up,light.z,solar?.shade].join('/');
   const frameKey=[layout,w,h,dpr,scale,a,b,origin.x,origin.y,dist,cx,cz,illumination,textureVersion].join('/');
   if(lastFrame===frameKey&&records===lastRecords){
@@ -143,7 +144,7 @@ window.bacterRenderer = (g,refresh)=>{
   }
   const rebuild=layout!==lastLayout||records!==lastRecords;
   if(rebuild){
-  terrain(fullSite,state.block,scale);
+  terrain(fullSite,state.block,scale,area);
   film.opacity=fullSite ? .67 : .29;
   for(const mesh of batches.values())mesh.count=0;
   if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,b.covered,false,false);
@@ -161,9 +162,9 @@ window.bacterRenderer = (g,refresh)=>{
   for(const mesh of batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
    lastRecords=records;lastLayout=layout;
   }
-  const size=fullSite?Math.hypot(g.SITE.front-g.SITE.rear,g.SITE.right-g.SITE.left)/2:state.block?5:13;
+  const size=fullSite?Math.hypot(bounds.front-bounds.rear,bounds.right-bounds.left)/2:state.block?5:13;
   const target=sun.target.position;
-  target.set(fullSite?(g.SITE.left+g.SITE.right)/2:0,0,fullSite?(g.SITE.rear+g.SITE.front)/2:0);
+  target.set(fullSite?(bounds.left+bounds.right)/2:0,0,fullSite?(bounds.rear+bounds.front)/2:0);
   sun.position.set(light.x,Math.max(.03,light.up),light.z).normalize().multiplyScalar(size+35).add(target);
   sun.intensity=solar&&!solar.shade?0:2.35;
   Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:2*size+70});

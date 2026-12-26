@@ -210,3 +210,25 @@ body,#programa{background:#0b1615;color:#eaf3ec}
  #specimen #sp-explain{font-size:12px}
 }
 @media(max-width:600px){#programa #plant-touch-info{flex-wrap:wrap}#programa .plant-touch-copy{min-width:145px}}
+
+/* Landscape: dock controls at the left, keeping the model tall instead of
+   spending most of a short touchscreen on stacked toolbars. */
+@media(min-width:600px) and (max-width:1100px) and (max-height:510px) and (orientation:landscape){
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))){
+  grid-template-columns:minmax(165px,28%) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr) auto auto auto;
+ }
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .stage-top{
+  grid-column:1;grid-row:1;min-height:0;overflow:auto;border-bottom:1px solid #34504a;
+ }
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .stage-actions{display:flex;flex-wrap:wrap;justify-content:flex-start;overflow:visible;gap:3px}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .stage-actions>*{flex:0 1 auto}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .stage{grid-column:2;grid-row:1/5;border-top:0;border-left:1px solid #34504a}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .site-legend{grid-column:1;grid-row:2;display:flex;flex-wrap:wrap;gap:2px;justify-content:start}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .plant-dock{grid-column:1;grid-row:3;min-height:0;max-height:64px;overflow:auto}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .plant-dock:has(#plant-touch-info[hidden]):has(#croquis-plant-tip[hidden]){display:none!important}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .record-panel{grid-column:1;grid-row:4}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .record-actions-buttons{justify-content:start;gap:3px}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) .site-blocks{gap:3px}
+ #programa .stage-card:not(:has(#photo-panel:not([hidden]))) #db-count{font-size:10px;margin:0}
+}

@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 export const cid='7a27b03a-ef3c-4dc9-a55e-fca8693d5541',bac='37a34d12-fb56-437d-a3d8-ff394791bd0f';
 export const roles=['admin','lector','carga','edicion','archivo','sin','operador','otro'];
 export const uid=r=>'11111111-1111-4111-8111-00000000000'+roles.indexOf(r);
-export async function fixture({propuesta=true}={}){
+export async function fixture({propuesta=true,bacterVisor=false}={}){
  const {PGlite}=process.env.PGLITE_PATH?await import(process.env.PGLITE_PATH):createRequire(import.meta.url)('@electric-sql/pglite');
  const db=new PGlite();
  await db.exec(`
@@ -24,6 +24,7 @@ export async function fixture({propuesta=true}={}){
  for(const file of ['registros-reales','fecha-inicio','cidex-captura','bacter-plantas']){
   await db.exec(readFileSync(new URL('../supabase/dalbu-'+file+'.sql',import.meta.url),'utf8'));
  }
+ if(bacterVisor)await db.exec(readFileSync(new URL('../supabase/dalbu-bacter-visor.sql',import.meta.url),'utf8'));
  await db.exec(readFileSync(new URL('../supabase/dalbu-cidex-catalogo.sql',import.meta.url),'utf8'));
  await db.exec(readFileSync(new URL('../supabase/dalbu-cidex-catalogo-v2.sql',import.meta.url),'utf8'));
  if(propuesta)await db.exec(readFileSync(new URL('./cidex-propuesta.sql',import.meta.url),'utf8'));
@@ -37,6 +38,7 @@ export async function fixture({propuesta=true}={}){
     await db.query('insert into dalbutrack_private.dalbu_real_miembros values ($1,$2,$2,$3,$4,$5)',[scope,id,...['carga','edicion','archivo'].map(x=>x===r||r==='operador')]);
  }
  const allowed=new Set(['dalbu_cidex_catalogo_v2','dalbu_cidex_editar_tratamiento','dalbu_cidex_catalogo','dalbu_cidex_agregar_tratamiento','dalbu_cidex_foto','dalbu_cidex_enviar','dalbu_cidex_dispositivo','dalbu_real_acceso','dalbu_real_inicio','dalbu_real_autorizar_inicio','dalbu_real_fijar_inicio','dalbu_real_listar','dalbu_real_guardar','dalbu_real_archivar','dalbu_cidex_lecturas','dalbu_cidex_guardar','dalbu_cidex_archivar','dalbu_bacter_plantas','dalbu_bacter_guardar','dalbu_bacter_archivar','dalbuseed_es_admin']);
+ if(bacterVisor)for(const name of ['dalbu_bacter_visor','dalbu_bacter_lote','dalbu_bacter_imagen'])allowed.add(name);
  async function rpc(role,name,args={}){
   if(!roles.includes(role)||!allowed.has(name)||Object.keys(args).some(k=>!/^p_[a-z_]+$/.test(k)))return {error:{code:'42501'}};
   try{return await db.transaction(async tx=>{
