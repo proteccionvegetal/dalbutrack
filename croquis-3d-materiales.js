@@ -14,10 +14,10 @@ globalThis.DalbuMaterials=Object.freeze({
   const shadow=(p,rx,ry,color)=>{ctx.beginPath();ctx.ellipse(p.x,p.y,rx,ry,0,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();};
   function backdrop(w,h){
     const grd=ctx.createLinearGradient(0,0,0,h);
-    const dark=document.documentElement.dataset.dalTheme==='dark';
-    grd.addColorStop(0,dark?'#24352e':'#f0f4ee');
-    grd.addColorStop(.6,dark?'#1b2a25':'#e5ede5');
-    grd.addColorStop(1,dark?'#15201d':'#d3e1d5');
+
+    grd.addColorStop(0,'#334a42');
+    grd.addColorStop(.6,'#1a302b');
+    grd.addColorStop(1,'#0d1918');
     ctx.fillStyle=grd;ctx.fillRect(0,0,w,h);
   }
   function ground(bp,quad,scale,aerial){
@@ -140,14 +140,21 @@ globalThis.DalbuMaterials=Object.freeze({
     path(left+.12,right-.1,5.0,6.6);path(-11.25,-9.95,rear+.28,5.0);
     path(left+.28,right-.55,rear+.28,rear+1.15);
     path(-10.7,-8.4,6.55,front-.2);path(-28,14,20,22.1);
-    for(let r=0;r<3;r++)for(let c=0;c<2;c++){
-      const x=-24.25+c*6.42,z=-21.5+r*8.75,w=5.73,l=6.75;
+    for(let r=0;r<4;r++)for(let c=0;c<3;c++){
+      const x=-24.25+(c-1)*6.42,z=-21.5+r*(8.75*3/4),w=5.73,l=6.75*3/4;
       fill(plane(bp,x-.12,x+w+.12,z-.10,z+l+.10,surface),'#314c30');
-      fill(plane(bp,x,x+w,z,z+l,surface+.01),r===0?'#918061':'#46653b');
+      fill(plane(bp,x,x+w,z,z+l,surface+.01),r<2?'#918061':'#46653b');
       for(let k=0;k<9;k++){
         const start=x+.26+k*.605;
-        fill(plane(bp,start,start+.30,z+.20,z+l-.16,surface+.026),r===0?(k%2?'#b2a16c':'#998458'):(k%2?'#708c48':'#7c9854'));
-        if(scale>12)line([bp(start+.13,surface+.026,z+.25),bp(start+.13,surface+.026,z+l-.26)],r===0?'#cfbc8752':'#b5c7786b',Math.max(.50,scale*.025));
+        fill(plane(bp,start,start+.30,z+.20,z+l-.16,surface+.026),r<2?(k%2?'#b2a16c':'#998458'):(k%2?'#708c48':'#7c9854'));
+        if(r>=2){
+          // Textura de la parcela de referencia, sin representar observaciones.
+          for(let j=0;j<36;j++){
+            const leaf=bp(start+rand()*.37,surface+.05,z+.15+rand()*(l-.3));
+            shadow(leaf,Math.max(.45,scale*.18),Math.max(.34,scale*.11),j%3?'#203e2985':'#b2bd5b88');
+          }
+        }
+        if(scale>12)line([bp(start+.13,surface+.026,z+.25),bp(start+.13,surface+.026,z+l-.26)],r<2?'#cfbc8752':'#b5c7786b',Math.max(.50,scale*.025));
       }
     }
   }

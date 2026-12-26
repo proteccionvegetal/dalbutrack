@@ -8,19 +8,19 @@
 <title>Croquis 3D · Dalbubacter</title>
 <link rel="stylesheet" href="croquis-3d.css?v=10"><link rel="stylesheet" href="croquis-workspace.css?v=2">
 <script defer src="fenologia.js?v=1"></script>
-<script defer src="croquis-3d-materiales.js?v=7"></script>
-<script defer src="croquis-solar.js?v=2"></script><script defer src="croquis-3d.js?v=17"></script>
-<link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=3"></script><script defer src="bacter-croquis.js"></script>
+<script defer src="croquis-3d-materiales.js?v=8"></script>
+<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-webgl.js"></script><script defer src="croquis-3d.js?v=18"></script>
+<link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=4"></script><script defer src="bacter-croquis.js"></script>
 
 
 
 
 
 
-<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"></head>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css"></head>
 <body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
-<strong>Dalbubacter</strong>
+<strong class="db-title">DalbuBacter <small>Protección Vegetal</small></strong><div class="institutos"><img src="cidex/logo-unne.svg" alt="UNNE"><img src="cidex/logo-fca.svg" alt="FCA"></div>
 <div class="top-tools"><button type="button" data-dal-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.9 14.9A9 9 0 0 1 9.1 3.1 9 9 0 1 0 20.9 14.9Z"></path></svg><span>Modo oscuro</span></button></div>
 </div></header>
 <main class="container"><section class="dt-time"><span id="fecha-actual"></span>
@@ -57,8 +57,8 @@
 <div class="stage-top"><h2 id="stage-title">Predio completo</h2><div class="stage-actions">
 <button type="button" class="stage-theme" data-dal-theme-toggle aria-pressed="false"><span>Modo oscuro</span></button>
 <button type="button" id="view-overall" aria-pressed="true">Predio</button>
-<button type="button" id="view-four" aria-pressed="false">Solo 4</button>
-<label class="camera-choice" for="site-camera"><span>Ángulo</span><select id="site-camera" aria-label="Ángulo de cámara"><option value="perspective">Perspectiva</option><option value="iso">Oblicua sin perspectiva</option><option value="front">Frente</option><option value="rear">Posterior</option><option value="left">Lateral izquierdo</option><option value="right">Lateral derecho</option><option value="top">Desde arriba</option><option value="custom" disabled>Giro libre</option></select></label>
+<button type="button" id="view-four" aria-pressed="false">B1–B4</button>
+<label class="camera-choice" for="site-camera"><span>Ángulo</span><select id="site-camera" aria-label="Ángulo de cámara"><option value="perspective">Perspectiva</option><option value="iso">Oblicua sin perspectiva</option><option value="front">Frente</option><option value="rear">Posterior</option><option value="left">Lateral izquierdo</option><option value="right">Lateral derecho</option><option value="top">Superior</option><option value="custom" disabled>Giro libre</option></select></label>
 <button type="button" id="view-top" aria-pressed="false" hidden>Superior</button>
 <button type="button" id="view-cover" hidden aria-pressed="true" title="Mostrar u ocultar la cubierta translúcida">Cubierta</button>
 <button type="button" id="view-gallery">Estadios</button><button type="button" id="view-locate">Ubicar planta</button>
@@ -68,12 +68,12 @@
 <div class="zoom" aria-label="Zoom del modelo"><button type="button" id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100 %</output><button type="button" id="zoom-in" aria-label="Acercar">+</button></div>
 </div>
 <button type="button" id="view-solar" aria-pressed="false">Sol y sombras</button><output id="solar-badge" hidden></output></div>
-<div class="site-legend" id="site-legend"><span class="site-blocks"><i></i><span>Bloques provisorios:</span> <button type="button" data-site-block="1">B1</button> <button type="button" data-site-block="2">B2</button> <button type="button" data-site-block="3">B3</button> <button type="button" data-site-block="4">B4</button></span><span id="site-context-key"><i></i>Resto del predio · referencia</span><span id="site-path-key"><i></i>Camino</span></div>
+<div class="site-legend" id="site-legend"><span class="site-blocks"><i></i><span>Bloques provisionales</span> <button type="button" data-site-block="1">B1</button> <button type="button" data-site-block="2">B2</button> <button type="button" data-site-block="3">B3</button> <button type="button" data-site-block="4">B4</button></span><output id="db-count"></output><span id="site-context-key"><i></i>Entorno aproximado</span><span id="site-path-key"><i></i>Camino</span></div>
 <div class="plant-dock" id="plant-dock" aria-label="Información de planta"><p id="plant-dock-hint">Pasá el mouse o tocá una planta para ver sus datos acá.</p></div>
 <section id="record-panel" class="record-panel" aria-labelledby="record-panel-heading">
 <h3 id="record-panel-heading" class="sr-only">Registrar fenología</h3><p id="sync-status" role="status" hidden>No se pudo actualizar el historial del visor. Los cambios confirmados siguen visibles.</p>
 <div id="record-entry"></div>
-<div id="record-actions" hidden><p id="record-selection" aria-live="polite" class="sr-only"></p><div class="record-actions-buttons" id="record-buttons"><button type="button" id="record-individual">Abrir ficha</button></div></div>
+<div id="record-actions" hidden><p id="record-selection" aria-live="polite" class="sr-only"></p><div class="record-actions-buttons" id="record-buttons"><label>Hasta <select id="bacter-corte"><option value="">Última fecha</option></select></label><button type="button" id="planilla">Planilla</button><button type="button" id="record-individual">Abrir ficha</button></div></div>
 </section>
 </section>
 <dialog class="workspace-dialog" id="locate-dialog" aria-label="Ubicar posición"><div class="dialog-bar"><strong>Ubicar planta</strong><button type="button" data-close-workspace>Cerrar</button></div><aside class="inspector" aria-label="Posición y referencias">
@@ -96,29 +96,32 @@
 </section>
 </aside></dialog>
 </div>
-<div id="ficha" hidden>
+<div id="ficha" hidden><button type="button" id="volver-visor">Volver al visor</button>
 <section id="bacter-panel" class="panel" aria-labelledby="bacter-titulo" hidden>
 <div class="toolbar"><div><h2 id="bacter-titulo">Seguimiento de plantas</h2><p>Historial de la planta seleccionada en el croquis.</p></div><button id="bacter-vista" type="button" aria-pressed="false">Ver en perspectiva</button></div>
 <fieldset class="bacter-sector" id="bacter-sector"><legend>Sectores del plano esquemático</legend><div class="bacter-grid">
 <button type="button" data-bacter-sector="1" aria-pressed="true"><strong>B1</strong><small>Sector 1</small></button><button type="button" data-bacter-sector="2" aria-pressed="false"><strong>B2</strong><small>Sector 2</small></button><button type="button" data-bacter-sector="3" aria-pressed="false"><strong>B3</strong><small>Sector 3</small></button><button type="button" data-bacter-sector="4" aria-pressed="false"><strong>B4</strong><small>Sector 4</small></button>
 </div></fieldset>
-<div class="bacter-filtros"><label for="bacter-hilera">Hilera <input id="bacter-hilera" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" readonly inputmode="numeric"></label>
-<label for="bacter-planta">Planta <input id="bacter-planta" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" readonly inputmode="numeric"></label></div>
+<div class="bacter-filtros"><label for="bacter-hilera">Hilera <input id="bacter-hilera" max="7" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" inputmode="numeric"></label>
+<label for="bacter-planta">Planta <input id="bacter-planta" max="28" aria-describedby="bacter-filtro-ayuda" type="number" step="1" min="1" inputmode="numeric"></label></div>
 <p class="inicio-ayuda" id="bacter-filtro-ayuda">Podés dejar hilera y planta en blanco para consultar todo el sector.</p>
 <p class="notice" id="bacter-fecha-aviso" hidden>Primero hay que fijar la fecha de inicio para guardar, editar o archivar observaciones.</p>
-<div class="actions"><button id="bacter-nuevo" type="button" hidden>Nueva observación</button><button id="bacter-actualizar" type="button">Actualizar planilla</button></div>
-<p id="bacter-estado" class="notice" role="status" aria-live="polite"></p>
+<div class="actions"><button id="bacter-nuevo" type="button" hidden>Nueva observación</button><button id="bacter-csv" type="button">CSV</button><button id="bacter-actualizar" type="button">Actualizar planilla</button></div>
+<p id="bacter-resumen"></p><p id="bacter-estado" class="notice" role="status" aria-live="polite"></p>
 <form id="bacter-form" aria-labelledby="bacter-form-titulo" hidden>
 <h3 id="bacter-form-titulo">Nueva observación</h3><p id="bacter-ubicacion"></p>
 <label for="bacter-fecha">Fecha de observación</label><input id="bacter-fecha" name="fecha" type="date" required>
 <label for="bacter-condicion">Estado</label><select id="bacter-condicion" name="estado" required>
 <option value="">Elegí un estado</option><option value="sin_observaciones">Sin observaciones</option><option value="con_observaciones">Con observaciones</option><option value="no_evaluada">No evaluada</option>
 </select>
+<fieldset id="bacter-extra" hidden><label>Estadio fenológico<select id="bacter-etapa"></select></label>
+<label id="bacter-alcance">Aplicar a<select id="bacter-grupo"><option value="1">Posición seleccionada</option><option value="4">Grupo de 4</option><option value="28">Hilera completa</option><option value="196">Bloque completo</option></select></label>
+<label>Foto privada JPEG o PNG (hasta 2 MB)<input type="file" id="bacter-foto" accept="image/jpeg,image/png"></label></fieldset>
 <label for="bacter-altura">Altura en cm (opcional)</label><input id="bacter-altura" name="altura_cm" type="number" min="0" max="1000" step="0.01" inputmode="decimal">
 <label for="bacter-nota">Nota (opcional)</label><textarea id="bacter-nota" name="nota" rows="3" maxlength="2000"></textarea>
-<div class="actions"><button id="bacter-guardar" type="submit">Guardar observación</button><button id="bacter-cancelar" type="button">Cancelar</button></div>
+<div class="actions"><button id="bacter-guardar" type="submit">Revisar antes de guardar</button><button id="bacter-cancelar" type="button">Cancelar</button></div>
 </form>
-<h3 id="bacter-historial-titulo">Planilla del sector B1</h3><p id="bacter-vacio" hidden>No hay observaciones guardadas para esta ubicación.</p>
+<h3 id="bacter-historial-titulo" tabindex="-1">Planilla del sector B1</h3><p id="bacter-vacio" hidden>No hay observaciones guardadas para esta ubicación.</p>
 <div id="bacter-grafica"></div><ul id="bacter-lista" class="lista bacter-lista" aria-labelledby="bacter-historial-titulo" hidden></ul>
 </section>
 <dialog id="bacter-confirmar" aria-labelledby="bacter-confirmar-titulo"><h2 id="bacter-confirmar-titulo">Confirmar</h2><p id="bacter-confirmar-texto"></p><form method="dialog" class="actions"><button value="no" autofocus>Cancelar</button><button id="bacter-confirmar-si" value="si">Confirmar</button></form></dialog>

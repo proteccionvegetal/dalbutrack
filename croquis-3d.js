@@ -6,7 +6,7 @@ const ROW_MARGIN=(WIDTH-(ROWS-1)*ROW_GAP)/2;
 const PLANT_MARGIN=(LENGTH-(PLANTS-1)*POSITION_GAP)/2;
 const INITIAL_YAW=-.45, INITIAL_PITCH=.77;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-const overheadYaw=(w,h)=>w>h*1.30?Math.PI/2:0;
+const overheadYaw=(w,h)=>w>h*1.30?-Math.PI/2:0;
 const groupOf=plant=>1+Math.floor((plant-1)/PER_GROUP);
 const rowX=row=>-WIDTH/2+ROW_MARGIN+(row-1)*ROW_GAP;
 const plantZ=plant=>-LENGTH/2+PLANT_MARGIN+(plant-1)*POSITION_GAP;
@@ -65,7 +65,7 @@ const STAGE_MODELS=Object.freeze(Object.fromEntries([
  ['SEMILLA',UNRECORDED_MAIZE],
  ['VE',Object.freeze({leaves:0,height:.115,reach:.095,fill:'#6f9e38',stem:'#3d6c32',name:'Emergencia'})],
  ...Array.from({length:22},(_,k)=>{const n=k+1;return ['V'+n,Object.freeze({
-   leaves:Math.min(n,17),height:.125+.084*n,reach:.11+Math.min(n,18)*.022,
+   leaves:n,height:.125+.084*n,reach:.11+Math.min(n,18)*.022,
    fill:n<6?'#56873c':'#40743b',stem:'#325d30',name:n===1?'Una hoja con collar visible':n+' hojas con collar visible'
  })];}),
  ...reproductions.map(([code,name,ear,fill,stem,dry,tassel])=>[code,Object.freeze({name,ear,fill,stem,dry,tassel,leaves:16,height:1.93,reach:.52})])
@@ -81,7 +81,7 @@ function displayModel(stage,compact,heightCm=null){
  const label=String(stage)+':'+compact+':'+heightCm;
  if(modelCache.has(label))return modelCache.get(label);
  const outerRow=Math.abs(rowX(1));
- const reach=Math.min(base.reach*(compact ? .64 : .87),(WIDTH/2-outerRow-.10)/1.28);
+ const reach=Math.min(base.reach*.87,(WIDTH/2-outerRow-.10)/1.28);
  const peak=roofY(outerRow+1.28*reach)-ROOF_CLEARANCE;
  const desired=heightCm===null?base.height:heightCm/100;
  const height=Math.min(Math.max(.025,desired),peak);
@@ -94,19 +94,25 @@ const validPosition=(b,r,n)=>Number.isInteger(b)&&b>=1&&b<=BLOCKS&&Number.isInte
 const plantNumber=(b,r,n)=>(b-1)*ROWS*PLANTS+(r-1)*PLANTS+n;
 const stageModel=stage=>Object.prototype.hasOwnProperty.call(STAGE_MODELS,stage)?STAGE_MODELS[stage]:null;
 const normalizeStage=globalThis.DalbuStages?.normalize||(typeof require==='function'?require('./fenologia.js').normalize:v=>v);
-const validDate=v=>typeof v==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:null;
-const parseStageRows=rows=>{
+function validDate(v){
+ if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))return null;
+ const d=new Date(v);return Number.isFinite(+d)&&d.toISOString().slice(0,10)===v?v:null;
+}
+function parseStageRows(rows){
  const map=new Map();
  if(!Array.isArray(rows))return map;
  for(const item of rows){
-   if(!item||!validPosition(item.block,item.row,item.plant))continue;
-   const stage=normalizeStage(item.stage);
-   const heightCm=Number.isFinite(item.heightCm)&&item.heightCm>=0?item.heightCm:null;
-   if(!stage&&heightCm===null)continue;
-   map.set(plantNumber(item.block,item.row,item.plant),{stage,heightCm,observedOn:stage?validDate(item.observedOn):null,heightOn:heightCm!==null?validDate(item.heightOn??item.observedOn):null});
+  if(!item||!validPosition(item.block,item.row,item.plant))continue;
+  const stage=normalizeStage(item.stage),date=validDate(item.observedOn);
+  const heightOn=validDate(item.heightOn??item.observedOn),h=item.heightCm;
+  const id=plantNumber(item.block,item.row,item.plant);
+  const rec=map.get(id)||{stage:null,heightCm:null,observedOn:null,heightOn:null};
+  if(date&&stage&&(!rec.observedOn||date>rec.observedOn)){rec.stage=stage;rec.observedOn=date}
+  if(heightOn&&Number.isFinite(h)&&h>=0&&h<=1000&&(!rec.heightOn||heightOn>rec.heightOn)){rec.heightCm=h;rec.heightOn=heightOn}
+  if(rec.stage||rec.heightCm!==null)map.set(id,rec);
  }
  return map;
-};
+}
 const BUILDINGS=Object.freeze([
  {x:-24,z:14,w:5.8,d:3.3,h:2.5,roof:'#a4755d'},
  {x:1,z:26,w:12.4,d:8.4,h:3.5,roof:'#e3ccb1'},
@@ -138,8 +144,15 @@ function loadGuide(){
 guide?.addEventListener('toggle',loadGuide);
 if(guide)loadGuide();
 
-const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'site',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
-let cover=true;
+const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'four',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
+let cover=true,webgl,attempted=false;
+function initGL(){
+ if(attempted)return;
+ attempted=true;
+ try{webgl=globalThis.bacterRenderer(geometry,requestDraw)}catch{webgl=null}
+ canvas.dataset.motor=webgl?'WebGL':'Canvas';
+}
+
 let spots=[],floors=[],recordedStages=new Map(),hoverPoint=null,tooltipSelection=false;
 const infoDock=$('plant-dock');
 const tooltip=document.createElement('div');tooltip.id='croquis-plant-tip';tooltip.className='croquis-plant-tip';tooltip.hidden=true;
@@ -151,7 +164,9 @@ const cmFormat=new Intl.NumberFormat('es-AR',{maximumFractionDigits:2});
 function stageLabel(b,r,n){
  const obs=observedPlant(b,r,n);
  const stage=obs?.stage?((obs.stage==='SEMILLA'?'Semilla registrada':obs.stage+' · '+stageModel(obs.stage).name)+(obs.observedOn?' ('+humanDate(obs.observedOn)+')':'')):
-   obs?'Semilla esquemática · sin registro de estadio':'Semilla inicial · sin sembrar · sin registro';
+   obs?'Estadio sin registro':'Sin registro';
+ if(!obs?.stage&&obs?.heightCm>0)return stage+' · '+cmFormat.format(obs.heightCm)+' cm ('+humanDate(obs.heightOn)+') · indicador de altura';
+ if(obs?.stage&&renderHeight(obs)!==null&&displayModel(obs.stage,false,renderHeight(obs)).scaled)return stage+' · '+cmFormat.format(obs.heightCm)+' cm ('+humanDate(obs.heightOn)+') · dibujo limitado por cubierta';
  return obs?.heightCm!=null?stage+' · '+cmFormat.format(obs.heightCm)+' cm'+(obs.heightOn?' ('+humanDate(obs.heightOn)+')':''):stage;
 }
 const recordPanel=$('record-panel');
@@ -236,8 +251,13 @@ function sync(){
   $('view-four').setAttribute('aria-pressed',String(!state.block&&state.scope==='four'));
   $('view-top').setAttribute('aria-pressed',String(state.pitch>=Math.PI/2-.0001));
   $('stage-title').textContent=state.block?'Bloque B'+state.block:state.scope==='site'?'Predio completo':'Cuatro invernaderos';
+  const count=state.block?ROWS*PLANTS:BLOCKS*ROWS*PLANTS;
+  const start=state.block?(state.block-1)*ROWS*PLANTS:0;
+  let staged=0;
+  for(const [id,entry] of recordedStages)if(id>start&&id<=start+count&&entry.stage)staged++;
+  $('db-count').textContent=staged+' / '+count+' con estadio';
   $('site-camera').value=state.angle;
-  $('site-legend').hidden=Boolean(state.block);
+  document.querySelectorAll('[data-site-block]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.siteBlock===state.block)));
   $('site-context-key').hidden=state.scope==='four';$('site-path-key').hidden=state.scope==='four';
   updateInteraction();
   $('zoom-level').textContent=Math.round(state.zoom*100)+' %';
@@ -252,15 +272,17 @@ function sync(){
   requestDraw();
 }
 function select(b,r=0,g=0,p=0){
-  const old=state.block;hoverPoint=null;tooltipSelection=false;hideTooltip();
+  hideTouch();const old=state.block;hoverPoint=null;tooltipSelection=false;hideTooltip();
   state.block=b;state.row=b?r:0;state.group=b&&r?g:0;state.plant=b&&r?p:0;
-  if(old!==b){state.zoom=1;state.pan={x:0,y:0};state.interaction='auto';}
+  if(old!==b){
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate([{transform:'scale(.9)',opacity:.55},{transform:'scale(1)',opacity:1}],{duration:360,easing:'ease-out'});
+   state.zoom=1;state.pan={x:0,y:0};state.interaction='auto';}
   sync();
 }
 block.addEventListener('change',()=>select(+block.value));row.addEventListener('change',()=>select(state.block,+row.value));
 group.addEventListener('change',()=>select(state.block,state.row,+group.value));
 plant.addEventListener('change',()=>{const p=+plant.value;select(state.block,state.row,p?groupOf(p):state.group,p);if(p)previewPlant(state.block,state.row,p);});
-const minZoom=.70,maxZoom=3.2;
+const minZoom=.55,maxZoom=8;
 function applyPan(x,y){
  const margin=Math.max(1,state.zoom)*1.05;
  state.pan={x:clamp(x,-canvas.clientWidth*margin,canvas.clientWidth*margin),y:clamp(y,-canvas.clientHeight*margin,canvas.clientHeight*margin)};
@@ -331,7 +353,7 @@ if(coverButton){
 }
 $('zoom-in').addEventListener('click',()=>zoom(1.2));
 $('zoom-out').addEventListener('click',()=>zoom(1/1.2));
-$('view-overall').addEventListener('click',()=>{state.scope='site';select(0);resetCamera();});
+$('view-overall').addEventListener('click',()=>{state.scope='site';select(0);resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');});
 $('view-four').addEventListener('click',()=>{state.scope='four';select(0);resetCamera();});
 $('view-top').addEventListener('click',()=>orient(state.pitch>=Math.PI/2-.0001?'perspective':'top'));
 $('reset').addEventListener('click',resetCamera);
@@ -551,6 +573,7 @@ function draw(){
   state.frame=0;
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(w<10||h<10)return;
+  if(state.angle==='top'&&state.block)state.yaw=overheadYaw(w,h);
   const compact=w<=510||(coarsePointer.matches&&w<=720);
   const aerial=state.pitch>=Math.PI/2-.015;
   if(coverButton)coverButton.disabled=aerial||!ctx;
@@ -558,7 +581,7 @@ function draw(){
   const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
   if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
-  materials?.backdrop(w,h);
+  initGL();materials?.backdrop(w,h);
   const bs=sceneBlocks(state.block), fullSite=!state.block&&state.scope==='site';
   const a=Math.cos(state.yaw);
   const cx=fullSite?(SITE.left+SITE.right)/2:0,cz=fullSite?(SITE.front+SITE.rear)/2:0;
@@ -569,7 +592,7 @@ function draw(){
   for(const b of bs)for(const x of [-WIDTH/2,WIDTH/2])for(const z of [-LENGTH/2,LENGTH/2])for(const y of [-.075,ROOF_HEIGHT])v.push(raw(b.x+x,y,b.z+z));
   if(fullSite)for(const x of [SITE.left,SITE.right])for(const z of [SITE.rear,SITE.front])for(const y of [-.25,4.2])v.push(raw(x,y,z));
   const x0=Math.min(...v.map(p=>p.x)),x1=Math.max(...v.map(p=>p.x)),y0=Math.min(...v.map(p=>p.y)),y1=Math.max(...v.map(p=>p.y));
-  const space=fullSite?(w<460?22:32):w<460?25:43;
+  const space=h<260?15:fullSite?(w<460?22:32):w<460?25:43;
   const scale=Math.max(.05,Math.min((w-space*2)/Math.max(.1,x1-x0),(h-space*2)/Math.max(.1,y1-y0)))*state.zoom;
   const project=(x,y,z)=>{const a=raw(x,y,z);return {x:w/2+(a.x-(x0+x1)/2)*scale+state.pan.x,y:h/2+(a.y-(y0+y1)/2)*scale+state.pan.y,depth:a.depth};};
   spots=[];floors=[];
@@ -588,7 +611,7 @@ function draw(){
     globalThis.DalbuSolar?.grounds(ctx,project,BUILDINGS,solar);
     for(const building of [...BUILDINGS].sort((i,j)=>raw(i.x,0,i.z).depth-raw(j.x,0,j.z).depth))globalThis.DalbuSolar?.building(ctx,project,building);
 
-    if(!refInFront)drawReferences();
+    if(!webgl&&!refInFront)drawReferences();
   }
   if(solar?.shade)for(const b of [...bs,...(fullSite?OTHER_TUNNELS:[])])globalThis.DalbuSolar.shade(ctx,project,{x:b.x,z:b.z,w:WIDTH,d:LENGTH,h:ROOF_HEIGHT},solar,.16);
   for(const b of [...bs].sort((a,b)=>raw(a.x,0,a.z).depth-raw(b.x,0,b.z).depth)){
@@ -596,10 +619,11 @@ function draw(){
     const base=[[-WIDTH/2,-LENGTH/2],[WIDTH/2,-LENGTH/2],[WIDTH/2,LENGTH/2],[-WIDTH/2,LENGTH/2]];
     const mapped=base.map(([x,z])=>bp(x,0,z));
     const shadow=mapped.map(p=>({x:p.x+Math.max(1,scale*.05),y:p.y+Math.max(3,scale*.08)}));
+    floors.push({poly:mapped,block:b.block});
+    if(webgl)continue;
     if(materials)materials.ground(bp,mapped,scale,aerial);
     else{path(shadow,true);ctx.fillStyle='#d0dcd1';ctx.fill();
     path(mapped,true);ctx.fillStyle='#e1eadb';ctx.fill();ctx.strokeStyle='#799985';ctx.lineWidth=1.3;ctx.stroke();}
-    floors.push({poly:mapped,block:b.block});
     if(aerial)stroke([bp(-.46,.03,LENGTH/2),bp(.46,.03,LENGTH/2)],'#222d29',Math.max(1.5,scale*.07));
     // Ground group shading indicates segmentation only, not genotype or treatment.
     for(let g=1;g<=GROUPS;g++){
@@ -632,8 +656,9 @@ function draw(){
   }
   for(const b of bs)for(const p of worldRows){
     const wx=p.x+b.x,wz=p.z+b.z,obs=observedPlant(b.block,p.row,p.plant),stage=obs?.stage||null,model=displayModel(stage,compact,renderHeight(obs));
-    const ground=project(wx,0,wz),tip=project(wx,model.height,wz);
-    spots.push({...p,wx,wz,model,stage,screen:tip,ground,block:b.block,hit:Math.max(5,Math.min(12,scale*.12+2))});
+    const measured=!stage&&obs?.heightCm>0?Math.min(obs.heightCm/100,roofY(rowX(1))-ROOF_CLEARANCE):0;
+    const ground=project(wx,0,wz),tip=project(wx,measured||model.height,wz);
+    spots.push({...p,wx,wz,measured,model,stage,screen:tip,ground,block:b.block,hit:Math.max(5,Math.min(12,scale*.12+2))});
   }
   spots.sort((a,b)=>a.screen.depth-b.screen.depth);
   const hovered=hoverPoint?spotAt(hoverPoint):null;
@@ -642,6 +667,7 @@ function draw(){
     const selected=state.block===p.block&&state.row===p.row&&state.plant===p.plant;
     const mark=p.ground,k=isHover?Math.max(radius*2.45,5.5):selected?Math.max(radius*1.8,3.5):radius;
     if(selected||isHover){ctx.beginPath();ctx.arc(mark.x,mark.y,k+4,0,Math.PI*2);ctx.fillStyle=isHover?'#ffd257a8':'#eda03571';ctx.fill();ctx.strokeStyle=isHover?'#9b4e0a':'#855216';ctx.lineWidth=isHover?2:1.3;ctx.stroke();}
+    if(!p.stage){if(p.measured)stroke([mark,p.screen],'#90c6bd',2);ctx.beginPath();ctx.arc(mark.x,mark.y,Math.max(1,radius),0,Math.PI*2);ctx.strokeStyle='#e7dbc2';ctx.stroke();return}
     if(aerial)drawAerialMaize(p,scale,isHover||selected,compact,!state.block);
     else{
       drawMaize(p,project,scale,isHover||selected);
@@ -649,6 +675,16 @@ function draw(){
     }
 
   };
+  if(webgl){
+    try{webgl({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial})}
+    catch(error){console.warn('Vista alternativa',error);webgl=null;canvas.dataset.motor='Canvas';requestDraw();return}
+    const marked=hovered||spots.find(p=>p.block===state.block&&p.row===state.row&&p.plant===state.plant);
+    if(marked){
+     ctx.beginPath();ctx.arc(marked.ground.x,marked.ground.y,Math.max(7,scale*.11),0,Math.PI*2);
+     ctx.strokeStyle='#ffcf69';ctx.lineWidth=3;ctx.stroke();
+     if(!aerial)stroke([marked.ground,marked.screen],'#ffdb7388',3);
+    }
+  }else{
   if(materials)for(const p of spots)materials.plantShadow(p,scale,aerial,solar,project);
   for(const p of spots)if(p!==hovered)paint(p,false);
   if(materials&&!aerial){
@@ -657,28 +693,25 @@ function draw(){
   if(hovered)paint(hovered,true);
   if(fullSite&&materials&&refInFront)drawReferences();
 
+  }
   const labelPoints=[];
   for(const b of bs){
     const lead=project(b.x,0,b.z-LENGTH/2-.23);
     const far=project(b.x,0,b.z+LENGTH/2+.23);
     const nearest=lead.y>far.y?lead:far;
     labelPoints.push({x:nearest.x,y:nearest.y+12,code:'B'+b.block});
-    if(state.block&&scale>=30&&w>=410){
+    if(state.block&&aerial&&scale>=60){
       for(let r=1;r<=ROWS;r++){
-        const head=project(b.x+rowX(r),0,b.z-LENGTH/2+.12);
+        const head=project(b.x+rowX(r),0,b.z-LENGTH/2-.18);
         label(head,tag('H',r),true);
       }
     }
   }
   if(labelPoints.every((v,i)=>labelPoints.slice(0,i).every(u=>Math.abs(u.x-v.x)>29||Math.abs(u.y-v.y)>22)))for(const p of labelPoints)label(p,p.code);
   const fixed=['front','rear','left','right','top','iso'].includes(state.angle);
-  if(fixed||state.angle==='perspective'){
-    const info=$('site-camera').selectedOptions[0]?.textContent;
-    label({x:w<470?76:91,y:18},info||'Perspectiva',true);
-  }
   if(fixed){
     const length=scale*2;
-    if(length>22&&length<w*.42){
+    if(length>22&&length<w*.42&&w>600&&h>320){
       stroke([{x:15,y:h-18},{x:15+length,y:h-18}],'#193d30',3);
       stroke([{x:15,y:h-21},{x:15,y:h-15}],'#193d30',3);
       stroke([{x:15+length,y:h-21},{x:15+length,y:h-15}],'#193d30',3);
@@ -704,6 +737,7 @@ function spotAt(point){
 function pick(point){
   if(state.frame){cancelAnimationFrame(state.frame);draw();}
   const found=spotAt(point);
+  if(!state.block&&found){select(found.block);resetCamera();return;}
   if(found){select(found.block,found.row,found.group,found.plant);previewPlant(found.block,found.row,found.plant);return;}
   const floor=[...floors].reverse().find(x=>pointInPolygon(point.x,point.y,x.poly));
   if(floor)select(floor.block);
@@ -740,7 +774,7 @@ function release(e,cancelled=false){
   const point=screenPoint(e);
   state.pointers.delete(e.pointerId);
   if(!state.pointers.size){
-    canvas.classList.remove('dragging');
+    requestDraw();canvas.classList.remove('dragging');
     if(!cancelled&&!state.moved&&!state.paused)pick(point);
   }
 }

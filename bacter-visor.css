@@ -1,0 +1,76 @@
+body,#programa{background:#0b1615;color:#eaf3ec}
+#programa{--card:#132522;--ink:#edf2e8;--line:#34504a;--muted:#b2c7bf;color-scheme:dark}
+#programa .top,#programa .stage-card,#programa .stage-top,#programa .site-legend,#programa .plant-dock,#programa .record-panel,#programa #ficha{background:#10211f;color:#e5eee7;border-color:#2b4640}
+#programa .top-inner{justify-content:flex-start;gap:14px}
+.db-title{display:flex;align-items:center;gap:12px;font-size:19px;letter-spacing:-.5px}
+.db-title small{color:#c7b584;font-size:12px;letter-spacing:.06em}
+.institutos{display:flex;gap:9px;margin-left:auto}
+.institutos img{height:32px;width:auto;max-width:95px;filter:brightness(0) invert(.92)}
+#programa .top-tools,.stage-theme{display:none!important}
+#programa .stage-actions,#programa .record-actions-buttons,#programa .site-blocks{align-items:center;gap:5px}
+#programa :is(.stage-card,.dt-time,#ficha) :is(button,select,input,textarea){background:#19342e;color:#e5eee7;border:1px solid #39574d;border-radius:8px;font:600 12px system-ui;padding:6px 10px;min-height:32px}
+#programa .stage-card button:is(:hover,[aria-pressed=true]),#programa #bacter-guardar,#programa #record-individual{background:#e2c488;color:#122720;border-color:#f0d397}
+#programa #stage-title,#programa #ficha :is(h2,h3,label,p),#programa .plant-dock :is(strong,span,p),#programa .site-legend span,#programa .record-panel label,#programa .dt-time{color:#d4e2da}
+#programa #scene{background:#122420}
+#programa .stage{display:flex;flex-direction:column-reverse}
+#programa .stage-bottom{position:static;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;background:#152a26}
+#programa .stage-bottom :is(.zoom,.navigation-help,.nav-modes){background:none;border:none;box-shadow:none;color:#efede2;padding:0}
+#programa .stage #scene{flex:1;min-height:0;height:0}
+#programa .stage-card{animation:enter .5s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(6px)}}
+#programa .plant-dock{min-height:40px;padding:5px}
+#programa .record-actions-buttons{display:flex;justify-content:center;flex-wrap:wrap}
+#bacter-confirmar{max-width:min(460px,90vw);border:1px solid #607d72;border-radius:16px;background:#16322a;color:white}
+#bacter-confirmar-texto{white-space:pre-line;overflow-wrap:anywhere}
+#bacter-extra{border:1px solid #456057;border-radius:12px}
+#bacter-lista img{display:block;max-width:100%;max-height:55vh}
+#programa #ficha li{color:#e6eee8;background:#142b25}
+#programa #ficha :is(input,select,textarea){font-size:16px}
+#programa #ficha button:disabled{opacity:.5}
+@media(max-width:740px),(max-height:510px){
+ #programa .stage-top{display:block}
+ #programa #stage-title,.db-title small,#programa .camera-choice>span,#programa #view-fullscreen span{display:none}
+ #programa .stage-actions{display:flex;flex-wrap:nowrap;overflow-x:auto;justify-content:start;max-width:100%}
+ #programa .stage-actions>*{flex:none}
+ #programa .stage-card :is(button,select){padding:4px 6px;font-size:11px;min-height:30px}
+ #programa .stage-card select{max-width:115px}
+ #programa .site-blocks>span{display:none}
+ #programa .stage-bottom{padding:2px}
+ #programa .record-actions-buttons label{font-size:11px}
+ #programa .institutos img{height:24px}
+ #programa .plant-dock{min-height:30px}
+}
+@media(prefers-reduced-motion:reduce){#programa .stage-card{animation:none}}
+
+#programa main.container,#programa .top-inner{width:100%;max-width:none;padding-inline:1vw}
+#programa .stage-card{grid-template-columns:minmax(0,1fr)}
+#programa .stage-card>*{min-width:0;max-width:100%}
+#programa .stage-top{overflow:hidden}
+#programa .stage-actions{min-width:0}
+#programa #plant-touch-info,#programa #croquis-plant-tip{background:#132a26;color:#f6e7cc}
+#programa #plant-touch-info{display:flex;align-items:center;gap:8px;width:100%}
+#programa .plant-touch-copy{display:grid;flex:1;min-width:0}
+#programa .plant-dock{font-size:13px}
+#programa #croquis-plant-tip strong{margin-right:12px}
+#programa .stage-card:has(#plant-touch-info:not([hidden])) #record-individual{display:none}
+#programa #bacter-panel .bacter-filtros{display:flex!important;gap:12px}
+#programa .bacter-filtros input{width:90px}
+#programa #bacter-panel .bacter-filtros label{display:flex;align-items:center;gap:6px}
+#programa #bacter-grafica{color:#203528}
+#programa #bacter-confirmar button{margin:6px}
+@media(max-width:600px){
+ #programa .stage-actions{flex-wrap:wrap;justify-content:center;gap:3px}
+ #programa .stage-card :is(button,select){padding-inline:5px}
+ #programa .plant-dock{font-size:11px}
+ #programa #plant-touch-info{gap:3px}
+ #programa .stage-actions #site-camera{width:105px}
+}
+@media(max-height:510px){
+ #programa .top{display:none}
+ #programa main .dt-time{font-size:11px}
+ #programa .plant-dock:has(#plant-touch-info[hidden]):has(#croquis-plant-tip[hidden]){display:none}
+}
+
+#programa #db-count{font:600 12px system-ui;color:#ebcf99;margin-inline:8px;white-space:nowrap}
+#programa #bacter-resumen{color:#ebcf99}
+@media(max-width:550px){#programa #db-count{font-size:10px;margin-inline:2px}}
