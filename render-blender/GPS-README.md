@@ -1,0 +1,8 @@
+# DalbuBacter: actualización del contexto con GPS
+Fuentes: dos capturas de Google Maps aportadas por Leandro, preservadas como referencias privadas. Coordenadas de píxeles manualmente marcadas en 12 puertas; barra 10 m aproximada 123 px. Ajuste afín de centro a centro: 5.9 m horizontal, 9.5 m entre filas; residual máximo aproximado 6.5 px (~0.53 m). No es levantamiento topográfico. Se mantuvieron los 8 m × 4.20 m, 7×28 posiciones y 784 identificadores; no se infieren datos de campo ni fenología.
+Las tres filas de estructuras se alinean con las primeras tres de parcelas; la cuarta parcela posterior no tiene invernaderos. Sólo cuatro invernaderos centrales cubiertos y con plantas ilustrativas. CEV se ubica frente a los invernaderos, cubierta clara plana según captura; otros techos/huellas aproximados y alturas ilustrativas. Vegetación de borde y arbolado al costado y alrededor del edificio se estiman visualmente. No se exportan las capturas privadas al repositorio.
+1. `python gps-calibration.py` produce `gps-geometry.json` desde la geometría existente.
+2. Blender 4.5 LTS: `blender -b -t 8 --python gps-model.py -- --export --draco --no-render`. Crea modelo base y entorno GLB estático.
+3. `blender -b gps-base/DalbuBacter-ilustrativo.blend -t 8 --python gps-aerial.py`. Crea escena corregida editable; la escena no documenta observaciones reales.
+4. `blender -b gps-final/DalbuBacter-GPS-Refinado.blend -t 8 --python gps-stills.py`. Seis vistas distintas en gps-views/: satelital, oblicua, CEV, lateral, interior y parcelas. Los marcadores de animacion se quitan solo durante el render temporal para evitar que reemplacen la camara fija.
+Las medidas exteriores siguen siendo aproximadas hasta validar en campo. No publicar ni aplicar cambios SQL en producción.

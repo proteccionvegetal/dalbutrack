@@ -16,27 +16,22 @@ const worldRows=Array.from({length:ROWS},(_,r)=>Array.from({length:PLANTS},(_,p)
 function sceneBlocks(selected,site=true){
   if(selected)return [{block:selected,x:0,z:0}];
   // Experimental row is the middle group; local cutaway stays centered.
-  const step=WIDTH+.78;
+  const step=5.9; // Estimated centre pitch from owner GPS screenshot; internal geometry unchanged.
   return Array.from({length:BLOCKS},(_,i)=>({block:i+1,x:(i-1.5)*step,z:site?-CONTEXT_STEP:0}));
 }
 // Context geometry only: the four rows are counted from the front.
-const CONTEXT_STEP=9.25,CONTEXT_PLOT_ROWS=4,CONTEXT_PLOT_COLUMNS=3;
-const SITE_GAP_RATIO=.30,ROAD_FRONT=5+1.6*SITE_GAP_RATIO;
-const BUILDING_SHIFT=(21.8-LENGTH/2)*(1-SITE_GAP_RATIO);
-const SITE={left:-36,right:15,rear:-(CONTEXT_PLOT_ROWS-1)*CONTEXT_STEP-LENGTH/2-2,front:51-BUILDING_SHIFT};
-const AREA_SITE=Object.freeze({...SITE,front:6.6});
+const CONTEXT_STEP=9.5,CONTEXT_PLOT_ROWS=4,CONTEXT_PLOT_COLUMNS=3;
+// Visual calibration from supplied satellite scale and 12 visible door marks. Not a ground survey.
+const GPS_CALIBRATION=Object.freeze({pixelsPerMetre:12.3,columnPitch:5.9,rowPitch:9.5,residualPx:6.52,approximate:true});
+const SITE_GAP_RATIO=.30;
+const SITE={"left":-38,"right":29,"rear":-38,"front":57};
+const AREA_SITE=Object.freeze({left:-35,right:14,rear:-34.5,front:6.6});
 const CONTEXT_PLOTS=Object.freeze(Array.from({length:CONTEXT_PLOT_ROWS*CONTEXT_PLOT_COLUMNS},(_,i)=>{
  const row=Math.floor(i/CONTEXT_PLOT_COLUMNS),column=i%CONTEXT_PLOT_COLUMNS;
  return Object.freeze({row:row+1,column:column+1,x:-24.25+(column-1)*6.42,z:-row*CONTEXT_STEP-LENGTH/2,w:5.73,l:LENGTH,crop:'maiz',covered:false});
 }));
-const SITE_PATHS=Object.freeze([
- [SITE.left+.12,SITE.right-.1,5,ROAD_FRONT],
- [-11.25,-9.95,SITE.rear+.28,5],
- [SITE.left+.28,SITE.right-.55,SITE.rear+.28,SITE.rear+1.15],
- [-10.7,-8.4,ROAD_FRONT-.05,SITE.front-.2],
- [-28,14,20-BUILDING_SHIFT,20-BUILDING_SHIFT+2.1*SITE_GAP_RATIO]
-]);
-const AREA_PATHS=Object.freeze(SITE_PATHS.filter(p=>p[2]<AREA_SITE.front).map(p=>Object.freeze([p[0],p[1],p[2],Math.min(p[3],AREA_SITE.front)])));
+const SITE_PATHS=Object.freeze([[-35,16,4.85,5.33],[-10.7,-9.9,-34.0,6.0],[-35.0,17.0,-33.25,-32.6],[-4.4,26,13.0,14.4]]);
+const AREA_PATHS=Object.freeze(SITE_PATHS.map(p=>[Math.max(p[0],AREA_SITE.left),Math.min(p[1],AREA_SITE.right),Math.max(p[2],AREA_SITE.rear),Math.min(p[3],AREA_SITE.front)]).filter(p=>p[0]<p[1]&&p[2]<p[3]).map(p=>Object.freeze(p)));
 const OTHER_TUNNELS=Object.freeze(sceneBlocks(0).flatMap((t)=>[0,-2*CONTEXT_STEP].map(z=>Object.freeze({x:t.x,z,covered:false,empty:true}))));
 const CAMERAS=Object.freeze({
  perspective:{yaw:INITIAL_YAW,pitch:INITIAL_PITCH,perspective:true},
@@ -162,12 +157,9 @@ function parseStageRows(rows){
  }
  return map;
 }
-const BUILDINGS=Object.freeze([
- {x:-24,z:Math.max(14-BUILDING_SHIFT,20-BUILDING_SHIFT+2.1*SITE_GAP_RATIO+2.2),w:5.8,d:3.3,h:2.5,roof:'#a4755d'},
- {x:1,z:26-BUILDING_SHIFT,w:12.4,d:8.4,h:3.5,roof:'#e3ccb1'},
- {x:3,z:41-BUILDING_SHIFT,w:7.6,d:17,h:3.2,roof:'#999d99'},
- {x:-22,z:36-BUILDING_SHIFT,w:11,d:16,h:3,roof:'#acaaa3'}
-]);
+const BUILDINGS=Object.freeze([{"x":-21.16,"z":9.09,"w":4.7,"d":3.4,"h":2.5,"roof":"#ad7961","name":"Anexo menor (huella aproximada)","kind":"annex"},{"x":0.78,"z":20.5,"w":11.5,"d":6.8,"h":3.5,"roof":"#d8c9a7","name":"CEV (edificio frente a los invernaderos)","kind":"cev"},{"x":2.03,"z":34.92,"w":8.3,"d":18.4,"h":3.2,"roof":"#888a88","name":"Edificio longitudinal contiguo","kind":"shed"},{"x":-16.98,"z":24.28,"w":11.8,"d":9.8,"h":3.0,"roof":"#999b97","name":"Edificio lateral","kind":"shed"},{"x":-17.22,"z":40.23,"w":7.3,"d":20.0,"h":2.8,"roof":"#a69b8e","name":"Sector longitudinal lateral (huella aproximada)","kind":"shed"}]);
+const GPS_TREES=Object.freeze([[5.17,11.09,7.0,3.5],[7.6,18.37,8.8,4.1],[-7.83,34.33,9.3,5.9],[-5.76,51.37,8.2,4.0],[17.64,42.55,8.8,4.8],[19.12,29.33,7.2,4.2],[19.55,53.8,9.1,4.4],[-23.47,48.19,7.4,4.8],[12.04,47.99,9.2,4.0],[25.75,33.59,7.5,4.2],[-10.96,59.23,7.0,3.2],[1.91,55.52,8,4.2]]);
+const GPS_ORCHARD=Object.freeze([[17.0,-20.0],[17.0,-16.9],[17.0,-13.8],[17.0,-10.7],[17.0,-7.6],[17.0,-4.5],[17.0,-1.4],[17.0,1.7],[20.35,-20.0],[20.35,-16.9],[20.35,-13.8],[20.35,-10.7],[20.35,-7.6],[20.35,-4.5],[20.35,-1.4],[20.35,1.7],[23.7,-20.0],[23.7,-16.9],[23.7,-13.8],[23.7,-10.7],[23.7,-7.6],[23.7,-4.5],[23.7,-1.4],[23.7,1.7],[27.05,-20.0],[27.05,-16.9],[27.05,-13.8],[27.05,-10.7],[27.05,-7.6],[27.05,-4.5],[27.05,-1.4],[27.05,1.7]]);
 // Reuse height only when it was observed in the current stage window.
 function renderHeight(obs){
  return obs&&Number.isFinite(obs.heightCm)&&obs.heightCm>0&&(!obs.observedOn||obs.heightOn>=obs.observedOn)?obs.heightCm:null;
@@ -177,7 +169,7 @@ function renderPixelRatio(w,h,dpr,maxRatio=1.6,maxPixels=1600000){
  if(!(w>0&&h>0))return 1;
  return Math.min(Math.max(1,Number(dpr)||1),maxRatio,Math.sqrt(maxPixels/(w*h)));
 }
-const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,CONTEXT_PLOTS,SITE_PATHS,AREA_PATHS,AREA_SITE,SITE_GAP_RATIO,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+const geometry={GPS_CALIBRATION,GPS_TREES,GPS_ORCHARD,renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,CONTEXT_PLOTS,SITE_PATHS,AREA_PATHS,AREA_SITE,SITE_GAP_RATIO,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');

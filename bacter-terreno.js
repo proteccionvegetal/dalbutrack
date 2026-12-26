@@ -64,7 +64,7 @@ window.bacterTerrain=function(T,g,scene,notify=()=>{}){
  }
  const grass=material('grass',13,18,.10);
  land(fullGround,grass,left,right,rear,front,-.06);
- land(areaGround,material("grass",13,10,.10),left,right,rear,g.AREA_SITE.front,-.06);
+ land(areaGround,material("grass",13,10,.10),g.AREA_SITE.left,g.AREA_SITE.right,g.AREA_SITE.rear,g.AREA_SITE.front,-.06);
  // Clip the inspection cutaway at the surrounding aisle, using the plan's margins.
  const first=g.sceneBlocks(0)[0].x-g.WIDTH/2,last=-first;
  const outer=last+g.ROW_MARGIN,edge=g.LENGTH/2+g.PLANT_MARGIN;
@@ -91,8 +91,8 @@ window.bacterTerrain=function(T,g,scene,notify=()=>{}){
    for(let k=0;k<plants;k++){
     obj.position.set(center+(random()-.5)*.12,-.018,z+.16+(k+.5)*(l-.32)/plants);
     // Back two rows are lighter as in the aerial reference; all are maize.
-    const spread=row>2?.31:.53;
-    obj.scale.set(spread+random()*.10,(row>2?.58:1.03)+random()*.27,spread+random()*.10);
+    const spread=row>2?.23:.64;
+    obj.scale.set(spread+random()*.10,(row>2?.22:.96)+random()*(row>2?.22:.40),spread+random()*.10);
     obj.rotation.set(0,random()*Math.PI*2,0);
     obj.updateMatrix();leaves.setMatrixAt(count,obj.matrix);
     leaves.setColorAt(count++,green.setHSL(.17+random()*.07,row>2?.13:.24,(row>2?.73:.51)+random()*.21));
@@ -101,7 +101,15 @@ window.bacterTerrain=function(T,g,scene,notify=()=>{}){
  }
  leaves.count=count;leaves.receiveShadow=true;site.add(leaves);
  const masonry=material('masonry',2,2,.045),seams=material('roof',1,2,.016);
- for(const {x,z,w,d,h,roof} of g.BUILDINGS){
+ const flatRoof=new T.MeshStandardMaterial({color:0xc9b38b,roughness:.94});
+ for(const {x,z,w,d,h,roof,kind} of g.BUILDINGS){
+  if(kind==='cev'||kind==='annex'){
+   mesh(buildings,box,masonry,x,h/2,z,w,h,d);mesh(buildings,box,flatRoof,x,h+.06,z,w+.10,.12,d+.10);
+   if(kind==='cev')for(const side of [-1,1]){
+    mesh(buildings,box,flatRoof,x+side*w/2,h+.18,z,.11,.25,d);mesh(buildings,box,flatRoof,x,h+.18,z+side*d/2,w,.25,.11);
+   }
+   continue;
+  }
   // Keep the previously defined ridge height and footprint.
   const rise=h*.23,half=w/2,eave=h-rise;
   mesh(buildings,box,masonry,x,eave/2-.03,z,w,eave+.06,d);
@@ -114,6 +122,21 @@ window.bacterTerrain=function(T,g,scene,notify=()=>{}){
   }
   mesh(buildings,box,seams,x,h+.03,z,.14,.09,d);
  }
+ // Contextual tree masses transcribed from owner GPS screenshot; no individual observations.
+ const treePoints=[...g.GPS_TREES,...g.GPS_ORCHARD.map(([x,z],i)=>[x,z,1.9+((i*7)%10)*.11,.65+((i*3)%5)*.05])];
+ const trunks=new T.InstancedMesh(new T.CylinderGeometry(.77,1,1,6),new T.MeshStandardMaterial({color:0x51432c,roughness:1}),treePoints.length);
+ const crowns=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),new T.MeshStandardMaterial({roughness:1}),treePoints.length*8);
+ let crownIndex=0;
+ treePoints.forEach(([x,z,h,r],index)=>{
+  obj.position.set(x,h*.28,z);obj.scale.set(Math.max(.035,r*.06),h*.56,Math.max(.035,r*.06));obj.rotation.set(0,0,0);obj.updateMatrix();trunks.setMatrixAt(index,obj.matrix);
+  for(let j=0;j<8;j++){
+   const a=j*2.39996,spread=j===0?0:r*(.33+.24*random());
+   obj.position.set(x+Math.cos(a)*spread,h*(.60+.26*random()),z+Math.sin(a)*spread);
+   obj.scale.set(r*(.48+.24*random()),h*(.19+.12*random()),r*(.46+.26*random()));obj.rotation.set(random()*.3,a,random()*.3);obj.updateMatrix();crowns.setMatrixAt(crownIndex,obj.matrix);
+   crowns.setColorAt(crownIndex++,green.setHSL(.285+random()*.04,.37+random()*.20,.10+random()*.09));
+  }
+ });
+ crowns.castShadow=true;crowns.receiveShadow=true;trunks.castShadow=true;trunks.receiveShadow=true;buildings.add(trunks,crowns);
  // A sparse, instanced fringe follows the same boundaries as the cutaway.
  const blades=new T.BufferGeometry(),verts=[];
  for(let i=0;i<6;i++){
