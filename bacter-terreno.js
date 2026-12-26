@@ -39,7 +39,7 @@ window.bacterTerrain=function(T,g,scene){
  function land(group,mat,x0,x1,z0,z1,y){
   return mesh(group,flat,mat,(x0+x1)/2,y,(z0+z1)/2,x1-x0,1,z1-z0);
  }
- const grass=material(0x768448,9,15,.09);
+ const grass=material(0x6d7d43,9,15,.08);
  land(site,grass,left,right,rear,front,-.06);
  // Clip the inspection cutaway at the surrounding aisle, using the plan's margins.
  const first=g.sceneBlocks(0)[0].x-g.WIDTH/2,last=-first;
@@ -57,8 +57,8 @@ window.bacterTerrain=function(T,g,scene){
  path(left+.12,right-.1,5,6.6);path(-11.25,-9.95,rear+.28,5);
  path(left+.28,right-.55,rear+.28,rear+1.15);
  path(-10.7,-8.4,6.55,front-.2);path(-28,14,20,22.1);
- const dry=material(0xbfa67c),canopy=material(0x3e552c,2,2,.15);
- const furrows=material(0x8e714e);
+ const dry=material(0xb7a384),canopy=material(0x39552c,2,2,.12);
+ const furrows=material(0x9b825f);
  const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:.93}),6*9*35);
  const obj=new T.Object3D(),green=new T.Color();
  let count=0;
@@ -70,7 +70,7 @@ window.bacterTerrain=function(T,g,scene){
    if(r<2){land(site,furrows,start,start+.1,z+.20,z+l-.16,-.019);continue}
    for(let k=0;k<35;k++){
     obj.position.set(start+.16+random()*.17,.045,z+.18+k*(l-.36)/35);
-    obj.scale.set(.24+random()*.14,.09+random()*.23,.22);
+    obj.scale.set(.30+random()*.15,.08+random()*.22,.27);
     obj.rotation.set(random()*.45,random(),random()*.36);
     obj.updateMatrix();leaves.setMatrixAt(count,obj.matrix);
     leaves.setColorAt(count++,green.setHSL(.21+random()*.06,.38+random()*.2,.05+random()*.095));

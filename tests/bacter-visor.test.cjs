@@ -82,3 +82,21 @@ test('regla del visor individual: conversion de centimetros a pixeles',()=>{
  const b=bacterRulerGeometry(12,420,1000);
  assert.equal(b.top,300);
 });
+
+test('presupuesto de raster WebGL en PC y movil sin reducir el modelo',()=>{
+ assert.equal(g.renderPixelRatio(1366,800,1),1);
+ assert.equal(g.renderPixelRatio(390,844,3),1.6);
+ const ratio=g.renderPixelRatio(3840,2160,2);
+ assert.ok(3840*2160*ratio*ratio<=1600000.000001);
+ const inspector=g.renderPixelRatio(1920,1080,2,2,1200000);
+ assert.ok(1920*1080*inspector*inspector<=1200000.000001);
+});
+
+test('texturas de maiz: UV por vertice y dentro del rango',()=>{
+ const T=require('../vendor/three.min.js'),botany=require('../bacter-maiz.js');
+ for(const stage of ['VE','V3','R3','R6'])for(const level of [0,1,2]){
+  const geo=botany.mesh(T,stage,g.displayModel(stage,false),level);
+  const uv=geo.getAttribute('uv');assert.equal(uv.count,geo.getAttribute('position').count);
+  for(let i=0;i<uv.count;i++){assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);assert.ok(uv.getY(i)>=0&&uv.getY(i)<=1)}geo.dispose();
+ }
+});

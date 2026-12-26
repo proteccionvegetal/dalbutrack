@@ -155,7 +155,12 @@ const BUILDINGS=Object.freeze([
 function renderHeight(obs){
  return obs&&Number.isFinite(obs.heightCm)&&obs.heightCm>0&&(!obs.observedOn||obs.heightOn>=obs.observedOn)?obs.heightCm:null;
 }
-const geometry={ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+// Limit off-screen raster cost, not plant count or data, on high-DPI displays.
+function renderPixelRatio(w,h,dpr,maxRatio=1.6,maxPixels=1600000){
+ if(!(w>0&&h>0))return 1;
+ return Math.min(Math.max(1,Number(dpr)||1),maxRatio,Math.sqrt(maxPixels/(w*h)));
+}
+const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');

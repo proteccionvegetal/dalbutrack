@@ -18,8 +18,19 @@ window.bacterRenderer = (g,refresh)=>{
  soil.colorSpace=T.SRGBColorSpace;
  soil.wrapS=soil.wrapT=T.RepeatWrapping;soil.repeat.set(2,4);
  const mat=(color,params={})=>new T.MeshStandardMaterial({color,roughness:.84,...params});
- const metal=mat(0xc9c7b9,{metalness:.43,roughness:.38});
- const film=mat(0xe9f1ed,{transparent:true,opacity:.29,depthWrite:false,roughness:.36,side:T.DoubleSide});
+ const metal=mat(0xb6b8ae,{metalness:.58,roughness:.46});
+ // Repeatable weathering, small texture, no external assets or extra geometry.
+ const filmPixels=new Uint8Array(64*64*4);
+ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
+  const i=4*(64*y+x),streak=.5+.5*Math.sin(x*Math.PI/16+.15*Math.sin(y*Math.PI/16)),
+   haze=.5+.5*Math.sin(x*.29+y*.21)*Math.sin(y*.17-x*.11),
+   value=Math.round(225+15*haze+8*streak);
+  filmPixels[i]=value;filmPixels[i+1]=Math.min(255,value+5);filmPixels[i+2]=Math.min(255,value+8);filmPixels[i+3]=Math.round(215+23*haze+10*streak);
+ }
+ const filmMap=new T.DataTexture(filmPixels,64,64);
+ filmMap.colorSpace=T.SRGBColorSpace;filmMap.wrapS=filmMap.wrapT=T.RepeatWrapping;filmMap.repeat.set(3,6);filmMap.generateMipmaps=true;
+ filmMap.minFilter=T.LinearMipMapLinearFilter;filmMap.magFilter=T.LinearFilter;filmMap.needsUpdate=true;
+ const film=mat(0xe4ede9,{map:filmMap,transparent:true,opacity:.29,depthWrite:false,roughness:.47,side:T.DoubleSide});
  // Grazing rays reflect more sky than a perpendicular view of the film.
  film.onBeforeCompile=shader=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',[
@@ -30,7 +41,19 @@ window.bacterRenderer = (g,refresh)=>{
   ].join('\n'));
  };
  const earth=mat(0xd0b599,{map:soil,bumpMap:soil,bumpScale:.022});
- const leaf=mat(0xffffff,{vertexColors:true,side:T.DoubleSide});
+ const leaf=mat(0xffffff,{vertexColors:true,side:T.DoubleSide,roughness:.77});
+ // A fine, neutral leaf texture is applied only in the isolated close-up.
+ const leafPixels=new Uint8Array(128*256*4);
+ for(let y=0;y<256;y++)for(let x=0;x<128;x++){
+  const u=x/127,v=y/255,mid=Math.abs(u-.5),
+   longitudinal=Math.abs(Math.sin(Math.PI*(u*21+.17*Math.sin(v*11)))),
+   fine=Math.abs(Math.sin(Math.PI*(u*51+v*1.2))),
+   shade=mid<.018?255:Math.round(229+16*longitudinal+7*fine+2*Math.sin(v*72+u*67)),i=4*(y*128+x);
+  leafPixels[i]=shade;leafPixels[i+1]=Math.min(255,shade+3);leafPixels[i+2]=Math.min(255,shade+1);leafPixels[i+3]=255;
+ }
+ const leafMap=new T.DataTexture(leafPixels,128,256);leafMap.colorSpace=T.SRGBColorSpace;
+ leafMap.generateMipmaps=true;leafMap.minFilter=T.LinearMipMapLinearFilter;leafMap.magFilter=T.LinearFilter;leafMap.needsUpdate=true;
+ const closeLeaf=mat(0xffffff,{map:leafMap,vertexColors:true,side:T.DoubleSide,roughness:.63});
  const unit=new T.BoxGeometry(), ball=new T.SphereGeometry(1,10,7);
  const ring=new T.RingGeometry(.046,.063,16).rotateX(-Math.PI/2);
  const empty=mat(0xd9d3ba,{side:T.DoubleSide});
@@ -48,6 +71,8 @@ window.bacterRenderer = (g,refresh)=>{
  const endFilm=new T.ShapeGeometry(outline);
  const trim=mat(0x9e9782,{roughness:.65,metalness:.21});
  const translucent=mat(0xf1e2ca,{transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
+ const sideMesh=mat(0xcad4ca,{transparent:true,opacity:.115,depthWrite:false,side:T.DoubleSide});
+ const sidePlane=new T.PlaneGeometry(1,1);
  const measured=mat(0x90c6bd);
 
  // Geometry is immutable and shared by instances. The close-up uses a finer mesh.
@@ -82,6 +107,7 @@ window.bacterRenderer = (g,refresh)=>{
   for(const side of [-1,1]){
    add(unit,metal,x+side*W/2,.65,z,.024,.024,L);
    add(unit,earth,x+side*W/2,.078,z,.07,.16,L);
+   if(cover)add(sidePlane,sideMesh,x+side*(W/2+.003),S/2,z,L,S,1,Math.PI/2);
    for(const end of [-1,1]){
     const at=z+end*L/2;
     add(unit,metal,x+side*.46,1.2,at,.044,2.4,.04);
@@ -112,7 +138,7 @@ window.bacterRenderer = (g,refresh)=>{
   const rebuild=layout!==lastLayout||records!==lastRecords;
   if(rebuild){
   terrain(fullSite,state.block,scale);
-  film.opacity=fullSite ? .55 : .29;
+  film.opacity=fullSite ? .67 : .29;
   for(const mesh of batches.values())mesh.count=0;
   if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,cover,false,false);
   for(const b of bs)tunnel(b.x,b.z,cover&&!aerial,!!state.block,aerial);
@@ -144,7 +170,7 @@ window.bacterRenderer = (g,refresh)=>{
   camera.rotation.set(-b,a,0,'YXZ');
   camera.position.set(cx,0,cz);camera.translateZ(dist||120);
   camera.setViewOffset(w,h,w/2-origin.x,h/2-origin.y,w,h);
-  const ratio=Math.min(dpr,1.6);
+  const ratio=g.renderPixelRatio(w,h,dpr);
   const width=Math.round(w*ratio),height=Math.round(h*ratio);
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
   renderer.render(scene,camera);
@@ -156,10 +182,10 @@ window.bacterRenderer = (g,refresh)=>{
  };
  // Share the WebGL context and plant definition, but keep the inspection camera
  // independent of the site and its cached frame.
- const studio=new T.Scene(),key=new T.DirectionalLight(0xfff2d1,2.55),rim=new T.DirectionalLight(0xebffd5,1.7);
+ const studio=new T.Scene(),key=new T.DirectionalLight(0xfff4e4,1.85),rim=new T.DirectionalLight(0xe8f4ff,1.05);
  key.position.set(-3,4,3);rim.position.set(2,2,-4);
- studio.add(new T.HemisphereLight(0xeaf6ff,0xe6cc9b,1.5),key,rim);
- const subject=new T.Mesh(ball,leaf);
+ studio.add(new T.HemisphereLight(0xe6f1ff,0xc3bdad,1.5),key,rim);
+ const subject=new T.Mesh(ball,closeLeaf);
  studio.add(subject);
  render.inspect=({ctx,w,h,dpr,stage,model,scale,yaw,pitch,center})=>{
   if(renderer.getContext().isContextLost())throw Error('WebGL');
@@ -169,7 +195,8 @@ window.bacterRenderer = (g,refresh)=>{
   const camera=new T.OrthographicCamera(-w/(2*scale),w/(2*scale),h/(2*scale),-h/(2*scale),.001,60);
   camera.rotation.set(-pitch,yaw,0,'YXZ');
   camera.position.set(0,center,0);camera.translateZ(20);
-  const width=Math.round(w*dpr),height=Math.round(h*dpr);
+  const ratio=g.renderPixelRatio(w,h,dpr,2,1200000);
+  const width=Math.max(1,Math.round(w*ratio)),height=Math.max(1,Math.round(h*ratio));
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
   renderer.render(studio,camera);ctx.drawImage(renderer.domElement,0,0,w,h);
   const points={};
