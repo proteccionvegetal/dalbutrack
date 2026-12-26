@@ -14,3 +14,6 @@ Sin --final renderiza a 960×540; --only-aerial / --only-human selecciona una vi
 - https://polyhaven.com/a/concrete_wall_003
 - https://polyhaven.com/a/kloppenheim_05
 Mapas diffuse, rough, normal OpenGL y displacement en JPG 1K; HDR 1K. Descargados de dl.polyhaven.org. No se utilizaron modelos o fotos personales en el archivo de render; el diseño proviene de la geometría existente. No implementar ni publicar el GLB sin validar visualmente y comprobar rendimiento en móvil.
+
+## Refinamiento posterior
+`refine.py` genera segunda versión con polietileno lechoso, malla lateral, maíz de nervaduras y sombras. `aerea-final.py` carga la segunda escena y ajusta macrovariación de textura, vegetación contextual y orientación correcta x,-depth,up; no modifica los IDs ni las posiciones de la geometría fuente. Los árboles del límite son ilustrativos y no son mediciones. `finalize.py` reanuda renders y fotogramas sin repetir los completos; `encode.sh` ensambla 12 segundos de recorrido silencioso. En la computadora de trabajo, Eevee no creó un contexto gráfico; se hizo la previsualización con Cycles. Visor GLB standalone independiente: fuentes en viewer/, HTML final en ../../outputs/PBR/DalbuBacter-Recorrido-3D.html, sin datos de campo.
