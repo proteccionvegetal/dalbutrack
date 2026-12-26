@@ -23,3 +23,21 @@ test('techo, escala común y conservación de la altura',()=>{
   assert.ok(m.height<g.roofY(1.5+1.28*m.reach));assert.equal(a.heightCm,305);
  }
 });
+
+test('el buscador invierte la numeración original de cada bloque',()=>{
+ for(let id=1;id<=784;id++){
+  const p=g.positionByNumber(id);
+  assert.equal(g.plantNumber(p.block,p.row,p.plant),id);
+  assert.equal(p.group,g.groupOf(p.plant));
+  assert.ok(g.validPosition(p.block,p.row,p.plant));
+ }
+ for(const id of [0,785,-1,1.1,NaN,'16'])assert.equal(g.positionByNumber(id),null);
+});
+test('la cubierta se puede seleccionar desde los cuatro alzados',()=>{
+ for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
+  const project=(x,y,z)=>g.rawProject(x,y,z,yaw,0);
+  const hull=g.tunnelHull(project);
+  assert.ok(g.pointInPolygon(0,-g.ROOF_HEIGHT+.10,hull));
+  assert.ok(!g.pointInPolygon(0,-g.ROOF_HEIGHT-.10,hull));
+ }
+});

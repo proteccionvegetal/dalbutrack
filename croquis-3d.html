@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="croquis-3d.css?v=10"><link rel="stylesheet" href="croquis-workspace.css?v=2">
 <script defer src="fenologia.js?v=1"></script>
 <script defer src="croquis-3d-materiales.js?v=8"></script>
-<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-webgl.js"></script><script defer src="croquis-3d.js?v=18"></script>
+<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-terreno.js"></script><script defer src="bacter-webgl.js?v=2"></script><script defer src="croquis-3d.js?v=19"></script>
 <link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=4"></script><script defer src="bacter-croquis.js"></script>
 
 
@@ -17,7 +17,7 @@
 
 
 
-<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css"></head>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css?v=2"></head>
 <body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
 <strong class="db-title">DalbuBacter <small>Protección Vegetal</small></strong><div class="institutos"><img src="cidex/logo-unne.svg" alt="UNNE"><img src="cidex/logo-fca.svg" alt="FCA"></div>
@@ -57,13 +57,27 @@
 <div class="stage-top"><h2 id="stage-title">Predio completo</h2><div class="stage-actions">
 <button type="button" class="stage-theme" data-dal-theme-toggle aria-pressed="false"><span>Modo oscuro</span></button>
 <button type="button" id="view-overall" aria-pressed="true">Predio</button>
+<button type="button" id="view-area" aria-pressed="false">Parcelas</button>
 <button type="button" id="view-four" aria-pressed="false">B1–B4</button>
 <label class="camera-choice" for="site-camera"><span>Ángulo</span><select id="site-camera" aria-label="Ángulo de cámara"><option value="perspective">Perspectiva</option><option value="iso">Oblicua sin perspectiva</option><option value="front">Frente</option><option value="rear">Posterior</option><option value="left">Lateral izquierdo</option><option value="right">Lateral derecho</option><option value="top">Superior</option><option value="custom" disabled>Giro libre</option></select></label>
 <button type="button" id="view-top" aria-pressed="false" hidden>Superior</button>
 <button type="button" id="view-cover" hidden aria-pressed="true" title="Mostrar u ocultar la cubierta translúcida">Cubierta</button>
+<button type="button" id="view-photo" aria-controls="photo-panel" aria-pressed="false">Comparar</button>
 <button type="button" id="view-gallery">Estadios</button><button type="button" id="view-locate">Ubicar planta</button>
 <button type="button" id="reset">Centrar</button><button type="button" id="view-fullscreen" aria-label="Pantalla completa" aria-pressed="false">⛶ <span>Pantalla completa</span></button>
 </div></div>
+<aside id="photo-panel" aria-label="Referencia fotográfica local" hidden>
+ <div class="photo-tabs">
+  <button type="button" id="photo-air" aria-pressed="true">Aérea</button>
+  <button type="button" id="photo-front" aria-pressed="false">Frente</button>
+  <button type="button" id="photo-close" aria-label="Cerrar comparación">×</button>
+ </div>
+ <figure><img id="photo-source" alt="Referencia del predio" hidden>
+ <figcaption id="photo-caption">Elegí una foto en este dispositivo.</figcaption></figure>
+ <div class="photo-tools"><button type="button" id="photo-open">Elegir foto local</button>
+ <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>
+ <span>Solo en este dispositivo</span></div>
+</aside>
 <div class="stage"><canvas id="scene" tabindex="0" aria-label="Croquis interactivo" aria-describedby="scene-help"><p>Tu navegador no puede dibujar el croquis. Podés recorrer sus posiciones usando los selectores.</p></canvas><div class="stage-bottom"><div class="navigation-help"><div class="nav-modes" aria-label="Acciones de navegación"><button type="button" id="nav-pan" aria-pressed="false">Mover</button><button type="button" id="nav-rotate" aria-pressed="true">Girar</button></div><p id="scene-help" class="sr-only">Zoom con rueda o dos dedos. Usá Mover para desplazar el croquis o Girar para cambiar el ángulo.</p></div>
 <div class="zoom" aria-label="Zoom del modelo"><button type="button" id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100 %</output><button type="button" id="zoom-in" aria-label="Acercar">+</button></div>
 </div>
@@ -79,6 +93,11 @@
 <dialog class="workspace-dialog" id="locate-dialog" aria-label="Ubicar posición"><div class="dialog-bar"><strong>Ubicar planta</strong><button type="button" data-close-workspace>Cerrar</button></div><aside class="inspector" aria-label="Posición y referencias">
 <section class="side-card">
 <p class="eyebrow">EXPLORAR</p><h2>Ubicar posición</h2>
+<form id="find-position">
+ <label for="find-number">Número de planta</label>
+ <input id="find-number" type="number" min="1" max="784" step="1" placeholder="1–784" required inputmode="numeric">
+ <button type="submit">Ir al plano</button>
+</form>
 <div class="fields">
 <label for="block">Bloque<select id="block"><option value="0">Todos los bloques</option></select></label>
 <label for="row">Hilera<select id="row" disabled><option value="0">Todas las hileras</option></select></label>

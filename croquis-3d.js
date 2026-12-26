@@ -92,6 +92,34 @@ function displayModel(stage,compact,heightCm=null){
 }
 const validPosition=(b,r,n)=>Number.isInteger(b)&&b>=1&&b<=BLOCKS&&Number.isInteger(r)&&r>=1&&r<=ROWS&&Number.isInteger(n)&&n>=1&&n<=PLANTS;
 const plantNumber=(b,r,n)=>(b-1)*ROWS*PLANTS+(r-1)*PLANTS+n;
+function positionByNumber(id){
+ if(!Number.isInteger(id)||id<1||id>ROWS*PLANTS*BLOCKS)return null;
+ const index=id-1,plant=index%PLANTS+1;
+ return {block:Math.floor(index/(ROWS*PLANTS))+1,row:Math.floor(index/PLANTS)%ROWS+1,group:groupOf(plant),plant};
+}
+// Project the two arched ends, then take their convex silhouette. This also
+// works when the ground rectangle collapses to a line in an elevation.
+function tunnelHull(bp){
+ const points=[];
+ for(const z of [-LENGTH/2,LENGTH/2]){
+  points.push(bp(-WIDTH/2,0,z),bp(WIDTH/2,0,z));
+  for(let i=0;i<=32;i++){
+   const angle=i*Math.PI/32;
+   points.push(bp(-WIDTH/2*Math.cos(angle),SHOULDER_HEIGHT+(ROOF_HEIGHT-SHOULDER_HEIGHT)*Math.sin(angle),z));
+  }
+ }
+ points.sort((a,b)=>a.x-b.x||a.y-b.y);
+ const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+ function chain(ordered){
+  const line=[];
+  for(const p of ordered){
+   while(line.length>=2&&turn(line[line.length-2],line[line.length-1],p)<=0)line.pop();
+   line.push(p);
+  }
+  line.pop();return line;
+ }
+ return [...chain(points),...chain(points.reverse())];
+}
 const stageModel=stage=>Object.prototype.hasOwnProperty.call(STAGE_MODELS,stage)?STAGE_MODELS[stage]:null;
 const normalizeStage=globalThis.DalbuStages?.normalize||(typeof require==='function'?require('./fenologia.js').normalize:v=>v);
 function validDate(v){
@@ -123,7 +151,7 @@ const BUILDINGS=Object.freeze([
 function renderHeight(obs){
  return obs&&Number.isFinite(obs.heightCm)&&obs.heightCm>0&&(!obs.observedOn||obs.heightOn>=obs.observedOn)?obs.heightCm:null;
 }
-const geometry={WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+const geometry={positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');
@@ -132,7 +160,19 @@ const canvas=$('scene');
 const ctx=canvas.getContext('2d');
 const materials=ctx&&globalThis.DalbuMaterials?.create(ctx,()=>requestDraw(),WIDTH,LENGTH,ROOF_HEIGHT,SHOULDER_HEIGHT);
 for(const b of document.querySelectorAll('[data-close-workspace]'))b.addEventListener('click',()=>b.closest('dialog').close());
-$('view-locate').addEventListener('click',()=>$('locate-dialog').showModal());
+$('view-locate').addEventListener('click',()=>{
+ $('find-number').value=state.plant?plantNumber(state.block,state.row,state.plant):'';
+ $('locate-dialog').showModal();
+});
+$('find-position').addEventListener('submit',event=>{
+ event.preventDefault();
+ const p=positionByNumber($('find-number').valueAsNumber);
+ if(!p)return;
+ select(p.block,p.row,p.group,p.plant);
+ $('locate-dialog').close();
+ orient('top');previewPlant(p.block,p.row,p.plant);
+ canvas.focus({preventScroll:true});
+});
 $('locate-dialog').querySelector('#plant').addEventListener('change',e=>{if(+e.target.value)$('locate-dialog').close();});
 const block=$('block'), row=$('row'), group=$('group'), plant=$('plant');
 const positionKey=$('position-key'),positionInfo=$('position-info');
@@ -145,7 +185,7 @@ guide?.addEventListener('toggle',loadGuide);
 if(guide)loadGuide();
 
 const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'four',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
-let cover=true,webgl,attempted=false;
+let cover=true,webgl,attempted=false,flight=null,previousView=null;
 function initGL(){
  if(attempted)return;
  attempted=true;
@@ -153,7 +193,7 @@ function initGL(){
  canvas.dataset.motor=webgl?'WebGL':'Canvas';
 }
 
-let spots=[],floors=[],recordedStages=new Map(),hoverPoint=null,tooltipSelection=false;
+let spots=[],floors=[],badges=[],recordedStages=new Map(),hoverPoint=null,tooltipSelection=false;
 const infoDock=$('plant-dock');
 const tooltip=document.createElement('div');tooltip.id='croquis-plant-tip';tooltip.className='croquis-plant-tip';tooltip.hidden=true;
 const tooltipName=document.createElement('strong'),tooltipStage=document.createElement('span');tooltip.append(tooltipName,tooltipStage);infoDock.append(tooltip);
@@ -248,9 +288,10 @@ function sync(){
   recordHint.textContent=state.plant?'Planta '+plantNumber(state.block,state.row,state.plant)+' seleccionada.':'Elegí una planta en el dibujo o con los selectores.';
   row.disabled=!state.block;group.disabled=!state.row;plant.disabled=!state.row;
   $('view-overall').setAttribute('aria-pressed',String(!state.block&&state.scope==='site'));
+  $('view-area').setAttribute('aria-pressed',String(!state.block&&state.scope==='area'));
   $('view-four').setAttribute('aria-pressed',String(!state.block&&state.scope==='four'));
   $('view-top').setAttribute('aria-pressed',String(state.pitch>=Math.PI/2-.0001));
-  $('stage-title').textContent=state.block?'Bloque B'+state.block:state.scope==='site'?'Predio completo':'Cuatro invernaderos';
+  $('stage-title').textContent=state.block?'Bloque B'+state.block:state.scope==='site'?'Predio completo':state.scope==='area'?'Área experimental':'Cuatro invernaderos';
   const count=state.block?ROWS*PLANTS:BLOCKS*ROWS*PLANTS;
   const start=state.block?(state.block-1)*ROWS*PLANTS:0;
   let staged=0;
@@ -258,7 +299,7 @@ function sync(){
   $('db-count').textContent=staged+' / '+count+' con estadio';
   $('site-camera').value=state.angle;
   document.querySelectorAll('[data-site-block]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.siteBlock===state.block)));
-  $('site-context-key').hidden=state.scope==='four';$('site-path-key').hidden=state.scope==='four';
+  $('site-context-key').hidden=$('site-path-key').hidden=!!state.block||state.scope==='four';
   updateInteraction();
   $('zoom-level').textContent=Math.round(state.zoom*100)+' %';
   if(!state.block){positionKey.textContent='B1–B4';positionInfo.textContent='4 bloques · 784 posiciones';}
@@ -275,7 +316,12 @@ function select(b,r=0,g=0,p=0){
   hideTouch();const old=state.block;hoverPoint=null;tooltipSelection=false;hideTooltip();
   state.block=b;state.row=b?r:0;state.group=b&&r?g:0;state.plant=b&&r?p:0;
   if(old!==b){
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)canvas.animate([{transform:'scale(.9)',opacity:.55},{transform:'scale(1)',opacity:1}],{duration:360,easing:'ease-out'});
+   flight=null;
+   if(b&&!old&&previousView&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const position=sceneBlocks(0).find(t=>t.block===b);
+    const origin=previousView.project(position.x,0,position.z);
+    flight={start:performance.now(),origin,scale:previousView.scale};
+   }
    state.zoom=1;state.pan={x:0,y:0};state.interaction='auto';}
   sync();
 }
@@ -296,6 +342,7 @@ function updateInteraction(){
  canvas.classList.toggle('pan-ready',move);
 }
 function zoom(f,anchor=null){
+ flight=null;
  const old=state.zoom,next=clamp(old*f,minZoom,maxZoom),middle={x:canvas.clientWidth/2,y:canvas.clientHeight/2};
  const pan=zoomPan(state.pan,anchor||middle,middle,next/old);
  state.zoom=next;applyPan(pan.x,pan.y);
@@ -306,12 +353,16 @@ function refreshCamera(){
 }
 function orient(which){
  const c=CAMERAS[which];
+ if(which!=='perspective')flight=null;
  state.angle=which;state.perspective=Boolean(c?.perspective);state.interaction='auto';
  state.zoom=1;state.pan={x:0,y:0};
  if(which==='top'){
   state.pitch=Math.PI/2;
   state.yaw=state.block?overheadYaw(canvas.clientWidth,canvas.clientHeight):(canvas.clientWidth>canvas.clientHeight?0:Math.PI/2);
- }else if(c){state.yaw=c.yaw;state.pitch=c.pitch;}
+ }else if(c){
+  state.yaw=c.yaw;state.pitch=c.pitch;
+  if(!state.block&&state.scope==='area'&&which==='perspective'){state.yaw=-.30;state.pitch=1.04}
+ }
  $('site-camera').value=state.angle;
  $('zoom-level').textContent='100 %';
  refreshCamera();
@@ -354,6 +405,57 @@ if(coverButton){
 $('zoom-in').addEventListener('click',()=>zoom(1.2));
 $('zoom-out').addEventListener('click',()=>zoom(1/1.2));
 $('view-overall').addEventListener('click',()=>{state.scope='site';select(0);resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');});
+$('view-area').addEventListener('click',()=>{
+ state.scope='area';select(0);resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');
+});
+// Optional local references stay in the browser. No upload or database write.
+const reference=$('photo-panel'),source=$('photo-source'),file=$('photo-file');
+const images={air:source.dataset.air,front:source.dataset.front};
+let currentPhoto='air';
+function showReference(which,orientView=true){
+ currentPhoto=which;
+ const air=which==='air';
+ $('photo-air').setAttribute('aria-pressed',String(air));
+ $('photo-front').setAttribute('aria-pressed',String(!air));
+ source.hidden=!images[which];
+ if(images[which])source.src=images[which];else source.removeAttribute('src');
+ source.alt=air?'Fotografía aérea de los macrotúneles y las parcelas':'Estructura y cubierta de los invernaderos';
+ $('photo-caption').textContent=source.hidden?'Elegí una foto en este dispositivo.':air?'Fila delantera · B1–B4 provisionales':'Arcos, cerramiento y acceso frontal';
+ if(!orientView)return;
+ if(air)$('view-area').click();
+ else{
+  $('view-four').click();cover=true;coverButton.setAttribute('aria-pressed','true');
+  state.pitch=.19;state.yaw=-.92;markFreeAngle();refreshCamera();
+ }
+}
+function toggleReference(open){
+ reference.hidden=!open;
+ $('view-photo').setAttribute('aria-pressed',String(open));
+ if(open)showReference(currentPhoto);
+ else $('view-photo').focus({preventScroll:true});
+ requestDraw();
+}
+$('view-photo').onclick=()=>toggleReference(reference.hidden);
+$('photo-close').onclick=()=>toggleReference(false);
+$('photo-air').onclick=()=>showReference('air');
+$('photo-front').onclick=()=>showReference('front');
+$('photo-open').onclick=()=>file.click();
+file.onchange=async()=>{
+ const image=file.files[0],which=currentPhoto;
+ if(!image)return;
+ file.value='';
+ if(!['image/png','image/jpeg','image/webp'].includes(image.type)||image.size>15000000){
+  $('photo-caption').textContent='Usá una foto JPG, PNG o WebP de hasta 15 MB.';return;
+ }
+ const url=URL.createObjectURL(image),probe=new Image();
+ probe.src=url;
+ try{await probe.decode()}catch{
+  URL.revokeObjectURL(url);$('photo-caption').textContent='No se pudo leer la imagen.';return;
+ }
+ if(images[which]?.startsWith('blob:'))URL.revokeObjectURL(images[which]);
+ images[which]=url;
+ if(currentPhoto===which)showReference(which,false);
+};
 $('view-four').addEventListener('click',()=>{state.scope='four';select(0);resetCamera();});
 $('view-top').addEventListener('click',()=>orient(state.pitch>=Math.PI/2-.0001?'perspective':'top'));
 $('reset').addEventListener('click',resetCamera);
@@ -361,7 +463,7 @@ if(!ctx){
   canvas.setAttribute('aria-label','Croquis no disponible en este navegador');
   $('site-camera').disabled=true;
   $('scene-help').textContent='El dibujo no está disponible. Usá los selectores para recorrer el croquis.';
-  for(const id of ['view-overall','view-four','view-top','nav-pan','nav-rotate','reset','zoom-out','zoom-in'])if(id!=='view-overall')$(id).disabled=true;
+  for(const id of ['view-overall','view-area','view-four','view-top','nav-pan','nav-rotate','reset','zoom-out','zoom-in'])if(id!=='view-overall')$(id).disabled=true;
 }
 function requestDraw(){if(ctx&&!state.frame)state.frame=requestAnimationFrame(draw);}
 function path(points,close=false){
@@ -582,19 +684,30 @@ function draw(){
   if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   initGL();materials?.backdrop(w,h);
-  const bs=sceneBlocks(state.block), fullSite=!state.block&&state.scope==='site';
+  const bs=sceneBlocks(state.block),fullSite=!state.block&&state.scope!=='four';
+  // Frame the documented section of the same site without translating its contents.
+  const area=state.scope==='area',bounds=area?{...SITE,front:6.6}:SITE;
   const a=Math.cos(state.yaw);
-  const cx=fullSite?(SITE.left+SITE.right)/2:0,cz=fullSite?(SITE.front+SITE.rear)/2:0;
-  const span=fullSite?Math.hypot(SITE.right-SITE.left,SITE.front-SITE.rear):state.block?Math.hypot(WIDTH,LENGTH):Math.hypot(WIDTH*4+2.34,LENGTH);
+  const cx=fullSite?(bounds.left+bounds.right)/2:0,cz=fullSite?(bounds.front+bounds.rear)/2:0;
+  const span=fullSite?Math.hypot(bounds.right-bounds.left,bounds.front-bounds.rear):state.block?Math.hypot(WIDTH,LENGTH):Math.hypot(WIDTH*4+2.34,LENGTH);
   const dist=state.perspective?span*1.58:null;
   const raw=(x,y,z)=>cameraPoint(x-cx,y,z-cz,state.yaw,state.pitch,dist);
   const v=[];
   for(const b of bs)for(const x of [-WIDTH/2,WIDTH/2])for(const z of [-LENGTH/2,LENGTH/2])for(const y of [-.075,ROOF_HEIGHT])v.push(raw(b.x+x,y,b.z+z));
-  if(fullSite)for(const x of [SITE.left,SITE.right])for(const z of [SITE.rear,SITE.front])for(const y of [-.25,4.2])v.push(raw(x,y,z));
+  if(fullSite)for(const x of [bounds.left,bounds.right])for(const z of [bounds.rear,bounds.front])for(const y of [-.25,4.2])v.push(raw(x,y,z));
   const x0=Math.min(...v.map(p=>p.x)),x1=Math.max(...v.map(p=>p.x)),y0=Math.min(...v.map(p=>p.y)),y1=Math.max(...v.map(p=>p.y));
   const space=h<260?15:fullSite?(w<460?22:32):w<460?25:43;
-  const scale=Math.max(.05,Math.min((w-space*2)/Math.max(.1,x1-x0),(h-space*2)/Math.max(.1,y1-y0)))*state.zoom;
-  const project=(x,y,z)=>{const a=raw(x,y,z);return {x:w/2+(a.x-(x0+x1)/2)*scale+state.pan.x,y:h/2+(a.y-(y0+y1)/2)*scale+state.pan.y,depth:a.depth};};
+  let scale=Math.max(.05,Math.min((w-space*2)/Math.max(.1,x1-x0),(h-space*2)/Math.max(.1,y1-y0)))*state.zoom;
+  let originX=w/2-(x0+x1)/2*scale+state.pan.x,originY=h/2-(y0+y1)/2*scale+state.pan.y;
+  if(flight){
+   const t=clamp((performance.now()-flight.start)/470,0,1),ease=t*t*(3-2*t);
+   scale=flight.scale*Math.pow(scale/flight.scale,ease);
+   originX=flight.origin.x+(originX-flight.origin.x)*ease;
+   originY=flight.origin.y+(originY-flight.origin.y)*ease;
+   if(t<1)requestDraw();else flight=null;
+  }
+  const project=(x,y,z)=>{const p=raw(x,y,z);return {x:originX+p.x*scale,y:originY+p.y*scale,depth:p.depth};};
+  previousView={project,scale};
   spots=[];floors=[];
   ctx.lineJoin='round';ctx.lineCap='round';
   const refInFront=!aerial&&a<-.33;
@@ -606,20 +719,20 @@ function draw(){
     }
   };
   const solar=globalThis.DalbuSolar?.current();
-  if(fullSite&&materials){
+  if(fullSite&&materials&&!webgl){
     materials.site(project,SITE,scale,aerial);
     globalThis.DalbuSolar?.grounds(ctx,project,BUILDINGS,solar);
     for(const building of [...BUILDINGS].sort((i,j)=>raw(i.x,0,i.z).depth-raw(j.x,0,j.z).depth))globalThis.DalbuSolar?.building(ctx,project,building);
 
     if(!webgl&&!refInFront)drawReferences();
   }
-  if(solar?.shade)for(const b of [...bs,...(fullSite?OTHER_TUNNELS:[])])globalThis.DalbuSolar.shade(ctx,project,{x:b.x,z:b.z,w:WIDTH,d:LENGTH,h:ROOF_HEIGHT},solar,.16);
+  if(!webgl&&solar?.shade)for(const b of [...bs,...(fullSite?OTHER_TUNNELS:[])])globalThis.DalbuSolar.shade(ctx,project,{x:b.x,z:b.z,w:WIDTH,d:LENGTH,h:ROOF_HEIGHT},solar,.16);
   for(const b of [...bs].sort((a,b)=>raw(a.x,0,a.z).depth-raw(b.x,0,b.z).depth)){
     const bp=(x,y,z)=>project(b.x+x,y,b.z+z);
     const base=[[-WIDTH/2,-LENGTH/2],[WIDTH/2,-LENGTH/2],[WIDTH/2,LENGTH/2],[-WIDTH/2,LENGTH/2]];
     const mapped=base.map(([x,z])=>bp(x,0,z));
     const shadow=mapped.map(p=>({x:p.x+Math.max(1,scale*.05),y:p.y+Math.max(3,scale*.08)}));
-    floors.push({poly:mapped,block:b.block});
+    floors.push({poly:!state.block&&!aerial?tunnelHull(bp):mapped,block:b.block});
     if(webgl)continue;
     if(materials)materials.ground(bp,mapped,scale,aerial);
     else{path(shadow,true);ctx.fillStyle='#d0dcd1';ctx.fill();
@@ -676,7 +789,7 @@ function draw(){
 
   };
   if(webgl){
-    try{webgl({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial})}
+    try{webgl({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial,records:recordedStages})}
     catch(error){console.warn('Vista alternativa',error);webgl=null;canvas.dataset.motor='Canvas';requestDraw();return}
     const marked=hovered||spots.find(p=>p.block===state.block&&p.row===state.row&&p.plant===state.plant);
     if(marked){
@@ -699,7 +812,7 @@ function draw(){
     const lead=project(b.x,0,b.z-LENGTH/2-.23);
     const far=project(b.x,0,b.z+LENGTH/2+.23);
     const nearest=lead.y>far.y?lead:far;
-    labelPoints.push({x:nearest.x,y:nearest.y+12,code:'B'+b.block});
+    labelPoints.push({x:nearest.x,y:nearest.y+12,code:'B'+b.block,block:b.block});
     if(state.block&&aerial&&scale>=60){
       for(let r=1;r<=ROWS;r++){
         const head=project(b.x+rowX(r),0,b.z-LENGTH/2-.18);
@@ -707,7 +820,13 @@ function draw(){
       }
     }
   }
-  if(labelPoints.every((v,i)=>labelPoints.slice(0,i).every(u=>Math.abs(u.x-v.x)>29||Math.abs(u.y-v.y)>22)))for(const p of labelPoints)label(p,p.code);
+  badges=[];
+  if(labelPoints.every((v,i)=>labelPoints.slice(0,i).every(u=>Math.abs(u.x-v.x)>29||Math.abs(u.y-v.y)>22))){
+   for(const p of labelPoints){
+    if(p.x<0||p.x>w||p.y<0||p.y>h)continue;
+    label(p,p.code);badges.push(p);
+   }
+  }
   const fixed=['front','rear','left','right','top','iso'].includes(state.angle);
   if(fixed){
     const length=scale*2;
@@ -736,16 +855,21 @@ function spotAt(point){
 }
 function pick(point){
   if(state.frame){cancelAnimationFrame(state.frame);draw();}
+  if(!state.block){
+   const hit=badges.find(b=>Math.abs(b.x-point.x)<18&&Math.abs(b.y-point.y)<16)
+    ||[...floors].reverse().find(b=>pointInPolygon(point.x,point.y,b.poly));
+   if(hit){select(hit.block);resetCamera()}
+   return;
+  }
   const found=spotAt(point);
-  if(!state.block&&found){select(found.block);resetCamera();return;}
   if(found){select(found.block,found.row,found.group,found.plant);previewPlant(found.block,found.row,found.plant);return;}
-  const floor=[...floors].reverse().find(x=>pointInPolygon(point.x,point.y,x.poly));
-  if(floor)select(floor.block);
+  hideTouch();requestDraw();
 }
 function distance(){const [a,b]=state.pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;}
 function midpoint(){const [a,b]=state.pointers.values();return a&&b?{x:(a.x+b.x)/2,y:(a.y+b.y)/2}:null;}
 canvas.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
+  if(flight){flight=null;requestDraw()}
   const point=screenPoint(e);
   if(!state.pointers.size){state.moved=false;state.paused=false;hoverPoint=null;tooltipSelection=false;hideTooltip();requestDraw();}
   state.pointers.set(e.pointerId,{...point,anchorX:point.x,anchorY:point.y});

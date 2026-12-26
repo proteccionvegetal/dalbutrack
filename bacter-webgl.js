@@ -10,12 +10,25 @@ window.bacterRenderer = (g,refresh)=>{
  sun.castShadow=true;
  sun.shadow.mapSize.set(1024,1024);
  sun.shadow.normalBias=.006;
- const soil=new T.TextureLoader().load('referencias/suelo-blender.webp',refresh);
+ const terrain=window.bacterTerrain(T,g,scene);
+ scene.add(sun.target);
+ const frame=document.createElement('canvas'),buffer=frame.getContext('2d');
+ let lastLayout='',lastFrame='',lastRecords=null,shadowKey='',textureVersion=0;
+ const soil=new T.TextureLoader().load('referencias/suelo-blender.webp',()=>{textureVersion++;refresh()});
  soil.colorSpace=T.SRGBColorSpace;
  soil.wrapS=soil.wrapT=T.RepeatWrapping;soil.repeat.set(2,4);
  const mat=(color,params={})=>new T.MeshStandardMaterial({color,roughness:.84,...params});
  const metal=mat(0xc9c7b9,{metalness:.43,roughness:.38});
  const film=mat(0xe9f1ed,{transparent:true,opacity:.29,depthWrite:false,roughness:.36,side:T.DoubleSide});
+ // Grazing rays reflect more sky than a perpendicular view of the film.
+ film.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',[
+   'float grazing = pow(1.0 - abs(dot(normalize(vViewPosition),normal)), 3.0);',
+   'outgoingLight += vec3(0.21,0.26,0.29)*grazing;',
+   'diffuseColor.a = mix(diffuseColor.a,0.84,grazing);',
+   '#include <opaque_fragment>'
+  ].join('\n'));
+ };
  const earth=mat(0xd0b599,{map:soil,bumpMap:soil,bumpScale:.022});
  const leaf=mat(0xffffff,{vertexColors:true,side:T.DoubleSide});
  const unit=new T.BoxGeometry(), ball=new T.SphereGeometry(1,10,7);
@@ -95,6 +108,7 @@ window.bacterRenderer = (g,refresh)=>{
   const key=geo.id+'/'+material.id;
   if(!batches.has(key)){
    const mesh=new T.InstancedMesh(geo,material,800);
+   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
    mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=!material.transparent&&material!==earth;mesh.receiveShadow=true;
    scene.add(mesh);batches.set(key,mesh);
   }
@@ -131,12 +145,24 @@ window.bacterRenderer = (g,refresh)=>{
   }
   if(cover)add(skin,film,x,0,z);
  }
- return ({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial})=>{
+ return ({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial,records})=>{
   if(renderer.getContext().isContextLost())throw Error('WebGL');
-  film.opacity=fullSite ? .62 : .29;
-  for(const mesh of batches.values())mesh.count=0;
-  for(const b of fullSite?[...g.OTHER_TUNNELS,...bs]:bs)tunnel(b.x,b.z,cover&&!aerial,!!state.block,aerial);
+  const light=solar?.p||{x:-.6,up:.86,z:.43};
   const detail=!!state.block&&scale>51;
+  const origin=project(cx,0,cz),a=state.yaw,b=state.pitch;
+  const layout=[fullSite,state.block,detail,aerial,cover,scale>18].join('/');
+  const illumination=[light.x,light.up,light.z,solar?.shade].join('/');
+  const frameKey=[layout,w,h,dpr,scale,a,b,origin.x,origin.y,dist,cx,cz,illumination,textureVersion].join('/');
+  if(lastFrame===frameKey&&records===lastRecords){
+   ctx.drawImage(frame,0,0,w,h);return;
+  }
+  const rebuild=layout!==lastLayout||records!==lastRecords;
+  if(rebuild){
+  terrain(fullSite,state.block,scale);
+  film.opacity=fullSite ? .55 : .29;
+  for(const mesh of batches.values())mesh.count=0;
+  if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,cover,false,false);
+  for(const b of bs)tunnel(b.x,b.z,cover&&!aerial,!!state.block,aerial);
   for(const p of spots){
    const {wx:x,wz:z,model:m}=p;
    if(!p.stage){
@@ -148,14 +174,19 @@ window.bacterRenderer = (g,refresh)=>{
    else add(maize(p.stage,m,detail),leaf,x,.007,z,m.reach,m.height-.007,m.reach,(p.plant*17+p.row*13)%31);
   }
   for(const mesh of batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
-  const light=solar?.p||{x:-.6,up:.86,z:.43};
-  sun.position.set(light.x,Math.max(.03,light.up),light.z).normalize().multiplyScalar(35);
+   lastRecords=records;lastLayout=layout;
+  }
+  const size=fullSite?Math.hypot(g.SITE.front-g.SITE.rear,g.SITE.right-g.SITE.left)/2:state.block?5:13;
+  const target=sun.target.position;
+  target.set(fullSite?(g.SITE.left+g.SITE.right)/2:0,0,fullSite?(g.SITE.rear+g.SITE.front)/2:0);
+  sun.position.set(light.x,Math.max(.03,light.up),light.z).normalize().multiplyScalar(size+35).add(target);
   sun.intensity=solar&&!solar.shade?0:2.35;
-  const size=state.block?5:13;
-  Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:75});
+  Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:2*size+70});
   sun.shadow.camera.updateProjectionMatrix();
-  renderer.shadowMap.enabled=!fullSite&&!state.pointers.size;
-  const origin=project(cx,0,cz),a=state.yaw,b=state.pitch;
+  // Orbit, zoom and hover do not move the light or the objects.
+  renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.needsUpdate=rebuild||shadowKey!==illumination;
+  shadowKey=illumination;
   const camera=dist?new T.PerspectiveCamera(360/Math.PI*Math.atan(h/(2*scale*dist)),w/h,.01,300):new T.OrthographicCamera(-w/2/scale,w/2/scale,h/2/scale,-h/2/scale,.01,300);
   camera.rotation.set(-b,a,0,'YXZ');
   camera.position.set(cx,0,cz);camera.translateZ(dist||120);
@@ -164,6 +195,10 @@ window.bacterRenderer = (g,refresh)=>{
   const width=Math.round(w*ratio),height=Math.round(h*ratio);
   if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
   renderer.render(scene,camera);
-  ctx.drawImage(renderer.domElement,0,0,w,h);
+  if(frame.width!==width||frame.height!==height){frame.width=width;frame.height=height}
+  buffer.globalCompositeOperation='copy';
+  buffer.drawImage(renderer.domElement,0,0);
+  ctx.drawImage(frame,0,0,w,h);
+  lastFrame=frameKey;
  };
 };
