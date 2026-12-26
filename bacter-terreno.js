@@ -54,30 +54,30 @@ window.bacterTerrain=function(T,g,scene){
    else land(site,rut,offset(x0,x1),offset(x0,x1)+.09,z0,z1,-.037);
   }
  }
- path(left+.12,right-.1,5,6.6);path(-11.25,-9.95,rear+.28,5);
- path(left+.28,right-.55,rear+.28,rear+1.15);
- path(-10.7,-8.4,6.55,front-.2);path(-28,14,20,22.1);
- const dry=material(0xb7a384),canopy=material(0x39552c,2,2,.12);
- const furrows=material(0x9b825f);
- const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),new T.MeshStandardMaterial({roughness:.93}),6*9*35);
+ for(const bounds of g.SITE_PATHS)path(...bounds);
+ const soil=material(0xa59562,2,2,.07),canopy=material(0x405d2c,2,2,.05),furrows=material(0x7c6845);
+ // A shared low-detail maize mesh, not records or inferred phenological stages.
+ const model={leaves:5,fill:'#64853c',stem:'#4d7438'};
+ const rows=9,plants=28;
+ const leaves=new T.InstancedMesh(window.BacterMaiz.mesh(T,'context',model,0),new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.93}),g.CONTEXT_PLOTS.length*rows*plants);
  const obj=new T.Object3D(),green=new T.Color();
  let count=0;
- for(let r=0;r<4;r++)for(let c=0;c<3;c++){
-  const x=-24.25+(c-1)*6.42,z=-21.5+r*(8.75*3/4),w=5.73,l=6.75*3/4;
-  land(site,r<2?dry:canopy,x,x+w,z,z+l,-.026);
-  for(let i=0;i<9;i++){
-   const start=x+.26+i*.605;
-   if(r<2){land(site,furrows,start,start+.1,z+.20,z+l-.16,-.019);continue}
-   for(let k=0;k<35;k++){
-    obj.position.set(start+.16+random()*.17,.045,z+.18+k*(l-.36)/35);
-    obj.scale.set(.30+random()*.15,.08+random()*.22,.27);
-    obj.rotation.set(random()*.45,random(),random()*.36);
+ for(const {row,x,z,w,l} of g.CONTEXT_PLOTS){
+  land(site,row>2?soil:canopy,x,x+w,z,z+l,-.026);
+  for(let i=0;i<rows;i++){
+   const center=x+(i+.5)*w/rows;
+   land(site,furrows,center-.15,center+.15,z+.10,z+l-.10,-.019);
+   for(let k=0;k<plants;k++){
+    obj.position.set(center+(random()-.5)*.12,-.018,z+.16+(k+.5)*(l-.32)/plants);
+    // Back two rows are lighter as in the aerial reference; all are maize.
+    obj.scale.set(.36+random()*.13,(row>2?.58:1.03)+random()*.22,.36+random()*.13);
+    obj.rotation.set(0,random()*Math.PI*2,0);
     obj.updateMatrix();leaves.setMatrixAt(count,obj.matrix);
-    leaves.setColorAt(count++,green.setHSL(.21+random()*.06,.38+random()*.2,.05+random()*.095));
+    leaves.setColorAt(count++,green.setHSL(.18+random()*.045,row>2?.12:.19,.73+random()*.2));
    }
   }
  }
- leaves.receiveShadow=true;leaves.castShadow=true;site.add(leaves);
+ leaves.count=count;leaves.receiveShadow=true;site.add(leaves);
  const masonry=material(0xeee2c8,2,1),seams=material(0xbab8ab,1,2);
  for(const {x,z,w,d,h,roof} of g.BUILDINGS){
   // Keep the previously defined ridge height and footprint.
@@ -110,6 +110,6 @@ window.bacterTerrain=function(T,g,scene){
  }
  edgeGrass.receiveShadow=true;details.add(edgeGrass);
  return (fullSite,block,scale)=>{
-  site.visible=fullSite;apron.visible=!fullSite&&!block;details.visible=!block&&scale>18;
+  site.visible=fullSite;apron.visible=!fullSite&&!block;details.visible=!block&&scale>18;details.position.z=fullSite?g.sceneBlocks(0)[0].z:0;
  };
 };

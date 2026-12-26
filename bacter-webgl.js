@@ -140,7 +140,7 @@ window.bacterRenderer = (g,refresh)=>{
   terrain(fullSite,state.block,scale);
   film.opacity=fullSite ? .67 : .29;
   for(const mesh of batches.values())mesh.count=0;
-  if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,cover,false,false);
+  if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,b.covered,false,false);
   for(const b of bs)tunnel(b.x,b.z,cover&&!aerial,!!state.block,aerial);
   for(const p of spots){
    const {wx:x,wz:z,model:m}=p;

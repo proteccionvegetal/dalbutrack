@@ -13,14 +13,29 @@ const rowX=row=>-WIDTH/2+ROW_MARGIN+(row-1)*ROW_GAP;
 const plantZ=plant=>-LENGTH/2+PLANT_MARGIN+(plant-1)*POSITION_GAP;
 const tag=(which,n)=>which+String(n).padStart(2,'0');
 const worldRows=Array.from({length:ROWS},(_,r)=>Array.from({length:PLANTS},(_,p)=>({row:r+1,plant:p+1,group:groupOf(p+1),x:rowX(r+1),z:plantZ(p+1)}))).flat();
-function sceneBlocks(selected){
+function sceneBlocks(selected,site=true){
   if(selected)return [{block:selected,x:0,z:0}];
-  // Front row seen in the photos. Gaps and numbering remain provisional.
+  // Experimental row is the middle group; local cutaway stays centered.
   const step=WIDTH+.78;
-  return Array.from({length:BLOCKS},(_,i)=>({block:i+1,x:(i-1.5)*step,z:0}));
+  return Array.from({length:BLOCKS},(_,i)=>({block:i+1,x:(i-1.5)*step,z:site?-CONTEXT_STEP:0}));
 }
-const SITE={left:-36,right:15,rear:-24,front:51};
-const OTHER_TUNNELS=Object.freeze(sceneBlocks(0).flatMap((t)=>[-9.25,-18.5].map(z=>Object.freeze({x:t.x,z}))));
+// Context geometry only: the four rows are counted from the front.
+const CONTEXT_STEP=9.25,CONTEXT_PLOT_ROWS=4,CONTEXT_PLOT_COLUMNS=3;
+const SITE_GAP_RATIO=.30,ROAD_FRONT=5+1.6*SITE_GAP_RATIO;
+const BUILDING_SHIFT=(21.8-LENGTH/2)*(1-SITE_GAP_RATIO);
+const SITE={left:-36,right:15,rear:-(CONTEXT_PLOT_ROWS-1)*CONTEXT_STEP-LENGTH/2-2,front:51-BUILDING_SHIFT};
+const CONTEXT_PLOTS=Object.freeze(Array.from({length:CONTEXT_PLOT_ROWS*CONTEXT_PLOT_COLUMNS},(_,i)=>{
+ const row=Math.floor(i/CONTEXT_PLOT_COLUMNS),column=i%CONTEXT_PLOT_COLUMNS;
+ return Object.freeze({row:row+1,column:column+1,x:-24.25+(column-1)*6.42,z:-row*CONTEXT_STEP-LENGTH/2,w:5.73,l:LENGTH,crop:'maiz',covered:false});
+}));
+const SITE_PATHS=Object.freeze([
+ [SITE.left+.12,SITE.right-.1,5,ROAD_FRONT],
+ [-11.25,-9.95,SITE.rear+.28,5],
+ [SITE.left+.28,SITE.right-.55,SITE.rear+.28,SITE.rear+1.15],
+ [-10.7,-8.4,ROAD_FRONT-.05,SITE.front-.2],
+ [-28,14,20-BUILDING_SHIFT,20-BUILDING_SHIFT+2.1*SITE_GAP_RATIO]
+]);
+const OTHER_TUNNELS=Object.freeze(sceneBlocks(0).flatMap((t)=>[0,-2*CONTEXT_STEP].map(z=>Object.freeze({x:t.x,z,covered:false,empty:true}))));
 const CAMERAS=Object.freeze({
  perspective:{yaw:INITIAL_YAW,pitch:INITIAL_PITCH,perspective:true},
  iso:{yaw:INITIAL_YAW,pitch:INITIAL_PITCH},
@@ -146,10 +161,10 @@ function parseStageRows(rows){
  return map;
 }
 const BUILDINGS=Object.freeze([
- {x:-24,z:14,w:5.8,d:3.3,h:2.5,roof:'#a4755d'},
- {x:1,z:26,w:12.4,d:8.4,h:3.5,roof:'#e3ccb1'},
- {x:3,z:41,w:7.6,d:17,h:3.2,roof:'#999d99'},
- {x:-22,z:36,w:11,d:16,h:3,roof:'#acaaa3'}
+ {x:-24,z:Math.max(14-BUILDING_SHIFT,20-BUILDING_SHIFT+2.1*SITE_GAP_RATIO+2.2),w:5.8,d:3.3,h:2.5,roof:'#a4755d'},
+ {x:1,z:26-BUILDING_SHIFT,w:12.4,d:8.4,h:3.5,roof:'#e3ccb1'},
+ {x:3,z:41-BUILDING_SHIFT,w:7.6,d:17,h:3.2,roof:'#999d99'},
+ {x:-22,z:36-BUILDING_SHIFT,w:11,d:16,h:3,roof:'#acaaa3'}
 ]);
 // Reuse height only when it was observed in the current stage window.
 function renderHeight(obs){
@@ -160,7 +175,7 @@ function renderPixelRatio(w,h,dpr,maxRatio=1.6,maxPixels=1600000){
  if(!(w>0&&h>0))return 1;
  return Math.min(Math.max(1,Number(dpr)||1),maxRatio,Math.sqrt(maxPixels/(w*h)));
 }
-const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+const geometry={renderPixelRatio,ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,CONTEXT_PLOTS,SITE_PATHS,SITE_GAP_RATIO,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');
@@ -329,7 +344,7 @@ function select(b,r=0,g=0,p=0){
   if(old!==b){
    flight=null;
    if(b&&!old&&previousView&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const position=sceneBlocks(0).find(t=>t.block===b);
+    const position=sceneBlocks(0,state.scope!=='four').find(t=>t.block===b);
     const origin=previousView.project(position.x,0,position.z);
     flight={start:performance.now(),origin,scale:previousView.scale};
    }
@@ -431,7 +446,7 @@ function showReference(which,orientView=true){
  source.hidden=!images[which];
  if(images[which])source.src=images[which];else source.removeAttribute('src');
  source.alt=air?'Fotografía aérea de los macrotúneles y las parcelas':'Estructura y cubierta de los invernaderos';
- $('photo-caption').textContent=source.hidden?'Elegí una foto en este dispositivo.':air?'Fila delantera · B1–B4 provisionales':'Arcos, cerramiento y acceso frontal';
+ $('photo-caption').textContent=source.hidden?'Elegí una foto en este dispositivo.':air?'Fila central · B1–B4 provisionales':'Arcos, cerramiento y acceso frontal';
  if(!orientView)return;
  if(air)$('view-area').click();
  else{
@@ -695,7 +710,7 @@ function draw(){
   if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
   initGL();materials?.backdrop(w,h);
-  const bs=sceneBlocks(state.block),fullSite=!state.block&&state.scope!=='four';
+  const fullSite=!state.block&&state.scope!=='four',bs=sceneBlocks(state.block,fullSite);
   // Frame the documented section of the same site without translating its contents.
   const area=state.scope==='area',bounds=area?{...SITE,front:6.6}:SITE;
   const a=Math.cos(state.yaw);
@@ -725,13 +740,13 @@ function draw(){
   const drawReferences=()=>{
     for(const t of [...OTHER_TUNNELS].sort((a,b)=>raw(a.x,0,a.z).depth-raw(b.x,0,b.z).depth)){
       const bp=(x,y,z)=>project(t.x+x,y,t.z+z);
-      materials.contextTunnel(bp,scale,aerial,cover);
+      materials.contextTunnel(bp,scale,aerial,t.covered);
       if(aerial)stroke([bp(-.46,.04,LENGTH/2),bp(.46,.04,LENGTH/2)],'#222d29',Math.max(1.5,scale*.07));
     }
   };
   const solar=globalThis.DalbuSolar?.current();
   if(fullSite&&materials&&!webgl){
-    materials.site(project,SITE,scale,aerial);
+    materials.site(project,SITE,scale,aerial,CONTEXT_PLOTS,SITE_PATHS);
     globalThis.DalbuSolar?.grounds(ctx,project,BUILDINGS,solar);
     for(const building of [...BUILDINGS].sort((i,j)=>raw(i.x,0,i.z).depth-raw(j.x,0,j.z).depth))globalThis.DalbuSolar?.building(ctx,project,building);
 
@@ -822,8 +837,8 @@ function draw(){
   for(const b of bs){
     const lead=project(b.x,0,b.z-LENGTH/2-.23);
     const far=project(b.x,0,b.z+LENGTH/2+.23);
-    const nearest=lead.y>far.y?lead:far;
-    labelPoints.push({x:nearest.x,y:nearest.y+12,code:'B'+b.block,block:b.block});
+    const nearest=fullSite?project(b.x,aerial?0:(cover?ROOF_HEIGHT:0),b.z):lead.y>far.y?lead:far;
+    labelPoints.push({x:nearest.x,y:nearest.y+(fullSite?0:12),code:'B'+b.block,block:b.block});
     if(state.block&&aerial&&scale>=60){
       for(let r=1;r<=ROWS;r++){
         const head=project(b.x+rowX(r),0,b.z-LENGTH/2-.18);

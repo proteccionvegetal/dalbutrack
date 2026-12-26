@@ -100,3 +100,35 @@ test('texturas de maiz: UV por vertice y dentro del rango',()=>{
   for(let i=0;i<uv.count;i++){assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);assert.ok(uv.getY(i)>=0&&uv.getY(i)<=1)}geo.dispose();
  }
 });
+
+test('four rows of contextual maize plots: aligned length, final row uncovered',()=>{
+ const p=g.CONTEXT_PLOTS;assert.equal(p.length,12);
+ const tunnels=[...g.sceneBlocks(0),...g.OTHER_TUNNELS];
+ for(let row=1;row<=4;row++){
+  const plots=p.filter(x=>x.row===row);assert.equal(plots.length,3);
+  for(const x of plots){
+   assert.equal(x.l,g.LENGTH);assert.equal(x.crop,'maiz');assert.equal(x.covered,false);
+   assert.ok(x.z>=g.SITE.rear && x.z+x.l<=g.SITE.front);
+   assert.equal(tunnels.filter(t=>t.z===x.z+x.l/2).length,row===4?0:4);
+  }
+ }
+ assert.equal(tunnels.length,12);assert.equal(g.worldRows.length*4,784);
+});
+test('road and main building separation reduced to 30 percent without resizing buildings',()=>{
+ assert.ok(Math.abs((g.SITE_PATHS[0][3]-g.SITE_PATHS[0][2])/1.6-.3)<1e-8);
+ const main=g.BUILDINGS.find(b=>b.x===1);
+ assert.ok(Math.abs((main.z-main.d/2-g.LENGTH/2)/(21.8-g.LENGTH/2)-.3)<1e-8);
+ assert.equal(main.d,8.4);assert.equal(main.w,12.4);
+ for(const b of g.BUILDINGS)assert.ok(b.z-b.d/2>g.LENGTH/2);
+});
+
+test('only the middle four tunnels are experimental; outer groups empty and uncovered',()=>{
+ const blocks=g.sceneBlocks(0);assert.equal(blocks.length,4);
+ assert.ok(blocks.every(b=>b.z===-9.25));
+ assert.ok(g.sceneBlocks(0,false).every(b=>b.z===0));
+ assert.equal(g.OTHER_TUNNELS.length,8);
+ assert.equal(g.OTHER_TUNNELS.filter(b=>b.z===0).length,4);
+ assert.equal(g.OTHER_TUNNELS.filter(b=>b.z===-18.5).length,4);
+ assert.ok(g.OTHER_TUNNELS.every(b=>b.covered===false&&b.empty));
+ assert.equal(g.sceneBlocks(2)[0].z,0);
+});

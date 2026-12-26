@@ -101,7 +101,7 @@ globalThis.DalbuMaterials=Object.freeze({
       line(rail.map(p=>shift(p,0,-.40)),'#dbece0ba',Math.max(.48,scale*.012));
     }
   }
-  function site(bp,area,scale,aerial){
+  function site(bp,area,scale,aerial,plots,paths){
     const {left,right,rear,front}=area;
     const turf=plane(bp,left,right,rear,front,-.20);
     const [p,q,r,b]=turf;
@@ -137,32 +137,30 @@ globalThis.DalbuMaterials=Object.freeze({
         for(const q of [.26,.72])line([bp(x0+(x1-x0)*q,surface,z0),bp(x0+(x1-x0)*q,surface,z1)],'#785f3c59',Math.max(.55,scale*.041));
       }
     };
-    path(left+.12,right-.1,5.0,6.6);path(-11.25,-9.95,rear+.28,5.0);
-    path(left+.28,right-.55,rear+.28,rear+1.15);
-    path(-10.7,-8.4,6.55,front-.2);path(-28,14,20,22.1);
-    for(let r=0;r<4;r++)for(let c=0;c<3;c++){
-      const x=-24.25+(c-1)*6.42,z=-21.5+r*(8.75*3/4),w=5.73,l=6.75*3/4;
+    for(const bounds of paths)path(...bounds);
+    for(const {row,x,z,w,l} of plots){
       fill(plane(bp,x-.12,x+w+.12,z-.10,z+l+.10,surface),'#314c30');
-      fill(plane(bp,x,x+w,z,z+l,surface+.01),r<2?'#918061':'#46653b');
+      fill(plane(bp,x,x+w,z,z+l,surface+.01),row>2?'#a09764':'#425d2f');
       for(let k=0;k<9;k++){
-        const start=x+.26+k*.605;
-        fill(plane(bp,start,start+.30,z+.20,z+l-.16,surface+.026),r<2?(k%2?'#b2a16c':'#998458'):(k%2?'#708c48':'#7c9854'));
-        if(r>=2){
-          // Textura de la parcela de referencia, sin representar observaciones.
-          for(let j=0;j<36;j++){
-            const leaf=bp(start+rand()*.37,surface+.05,z+.15+rand()*(l-.3));
-            shadow(leaf,Math.max(.45,scale*.18),Math.max(.34,scale*.11),j%3?'#203e2985':'#b2bd5b88');
+        const center=x+(k+.5)*w/9;
+        fill(plane(bp,center-.13,center+.13,z+.10,z+l-.10,surface+.026),'#736144');
+        for(let j=0;j<28;j++){
+          const zz=z+.16+(j+.5)*(l-.32)/28,hh=row>2?.57:1.02;
+          const stem=bp(center,surface+.03,zz),top=bp(center,surface+hh,zz);
+          line([stem,top],row>2?'#829051':'#47652e',Math.max(.5,scale*.047));
+          for(const side of [-1,1]){
+            const mid=bp(center+side*.10,surface+hh*.75,zz+.05),tip=bp(center+side*.29,surface+hh*.33,zz+.12);
+            line([top,mid,tip],row>2?'#a2ae66':'#719844',Math.max(.65,scale*.08));
           }
         }
-        if(scale>12)line([bp(start+.13,surface+.026,z+.25),bp(start+.13,surface+.026,z+l-.26)],r<2?'#cfbc8752':'#b5c7786b',Math.max(.50,scale*.025));
       }
     }
   }
   function contextTunnel(bp,scale,aerial,cover){
     const quad=plane(bp,-W,W,-L,L);
     fill(quad.map(p=>shift(p,scale*.058,scale*.085)),'#233a286e');
-    fill(quad,'#798778');
-    if(aerial){
+    fill(quad,'#998362');
+    if(aerial&&cover){
       fill(plane(bp,-W+.06,W-.06,-L+.08,L-.08,.025),'#a5b4a4');
       for(let i=0;i<=5;i++){const z=-L+i*length/5;line([bp(-W+.09,.031,z),bp(W-.09,.031,z)],'#d9e3d0b0',Math.max(.45,scale*.038));}
       line([bp(0,.034,-L),bp(0,.034,L)],'#e5edd7',Math.max(.50,scale*.026));
@@ -177,6 +175,8 @@ globalThis.DalbuMaterials=Object.freeze({
         fill([a,b,d,c],'rgb('+v+','+(v+13)+','+(v+4)+')');
       }
     }
+    for(const x of [-W,W])line([bp(x,shoulderHeight,-L),bp(x,shoulderHeight,L)],'#c9d4c7',Math.max(.48,scale*.025));
+    line([bp(0,roofHeight,-L),bp(0,roofHeight,L)],'#c9d4c7',Math.max(.48,scale*.025));
     const ends=[-L,L].sort((a,b)=>bp(0,0,a).depth-bp(0,0,b).depth);
     for(let j=0;j<=6;j++){const z=-L+j*length/6;if(z===ends[1])continue;line(modelArc(bp,z),'#dce6d096',Math.max(.45,scale*.033));}
     const near=ends[1],end=modelArc(bp,near);
