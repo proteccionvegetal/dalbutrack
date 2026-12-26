@@ -1,5 +1,6 @@
 'use strict';
 (() => {
+const botany=globalThis.BacterMaiz||(typeof require==='function'?require('./bacter-maiz.js'):null);
 const WIDTH=4.2,LENGTH=8, ROWS=7, PLANTS=28, PER_GROUP=4, GROUPS=7, BLOCKS=4;
 const ROW_GAP=.50, POSITION_GAP=.25;
 const ROW_MARGIN=(WIDTH-(ROWS-1)*ROW_GAP)/2;
@@ -75,14 +76,17 @@ function roofY(x){
  return ratio>1 ? 0 : SHOULDER_HEIGHT+(ROOF_HEIGHT-SHOULDER_HEIGHT)*Math.sqrt(Math.max(0,1-ratio**2));
 }
 const modelCache=new Map();
-function displayModel(stage,compact,heightCm=null){
+function displayModel(stage,compact,heightCm=null,profiled=true){
  const base=stageModel(stage)||UNRECORDED_MAIZE;
  if(base.seed)return base;
- const label=String(stage)+':'+compact+':'+heightCm;
+ const label=String(stage)+':'+profiled+':'+heightCm;
  if(modelCache.has(label))return modelCache.get(label);
  const outerRow=Math.abs(rowX(1));
  const reach=Math.min(base.reach*.87,(WIDTH/2-outerRow-.10)/1.28);
- const peak=roofY(outerRow+1.28*reach)-ROOF_CLEARANCE;
+ // The lower leaves may be wider than the upper canopy. Both envelopes
+ // must fit even on the outer row, independently of the plant's rotation.
+ const broad=roofY(outerRow+1.28*reach)-ROOF_CLEARANCE;
+ const peak=profiled&&botany?Math.min(broad/botany.shoulder,roofY(outerRow+botany.tipWidth*reach)-ROOF_CLEARANCE):broad;
  const desired=heightCm===null?base.height:heightCm/100;
  const height=Math.min(Math.max(.025,desired),peak);
  const result={...base,reach,height,scaled:desired>height+.001};
@@ -151,7 +155,7 @@ const BUILDINGS=Object.freeze([
 function renderHeight(obs){
  return obs&&Number.isFinite(obs.heightCm)&&obs.heightCm>0&&(!obs.observedOn||obs.heightOn>=obs.observedOn)?obs.heightCm:null;
 }
-const geometry={positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
+const geometry={ROOF_CLEARANCE,positionByNumber,tunnelHull,BUILDINGS,WIDTH,LENGTH,ROWS,PLANTS,PER_GROUP,GROUPS,BLOCKS,ROW_GAP,POSITION_GAP,ROW_MARGIN,PLANT_MARGIN,groupOf,rowX,plantZ,tag,worldRows,sceneBlocks,OTHER_TUNNELS,SITE,CAMERAS,rawProject,cameraPoint,zoomPan,pointInPolygon,STAGE_MODELS,displayModel,roofY,ROOF_HEIGHT,SHOULDER_HEIGHT,overheadYaw,validPosition,plantNumber,stageModel,parseStageRows,renderHeight};
 if(typeof module!=='undefined'&&module.exports)module.exports=geometry;
 if(typeof document==='undefined')return;
 if(new URLSearchParams(location.search).get('embed')==='1')document.body.classList.add('croquis-embedded');
@@ -206,7 +210,7 @@ function stageLabel(b,r,n){
  const stage=obs?.stage?((obs.stage==='SEMILLA'?'Semilla registrada':obs.stage+' · '+stageModel(obs.stage).name)+(obs.observedOn?' ('+humanDate(obs.observedOn)+')':'')):
    obs?'Estadio sin registro':'Sin registro';
  if(!obs?.stage&&obs?.heightCm>0)return stage+' · '+cmFormat.format(obs.heightCm)+' cm ('+humanDate(obs.heightOn)+') · indicador de altura';
- if(obs?.stage&&renderHeight(obs)!==null&&displayModel(obs.stage,false,renderHeight(obs)).scaled)return stage+' · '+cmFormat.format(obs.heightCm)+' cm ('+humanDate(obs.heightOn)+') · dibujo limitado por cubierta';
+ if(obs?.stage&&renderHeight(obs)!==null&&displayModel(obs.stage,false,renderHeight(obs),!!webgl).scaled)return stage+' · '+cmFormat.format(obs.heightCm)+' cm ('+humanDate(obs.heightOn)+') · dibujo limitado por cubierta';
  return obs?.heightCm!=null?stage+' · '+cmFormat.format(obs.heightCm)+' cm'+(obs.heightOn?' ('+humanDate(obs.heightOn)+')':''):stage;
 }
 const recordPanel=$('record-panel');
@@ -233,7 +237,9 @@ const touchText=document.createElement('div');touchText.className='plant-touch-c
 const touchTitle=document.createElement('strong'), touchStage=document.createElement('span');touchText.append(touchTitle,touchStage);
 const touchOpen=document.createElement('button');touchOpen.textContent='Abrir ficha';touchOpen.type='button';
 const touchDismiss=document.createElement('button');touchDismiss.type='button';touchDismiss.className='plant-touch-dismiss';touchDismiss.textContent='×';touchDismiss.setAttribute('aria-label','Ocultar información');
-touchCard.append(touchText,touchOpen,touchDismiss);infoDock.append(touchCard);
+const inspect=document.createElement('button');
+inspect.type='button';inspect.id='inspect-plant';inspect.textContent='Ver planta';
+touchCard.append(touchText,inspect,touchOpen,touchDismiss);infoDock.append(touchCard);
 let pickedTouch=null;
 function hideTouch(){pickedTouch=null;touchCard.hidden=true;dockHint.hidden=!tooltip.hidden;}
 function updateTouch(){
@@ -268,7 +274,7 @@ function confirmPlant(b,r,n){
   window.dispatchEvent(new CustomEvent('dalbu:plant-selected',{detail:{block:b,row:r,plant:n}}));
 }
 window.addEventListener('dalbu:plant-stages',event=>{
-  recordedStages=parseStageRows(event.detail);sync();
+  recordedStages=parseStageRows(event.detail);sync();specimen?.refresh();
 });
 const opts=(el,max,prefix)=>{for(let n=1;n<=max;n++){const option=document.createElement('option');option.value=String(n);option.textContent=prefix==='B'?'B'+n:tag(prefix,n);el.append(option);}};
 opts(block,BLOCKS,'B');opts(row,ROWS,'H');opts(group,GROUPS,'G');
@@ -768,7 +774,7 @@ function draw(){
     }
   }
   for(const b of bs)for(const p of worldRows){
-    const wx=p.x+b.x,wz=p.z+b.z,obs=observedPlant(b.block,p.row,p.plant),stage=obs?.stage||null,model=displayModel(stage,compact,renderHeight(obs));
+    const wx=p.x+b.x,wz=p.z+b.z,obs=observedPlant(b.block,p.row,p.plant),stage=obs?.stage||null,model=displayModel(stage,compact,renderHeight(obs),!!webgl);
     const measured=!stage&&obs?.heightCm>0?Math.min(obs.heightCm/100,roofY(rowX(1))-ROOF_CLEARANCE):0;
     const ground=project(wx,0,wz),tip=project(wx,measured||model.height,wz);
     spots.push({...p,wx,wz,measured,model,stage,screen:tip,ground,block:b.block,hit:Math.max(5,Math.min(12,scale*.12+2))});
@@ -927,6 +933,16 @@ canvas.addEventListener('keydown',e=>{
   if(e.key.startsWith('Arrow'))markFreeAngle();
   e.preventDefault();refreshCamera();
 });
+const specimen=globalThis.BacterInspector?.({
+ geometry,observedPlant,renderHeight,stageModel,humanDate,cmFormat,drawMaize,aerialSprite,
+ render:()=>webgl,
+ move(p){select(p.block,p.row,p.group,p.plant);previewPlant(p.block,p.row,p.plant)},
+ open:confirmPlant
+});
+inspect.hidden=!specimen;
+inspect.onclick=()=>{
+ if(pickedTouch)specimen.open(plantNumber(pickedTouch.b,pickedTouch.r,pickedTouch.n));
+};
 if(typeof ResizeObserver==='function')new ResizeObserver(requestDraw).observe(canvas);
 else window.addEventListener('resize',requestDraw);
 sync();

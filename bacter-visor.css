@@ -149,3 +149,64 @@ body,#programa{background:#0b1615;color:#eaf3ec}
  #programa #plant-dock{min-height:30px;padding:2px}
  #programa #plant-dock:has(#plant-touch-info[hidden]):has(#croquis-plant-tip[hidden]){display:flex}
 }
+
+/* Independent plant inspection. The controls occupy their own grid cells. */
+#programa #specimen{background:#11221f;color:#ecf3ed;border:1px solid #46635a;border-radius:18px;width:min(94vw,960px);height:min(89dvh,740px);max-width:96vw;max-height:96dvh;padding:0;box-shadow:0 22px 90px #0009}
+#specimen::backdrop{background:#051311d9}
+#specimen[open]{display:flex;flex-direction:column}
+#specimen .sp-header,#specimen .sp-tools,#specimen .sp-arrows,#specimen .sp-zoom{display:flex;align-items:center;gap:7px}
+#specimen .sp-header{padding:14px 18px;border-bottom:1px solid #385149;gap:16px}
+#specimen .sp-header h2{margin:2px 0 0;font:650 24px/1.2 system-ui;letter-spacing:-.6px}
+#specimen .sp-kicker{font:650 12px system-ui;color:#e7c98e;letter-spacing:.07em}
+#specimen .sp-arrows{margin-left:auto}
+#programa #specimen :is(button,select){border:1px solid #3e6055;background:#1d3931;color:#ecf6eb;font:600 14px system-ui;min-height:38px;padding:6px 12px;cursor:pointer;border-radius:9px}
+#programa #specimen button:disabled{opacity:.4;cursor:default}
+#programa #specimen button:is(:hover,:focus-visible):not(:disabled){border-color:#ebce8e}
+#programa #specimen button[aria-pressed=true],#programa #specimen #sp-open{background:#e4c68b;color:#182d27;border-color:#edd499}
+#programa #specimen .sp-arrows button,#programa #specimen .sp-zoom button{font-size:19px;width:40px;padding:0}
+#specimen .sp-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) min(33%,290px);min-height:0}
+#specimen .sp-scene{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+#specimen #sp-canvas{display:block;height:100%;width:100%;touch-action:none;background:radial-gradient(ellipse at 50% 40%,#304b3e,#10221f 75%);cursor:grab}
+#specimen #sp-canvas:active{cursor:grabbing}
+#specimen .sp-tools{padding:10px;border-top:1px solid #314d43;flex-wrap:wrap}
+#specimen .sp-zoom{margin-left:auto}
+#specimen .sp-readings{display:flex;flex-direction:column;gap:18px;padding:20px;border-left:1px solid #355044;overflow:auto;min-width:0}
+#specimen .sp-readings label,#specimen .sp-readings dt{font:600 13px system-ui;color:#b7d0c3}
+#specimen .sp-readings select{margin-top:6px;width:100%}
+#specimen .sp-readings dl{display:grid;grid-template-columns:1fr;gap:0;margin:0}
+#specimen .sp-readings dl div{background:none;border-radius:0;border-top:1px solid #334d44;padding:15px 0}
+#specimen .sp-readings dd{font:650 24px/1.2 system-ui;margin:5px 0;color:#eff5e6}
+#specimen .sp-readings dd.sp-date{font:500 13px system-ui;color:#cfdfd3}
+#specimen #sp-explain{margin:0;font:400 14px/1.5 system-ui;color:#cbdbd3}
+#specimen #sp-open{margin-top:auto}
+@media(max-width:680px) and (orientation:portrait){
+ #programa #specimen{width:96vw;height:94dvh;border-radius:14px}
+ #specimen .sp-header{padding:10px;gap:8px}
+ #specimen .sp-header h2{font-size:19px}
+ #specimen .sp-kicker{font-size:10px;letter-spacing:0}
+ #specimen .sp-grid{grid-template-columns:1fr;grid-template-rows:minmax(185px,1fr) auto;overflow:auto}
+ #specimen .sp-readings{border-left:none;border-top:1px solid #3c594c;gap:10px;padding:10px;overflow:visible}
+ #specimen .sp-readings dl{grid-template-columns:1fr 1fr;gap:10px}
+ #specimen .sp-readings dl div{padding:6px 0 0}
+ #specimen .sp-readings dd{font-size:19px;margin:2px 0}
+ #specimen .sp-readings label{display:flex;justify-content:space-between;align-items:center}
+ #specimen .sp-readings #sp-cut{width:auto;margin:0}
+ #specimen #sp-explain{font-size:12px}
+ #programa #specimen #sp-close{font-size:0}
+ #programa #specimen #sp-close::after{content:"×";font-size:19px}
+}
+@media(max-width:790px),(max-height:530px){
+ #programa #specimen button{font-size:12px;padding:5px 7px;min-height:34px}
+ #programa #specimen .sp-zoom button,#programa #specimen .sp-arrows button{width:33px;font-size:16px}
+ #specimen .sp-tools{gap:4px;padding:6px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #programa #specimen{height:96dvh;width:96vw}
+ #specimen .sp-header{padding:5px 12px}
+ #specimen .sp-header h2{font-size:18px}
+ #specimen .sp-readings{padding:10px;gap:8px}
+ #specimen .sp-readings dl div{padding:6px 0}
+ #specimen .sp-readings dd{font-size:17px;margin:0}
+ #specimen #sp-explain{font-size:12px}
+}
+@media(max-width:600px){#programa #plant-touch-info{flex-wrap:wrap}#programa .plant-touch-copy{min-width:145px}}

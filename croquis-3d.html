@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="croquis-3d.css?v=10"><link rel="stylesheet" href="croquis-workspace.css?v=2">
 <script defer src="fenologia.js?v=1"></script>
 <script defer src="croquis-3d-materiales.js?v=8"></script>
-<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-terreno.js"></script><script defer src="bacter-webgl.js?v=2"></script><script defer src="croquis-3d.js?v=19"></script>
+<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-terreno.js"></script><script defer src="bacter-maiz.js"></script><script defer src="bacter-webgl.js?v=3"></script><script defer src="bacter-inspeccion.js"></script><script defer src="croquis-3d.js?v=20"></script>
 <link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=4"></script><script defer src="bacter-croquis.js"></script>
 
 
@@ -17,7 +17,7 @@
 
 
 
-<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css?v=2"></head>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css?v=3"></head>
 <body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
 <strong class="db-title">DalbuBacter <small>Protección Vegetal</small></strong><div class="institutos"><img src="cidex/logo-unne.svg" alt="UNNE"><img src="cidex/logo-fca.svg" alt="FCA"></div>
@@ -31,6 +31,33 @@
 <div><p class="eyebrow">DALBUBACTER · OBSERVACIONES</p><h1 id="title">Croquis 3D</h1><p>Recorré el predio completo o elegí uno de los cuatro invernaderos delanteros para ubicar cada hilera, grupo y planta.</p></div>
 <span class="note-badge">Cuatro del frente · ubicación provisoria</span>
 </section>
+<dialog id="specimen" aria-labelledby="sp-title">
+ <header class="sp-header">
+  <div><div class="sp-kicker" id="sp-location"></div><h2 id="sp-title">Planta</h2></div>
+  <div class="sp-arrows"><button id="sp-prev" type="button" title="Planta anterior" aria-label="Planta anterior">←</button><button id="sp-next" type="button" title="Planta siguiente" aria-label="Planta siguiente">→</button></div>
+  <button id="sp-close" type="button" data-close-workspace aria-label="Volver al bloque">Volver al bloque</button>
+ </header>
+ <div class="sp-grid">
+  <section class="sp-scene" aria-label="Modelo individual">
+   <canvas id="sp-canvas" tabindex="0" aria-label="Arrastrá para girar y usá la rueda o dos dedos para acercar"></canvas>
+   <div class="sp-tools">
+    <button type="button" id="sp-reset">Centrar</button>
+    <button type="button" id="sp-top" aria-pressed="false">Superior</button>
+    <button type="button" id="sp-labels" aria-pressed="true">Partes</button>
+    <span class="sp-zoom"><button type="button" id="sp-out" aria-label="Alejar">−</button><button type="button" id="sp-in" aria-label="Acercar">+</button></span>
+   </div>
+  </section>
+  <section class="sp-readings" aria-label="Datos de la posición">
+   <label for="sp-cut">Registros hasta <select id="sp-cut"></select></label>
+   <dl aria-live="polite">
+    <div><dt>Estadio</dt><dd id="sp-stage"></dd><dd class="sp-date" id="sp-stage-date"></dd></div>
+    <div><dt>Altura medida</dt><dd id="sp-height"></dd><dd class="sp-date" id="sp-height-date"></dd></div>
+   </dl>
+   <p id="sp-explain"></p>
+   <button id="sp-open" type="button">Abrir ficha</button>
+  </section>
+ </div>
+</dialog>
 <dialog class="workspace-dialog" id="guide-dialog" aria-label="Guía visual del maíz"><div class="dialog-bar"><strong>Guía visual del maíz</strong><button type="button" data-close-workspace>Cerrar</button></div><details class="maize-guide" id="maize-guide">
 <summary><strong>Guía visual del maíz</strong><span>Vista superior · de emergencia a madurez (R6)</span></summary>
 <div class="maize-reference">

@@ -20,7 +20,11 @@ test('techo, escala común y conservación de la altura',()=>{
  for(const s of ['VE','V1','V22','VT','R1','R6']){
   const m=g.displayModel(s,false,g.renderHeight(a));
   assert.equal(m.height,g.displayModel(s,true,305).height);
-  assert.ok(m.height<g.roofY(1.5+1.28*m.reach));assert.equal(a.heightCm,305);
+  const profile=require('../bacter-maiz.js');
+  assert.ok(m.height*profile.shoulder<g.roofY(1.5+1.28*m.reach));
+  assert.ok(m.height<g.roofY(1.5+profile.tipWidth*m.reach));
+  assert.ok(g.displayModel(s,false,305,false).height<g.roofY(1.5+1.28*m.reach));
+  assert.equal(a.heightCm,305);
  }
 });
 
@@ -40,4 +44,41 @@ test('la cubierta se puede seleccionar desde los cuatro alzados',()=>{
   assert.ok(g.pointInPolygon(0,-g.ROOF_HEIGHT+.10,hull));
   assert.ok(!g.pointInPolygon(0,-g.ROOF_HEIGHT-.10,hull));
  }
+});
+
+test('envolvente de cada malla en la hilera exterior, incluida la rotación más desfavorable',()=>{
+ const T=require('../vendor/three.min.js'),botany=require('../bacter-maiz.js');
+ for(const [stage,plant] of Object.entries(g.STAGE_MODELS)){
+  if(plant.seed)continue;
+  const model=g.displayModel(stage,false,1000);
+  for(const level of [0,1,2]){
+   const geometry=botany.mesh(T,stage,model,level);
+   const vertices=geometry.getAttribute('position'),normal=geometry.getAttribute('normal');
+   let maximum=0,minClearance=Infinity;
+   for(let i=0;i<vertices.count;i++){
+    const r=Math.hypot(vertices.getX(i),vertices.getZ(i))*model.reach;
+    const y=.007+(model.height-.007)*vertices.getY(i);
+    maximum=Math.max(maximum,y);
+    minClearance=Math.min(minClearance,g.roofY(g.rowX(7)+r)-y);
+    assert.ok(Number.isFinite(normal.getX(i)+normal.getY(i)+normal.getZ(i)));
+   }
+   assert.ok(Math.abs(maximum-model.height)<.00001,stage+' altura');
+   assert.ok(minClearance>=g.ROOF_CLEARANCE-.00001,stage+' holgura '+minClearance);
+   geometry.dispose();
+  }
+ }
+});
+test('la altura debajo de la panoja no se reduce por el ancho de las hojas inferiores',()=>{
+ assert.equal(g.displayModel('R3',false,182).height,1.82);
+ assert.equal(g.displayModel('R3',false,305).scaled,true);
+});
+
+// 182 cm must span 1.82 metres at the actual scene scale, not 182 metres.
+test('regla del visor individual: conversion de centimetros a pixeles',()=>{
+ const {bacterRulerGeometry}=require('../bacter-inspeccion.js');
+ const a=bacterRulerGeometry(182,500,200);
+ assert.equal(a.pxPerCm,2);
+ assert.equal(a.top,136);
+ const b=bacterRulerGeometry(12,420,1000);
+ assert.equal(b.top,300);
 });

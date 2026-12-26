@@ -50,58 +50,11 @@ window.bacterRenderer = (g,refresh)=>{
  const translucent=mat(0xf1e2ca,{transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
  const measured=mat(0x90c6bd);
 
- // A folded blade with alternating insertion, tapered tip and a paler collar.
- function maize(stage,m,detail){
-  const key=stage+detail;
-  if(cache.has(key))return cache.get(key);
-  const xyz=[],rgb=[],index=[];
-  function vertex(x,y,z,c){xyz.push(x,y,z);rgb.push(c.r,c.g,c.b);return xyz.length/3-1}
-  function rod(a,b,r,s,color){
-   const c=new T.Color(color),n=detail?6:3;
-   const axis=b.clone().sub(a).normalize(),u=new V(0,0,1).cross(axis).normalize(),v=axis.clone().cross(u);
-   const start=xyz.length/3;
-   for(let i=0;i<=n;i++){
-    const t=i*2*Math.PI/n,d=u.clone().multiplyScalar(Math.cos(t)).addScaledVector(v,Math.sin(t));
-    vertex(...a.clone().addScaledVector(d,r).toArray(),c);
-    vertex(...b.clone().addScaledVector(d,s).toArray(),c);
-    const j=start+2*i;if(i)index.push(j-2,j-1,j,j,j-1,j+1);
-   }
-  }
-  const top=m.tassel ? .78 : .86,N=m.leaves||1;
-  rod(new V(),new V(0,top,0),.037,.014,m.stem);
-  for(let i=0;i<N;i++){
-   const f=(i+.4)/N,dry=i<(m.dry||0),ang=i*Math.PI+Math.sin(i*2.8)*.27;
-   const y=.055+f*(top-.09),len=(.26+.72*Math.sin(Math.PI*f))*(stage==='VE'?.26:1);
-   const c=new T.Color(dry?0xc3964e:m.fill).multiplyScalar(.75+.55*f);
-   if(detail&&m.leaves)rod(new V(0,y-.016,0),new V(0,y+.008,0),.042-.02*f,.048-.02*f,dry?0xe4bc77:0x9fb65c);
-   const steps=detail?10:4;
-   for(let k=0;k<=steps;k++){
-    const t=k/steps,a=ang+.23*t*t,breadth=(.026+.076*Math.sin(Math.PI*t**.72))*(1-t**5);
-    const dist=.015+len*t**1.35;
-    const rise=(stage==='VE'?1-y:(1-y)*(m.tassel ? .52 : 1))*t;
-    const h=y+rise-(stage==='VE'?0:(1-y)*(.98-.96*f+(dry ? .25 : 0))*t*t);
-    for(let j=-1;j<=1;j++){
-     const z=j*breadth;
-     const id=vertex(dist*Math.cos(a)-z*Math.sin(a),Math.max(.018,h+Math.abs(z)*.16+z*Math.sin(7*t)*.22),dist*Math.sin(a)+z*Math.cos(a),c.clone().multiplyScalar(j===0?1.22:.88));
-     if(k&&j>-1)index.push(id-4,id-3,id,id-4,id,id-1);
-    }
-   }
-  }
-  if(m.tassel){
-   rod(new V(0,top,0),new V(0,1,0),.014,.005,0xc39b50);
-   for(let i=0;i<10;i++)rod(new V(0,.82+i*.006,0),new V(.16*Math.cos(i*2.4),.94,.16*Math.sin(i*2.4)),.009,.003,0xe3bd75);
-  }
-  if(m.ear){
-   const r=.036+.009*m.ear;
-   rod(new V(0,.34,0),new V(.085,.47,0),.025,r,m.fill);
-   rod(new V(.085,.47,0),new V(.142,.58,0),r,.016,m.ear>=5?0xccab63:0x95ac46);
-   for(let i=0;i<5;i++)rod(new V(.14,.58,0),new V(.19+i*.015,.61-i*.006,.03*Math.cos(i)),.006,.002,m.ear===1?0xffe5ab:0x904c21);
-  }
-  const mesh=new T.BufferGeometry();
-  mesh.setAttribute('position',new T.Float32BufferAttribute(xyz,3));
-  mesh.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
-  mesh.setIndex(index);mesh.computeVertexNormals();
-  cache.set(key,mesh);return mesh;
+ // Geometry is immutable and shared by instances. The close-up uses a finer mesh.
+ function maize(stage,m,level){
+  const key=stage+'/'+level;
+  if(!cache.has(key))cache.set(key,window.BacterMaiz.mesh(T,stage,m,level));
+  return cache.get(key);
  }
  const batches=new Map(),obj=new T.Object3D();
  function add(geo,material,x,y,z,sx=1,sy=1,sz=1,yaw=0,tilt=0){
@@ -145,7 +98,7 @@ window.bacterRenderer = (g,refresh)=>{
   }
   if(cover)add(skin,film,x,0,z);
  }
- return ({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial,records})=>{
+ const render=({ctx,w,h,dpr,bs,spots,state,dist,scale,project,cx,cz,cover,solar,fullSite,aerial,records})=>{
   if(renderer.getContext().isContextLost())throw Error('WebGL');
   const light=solar?.p||{x:-.6,up:.86,z:.43};
   const detail=!!state.block&&scale>51;
@@ -171,7 +124,7 @@ window.bacterRenderer = (g,refresh)=>{
     if(p.measured>0)add(unit,measured,x,p.measured/2,z,.016,p.measured,.016);
    }
    else if(m.seed)add(ball,kernel,x,.03,z,.045,.024,.035);
-   else add(maize(p.stage,m,detail),leaf,x,.007,z,m.reach,m.height-.007,m.reach,(p.plant*17+p.row*13)%31);
+   else add(maize(p.stage,m,detail?1:0),leaf,x,.007,z,m.reach,m.height-.007,m.reach,(p.plant*17+p.row*13)%31);
   }
   for(const mesh of batches.values()){mesh.visible=mesh.count>0;if(mesh.visible)mesh.instanceMatrix.needsUpdate=true}
    lastRecords=records;lastLayout=layout;
@@ -201,4 +154,30 @@ window.bacterRenderer = (g,refresh)=>{
   ctx.drawImage(frame,0,0,w,h);
   lastFrame=frameKey;
  };
+ // Share the WebGL context and plant definition, but keep the inspection camera
+ // independent of the site and its cached frame.
+ const studio=new T.Scene(),key=new T.DirectionalLight(0xfff2d1,2.55),rim=new T.DirectionalLight(0xebffd5,1.7);
+ key.position.set(-3,4,3);rim.position.set(2,2,-4);
+ studio.add(new T.HemisphereLight(0xeaf6ff,0xe6cc9b,1.5),key,rim);
+ const subject=new T.Mesh(ball,leaf);
+ studio.add(subject);
+ render.inspect=({ctx,w,h,dpr,stage,model,scale,yaw,pitch,center})=>{
+  if(renderer.getContext().isContextLost())throw Error('WebGL');
+  const geometry=maize(stage,model,2);
+  subject.geometry=geometry;
+  subject.scale.set(model.reach,model.height,model.reach);
+  const camera=new T.OrthographicCamera(-w/(2*scale),w/(2*scale),h/(2*scale),-h/(2*scale),.001,60);
+  camera.rotation.set(-pitch,yaw,0,'YXZ');
+  camera.position.set(0,center,0);camera.translateZ(20);
+  const width=Math.round(w*dpr),height=Math.round(h*dpr);
+  if(renderer.domElement.width!==width||renderer.domElement.height!==height)renderer.setSize(width,height,false);
+  renderer.render(studio,camera);ctx.drawImage(renderer.domElement,0,0,w,h);
+  const points={};
+  for(const [name,v] of Object.entries(geometry.userData.markers)){
+   const p=v.clone().applyMatrix4(subject.matrixWorld).project(camera);
+   points[name]={x:(1+p.x)*w/2,y:(1-p.y)*h/2};
+  }
+  return points;
+ };
+ return render;
 };
