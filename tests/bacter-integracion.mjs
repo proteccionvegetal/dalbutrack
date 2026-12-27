@@ -45,7 +45,7 @@ try{
   const p=await ctx.newPage();p.setDefaultTimeout(25000);
   p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
   if(canvas)await ctx.addInitScript(()=>{const f=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:f.call(this,type,...args)}});
-  const calls=[];
+  const calls=[],assets=[];p.on('request',req=>assets.push(new URL(req.url()).pathname));
   await ctx.exposeFunction('queryTest',async(name,args)=>{calls.push(name);if(legacy&&name==='dalbu_bacter_visor')return {error:{code:'PGRST202'}};return rpc(role,name,args)});
   await ctx.route('**/*',async route=>{
    const url=route.request().url();if(!url.startsWith(origin))return route.abort();
@@ -55,7 +55,7 @@ try{
    if(!/^[A-Za-z0-9_.\/-]+$/.test(file)||file.includes('..')||!fs.existsSync(file)||!fs.statSync(file).isFile())return route.abort();
    return route.fulfill({path:file});
   });
-  return {ctx,p,calls};
+  return {ctx,p,calls,assets};
  }
  async function login(role,mobile=false,legacy=false,canvas=false){
   const a=await isolated(role,mobile,legacy,canvas),{p}=a;
@@ -63,6 +63,43 @@ try{
   await p.fill('#hub-email',role+'@example.test');await p.fill('#hub-password','ficticia');await p.press('#hub-password','Enter');
   if(role==='sin'){await p.locator('#hub-home').waitFor();assert.equal(await p.locator('a[href="#infectivas"]').isHidden(),true);await p.evaluate(()=>location.hash='infectivas');return a}
   await p.click('a[href="#infectivas"]');const f=p.frameLocator('iframe:visible');
+  await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  assert.equal(await f.locator('#scene').isHidden(),true);
+  assert.equal(a.assets.some(v=>v.endsWith('/vendor/three.min.js')||v.endsWith('/bacter-pbr-assets.js')),false);
+  if(mobile)assert.equal(a.assets.some(v=>v.includes('-4k.webp')),false);
+  await f.locator('#prerender-angle').selectOption('0');
+  await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  await f.locator('#prerender-blocks:not([hidden]) [data-render-block="2"]').waitFor();
+  if(mobile)await f.locator('#prerender-4k').click();
+  await f.locator('#prerender-image[data-quality="4k"]').waitFor();
+  await f.locator('#prerender-image').evaluate(i=>i.decode());
+  assert.equal(await f.locator('#prerender-image').evaluate(i=>i.naturalWidth),3840);
+  if(process.env.OUT)await p.screenshot({path:path.join(process.env.OUT,'PreRender-'+(mobile?'movil':'pc')+'-'+role+'.png')});
+  await f.locator('#prerender-fit').click();await f.locator('#prerender-fit').click();
+  await f.locator('#prerender-next').click();
+  await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  assert.equal(await f.locator('#prerender-angle').inputValue(),'1');
+  if(role==='operador'&&mobile){
+   for(const [w,h] of [[360,640],[390,844],[412,915],[640,360],[844,390],[915,412]]){
+    await p.setViewportSize({width:w,height:h});
+    await p.waitForTimeout(100);
+    const info=await f.locator('#prerender-viewport').evaluate(el=>({width:el.clientWidth,height:el.clientHeight,x:document.scrollingElement.scrollWidth-document.scrollingElement.clientWidth,y:document.scrollingElement.scrollHeight-document.scrollingElement.clientHeight}));
+    assert.ok(info.width>100&&info.height>=120&&info.x<=1&&info.y<=1,JSON.stringify({w,h,...info}));
+    if(process.env.OUT&&w===844)await p.screenshot({path:path.join(process.env.OUT,'PreRender-horizontal.png')});
+   }
+   await p.setViewportSize({width:390,height:844});
+   for(const i of [1,2,3,4,5]){
+    await f.locator('#prerender-angle').selectOption(String(i));
+    await f.locator('#prerender-image[data-ready="true"]').waitFor();
+    await f.locator('#prerender-4k').click();
+    await f.locator('#prerender-image[data-quality="4k"]').waitFor();
+    await f.locator('#prerender-image').evaluate(img=>img.decode());
+    assert.equal(await f.locator('#prerender-image').evaluate(img=>img.naturalWidth),3840);
+    if(process.env.OUT&&i===1)await p.screenshot({path:path.join(process.env.OUT,'PreRender-Oblicua-movil-operador.png')});
+   }
+  }
+  await f.locator('#prerender-angle').selectOption('0');
+  await f.locator('#prerender-blocks:not([hidden]) [data-render-block="2"]').click();
   await f.locator('#scene[data-motor="'+(canvas?'Canvas':'WebGL')+'"]').waitFor();
   await f.locator('#bacter-corte').waitFor({state:'attached'});
   if(!canvas)await f.locator('#scene[data-pbr-materials="5"]').waitFor();

@@ -202,13 +202,26 @@ function loadGuide(){
 guide?.addEventListener('toggle',loadGuide);
 if(guide)loadGuide();
 
-const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'four',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
+const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'site',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
 let cover=true,webgl,attempted=false,flight=null,previousView=null;
+const photo=globalThis.BacterPrerender?.($('prerender-panel'));
+let photoMode=!!photo;
+function setPhotoMode(enabled){
+ photoMode=!!enabled&&!!photo;
+ canvas.hidden=photoMode;canvas.closest('.stage-card').dataset.photoMode=String(photoMode);
+ $('view-render').setAttribute('aria-pressed',String(photoMode));
+ $('view-render').textContent=photoMode?'Ir a 3D':'Vista realista';
+ if(photoMode)photo.show();else photo?.hide();
+ requestDraw();
+}
+$('view-render').onclick=()=>{if(!photoMode){state.scope='site';select(0);}setPhotoMode(!photoMode);};
 function initGL(){
  if(attempted)return;
- attempted=true;
- try{webgl=globalThis.bacterRenderer(geometry,requestDraw)}catch{webgl=null}
- canvas.dataset.motor=webgl?'WebGL':'Canvas';
+ attempted=true;canvas.dataset.motor='Canvas';
+ const launch=()=>{try{webgl=globalThis.bacterRenderer(geometry,requestDraw)}catch{webgl=null}canvas.dataset.motor=webgl?'WebGL':'Canvas';requestDraw();};
+ if(globalThis.bacterRenderer){launch();return;}
+ const scripts=['vendor/three.min.js','bacter-texturas.js?v=1','bacter-pbr-assets.js?v=1','bacter-terreno.js?v=8','bacter-webgl.js?v=9'];
+ Promise.all(scripts.map(src=>new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=reject;document.head.append(el)}))).then(launch).catch(()=>{canvas.dataset.motor='Canvas';requestDraw()});
 }
 
 let spots=[],floors=[],badges=[],recordedStages=new Map(),hoverPoint=null,tooltipSelection=false;
@@ -333,6 +346,7 @@ function sync(){
   requestDraw();
 }
 function select(b,r=0,g=0,p=0){
+  if(b&&photoMode)setPhotoMode(false);
   hideTouch();const old=state.block;hoverPoint=null;tooltipSelection=false;hideTooltip();
   state.block=b;state.row=b?r:0;state.group=b&&r?g:0;state.plant=b&&r?p:0;
   if(old!==b){
@@ -422,11 +436,11 @@ if(coverButton){
   coverButton.hidden=!materials;
   coverButton.addEventListener('click',()=>{cover=!cover;coverButton.setAttribute('aria-pressed',String(cover));requestDraw();});
 }
-$('zoom-in').addEventListener('click',()=>zoom(1.2));
-$('zoom-out').addEventListener('click',()=>zoom(1/1.2));
-$('view-overall').addEventListener('click',()=>{state.scope='site';select(0);resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');});
+$('zoom-in').addEventListener('click',()=>photoMode?photo.magnify(1.2):zoom(1.2));
+$('zoom-out').addEventListener('click',()=>photoMode?photo.magnify(1/1.2):zoom(1/1.2));
+$('view-overall').addEventListener('click',()=>{state.scope='site';select(0);if(photoMode)photo.choose(1);else resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');});
 $('view-area').addEventListener('click',()=>{
- state.scope='area';select(0);resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');
+ state.scope='area';select(0);if(photoMode)photo.choose(5);else resetCamera();cover=true;coverButton.setAttribute('aria-pressed','true');
 });
 // Optional local references stay in the browser. No upload or database write.
 const reference=$('photo-panel'),source=$('photo-source'),file=$('photo-file');
@@ -476,9 +490,9 @@ file.onchange=async()=>{
  images[which]=url;
  if(currentPhoto===which)showReference(which,false);
 };
-$('view-four').addEventListener('click',()=>{state.scope='four';select(0);resetCamera();});
+$('view-four').addEventListener('click',()=>{setPhotoMode(false);state.scope='four';select(0);resetCamera();});
 $('view-top').addEventListener('click',()=>orient(state.pitch>=Math.PI/2-.0001?'perspective':'top'));
-$('reset').addEventListener('click',resetCamera);
+$('reset').addEventListener('click',()=>photoMode?photo.reset():resetCamera());
 if(!ctx){
   canvas.setAttribute('aria-label','Croquis no disponible en este navegador');
   $('site-camera').disabled=true;
@@ -693,6 +707,7 @@ if(gallerySelect){
 }
 function draw(){
   state.frame=0;
+  if(photoMode){photo.show();return;}
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(w<10||h<10)return;
   if(state.angle==='top'&&state.block)state.yaw=overheadYaw(w,h);
@@ -947,6 +962,7 @@ canvas.addEventListener('keydown',e=>{
   if(e.key.startsWith('Arrow'))markFreeAngle();
   e.preventDefault();refreshCamera();
 });
+setPhotoMode(photoMode);
 const specimen=globalThis.BacterInspector?.({
  geometry,observedPlant,renderHeight,stageModel,humanDate,cmFormat,drawMaize,aerialSprite,
  render:()=>webgl,

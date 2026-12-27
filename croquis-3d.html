@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="croquis-3d.css?v=10"><link rel="stylesheet" href="croquis-workspace.css?v=2">
 <script defer src="fenologia.js?v=1"></script>
 <script defer src="croquis-3d-materiales.js?v=10"></script>
-<script defer src="croquis-solar.js?v=2"></script><script defer src="vendor/three.min.js"></script><script defer src="bacter-texturas.js?v=1"></script><script defer src="bacter-pbr-assets.js?v=1"></script><script defer src="bacter-terreno.js?v=8"></script><script defer src="bacter-maiz.js?v=3"></script><script defer src="bacter-webgl.js?v=9"></script><script defer src="bacter-inspeccion.js?v=1"></script><script defer src="croquis-3d.js?v=25"></script>
+<script defer src="croquis-solar.js?v=2"></script><script defer src="bacter-maiz.js?v=3"></script><script defer src="bacter-inspeccion.js?v=1"></script><script defer src="bacter-prerender.js?v=1"></script><script defer src="croquis-3d.js?v=26"></script>
 <link rel="stylesheet" href="bacter-plantas.css"><link rel="stylesheet" href="bacter-croquis.css?v=2"><script defer src="cuaderno-ensayo.js?v=2"></script><script defer src="ensayo-sesion.js"></script><script defer src="bacter-plantas.js?v=4"></script><script defer src="bacter-croquis.js"></script>
 
 
@@ -17,7 +17,7 @@
 
 
 
-<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css?v=4"></head>
+<link rel="stylesheet" href="./tema.css?v=1"><script src="./tema.js?v=1"></script><link rel="stylesheet" href="graficas.css"><script src="graficas.js"></script><link rel="stylesheet" href="./desktop-compact.css?v=1"><link rel="stylesheet" href="bacter-visor.css?v=4"><link rel="stylesheet" href="bacter-prerender.css?v=1"></head>
 <body><div id="conexion" role="status">Comprobando acceso…</div><div id="programa" hidden>
 <header class="top"><div class="container top-inner">
 <strong class="db-title">DalbuBacter <small>Protección Vegetal</small></strong><div class="institutos"><img src="cidex/logo-unne.svg" alt="UNNE"><img src="cidex/logo-fca.svg" alt="FCA"></div>
@@ -83,7 +83,7 @@
 <section class="stage-card" aria-label="Modelo 3D">
 <div class="stage-top"><h2 id="stage-title">Predio completo</h2><div class="stage-actions">
 <button type="button" class="stage-theme" data-dal-theme-toggle aria-pressed="false"><span>Modo oscuro</span></button>
-<button type="button" id="view-overall" aria-pressed="true">Predio</button>
+<button type="button" id="view-render" aria-pressed="true" aria-label="Alternar vista prerenderizada y visor científico 3D">Vista realista</button><button type="button" id="view-overall" aria-pressed="true">Predio</button>
 <button type="button" id="view-area" aria-pressed="false">Parcelas</button>
 <button type="button" id="view-four" aria-pressed="false">B1–B4</button>
 <label class="camera-choice" for="site-camera"><span>Ángulo</span><select id="site-camera" aria-label="Ángulo de cámara"><option value="perspective">Perspectiva</option><option value="iso">Oblicua sin perspectiva</option><option value="front">Frente</option><option value="rear">Posterior</option><option value="left">Lateral izquierdo</option><option value="right">Lateral derecho</option><option value="top">Superior</option><option value="custom" disabled>Giro libre</option></select></label>
@@ -105,7 +105,7 @@
  <input type="file" id="photo-file" accept="image/jpeg,image/png,image/webp" hidden>
  <span>Solo en este dispositivo</span></div>
 </aside>
-<div class="stage"><canvas id="scene" tabindex="0" aria-label="Croquis interactivo" aria-describedby="scene-help"><p>Tu navegador no puede dibujar el croquis. Podés recorrer sus posiciones usando los selectores.</p></canvas><div class="stage-bottom"><div class="navigation-help"><div class="nav-modes" aria-label="Acciones de navegación"><button type="button" id="nav-pan" aria-pressed="false">Mover</button><button type="button" id="nav-rotate" aria-pressed="true">Girar</button></div><p id="scene-help" class="sr-only">Zoom con rueda o dos dedos. Usá Mover para desplazar el croquis o Girar para cambiar el ángulo.</p></div>
+<div class="stage"><canvas id="scene" tabindex="0" aria-label="Croquis interactivo" aria-describedby="scene-help"><p>Tu navegador no puede dibujar el croquis. Podés recorrer sus posiciones usando los selectores.</p></canvas><section id="prerender-panel" aria-label="Vistas 4K prerenderizadas" hidden><div id="prerender-viewport" tabindex="0" aria-label="Deslizá para cambiar de toma; acercá con dos dedos"><img id="prerender-image" draggable="false" alt=""><div id="prerender-blocks" aria-label="Elegir bloque del mapa" hidden><button type="button" data-render-block="1">B1</button><button type="button" data-render-block="2">B2</button><button type="button" data-render-block="3">B3</button><button type="button" data-render-block="4">B4</button></div><output id="prerender-status" aria-live="polite"></output></div><div class="prerender-bar"><button type="button" id="prerender-prev" aria-label="Toma anterior">‹</button><select id="prerender-angle" aria-label="Toma prerenderizada"></select><button type="button" id="prerender-next" aria-label="Toma siguiente">›</button><button type="button" id="prerender-fit" aria-label="Alternar imagen completa o llenar pantalla">Completa</button><button type="button" id="prerender-4k">4K</button></div></section><div class="stage-bottom"><div class="navigation-help"><div class="nav-modes" aria-label="Acciones de navegación"><button type="button" id="nav-pan" aria-pressed="false">Mover</button><button type="button" id="nav-rotate" aria-pressed="true">Girar</button></div><p id="scene-help" class="sr-only">Zoom con rueda o dos dedos. Usá Mover para desplazar el croquis o Girar para cambiar el ángulo.</p></div>
 <div class="zoom" aria-label="Zoom del modelo"><button type="button" id="zoom-out" aria-label="Alejar">−</button><output id="zoom-level">100 %</output><button type="button" id="zoom-in" aria-label="Acercar">+</button></div>
 </div>
 <button type="button" id="view-solar" aria-pressed="false">Sol y sombras</button><output id="solar-badge" hidden></output></div>
