@@ -120,6 +120,12 @@ try{
    }
    await f.locator('#prerender-image[data-ready="true"]').waitFor();
    assert.ok((await f.locator('#prerender-image').getAttribute('src')).includes('Orbita-00'));
+   const box=await f.locator('#prerender-viewport').boundingBox();
+   await p.mouse.move(box.x+box.width*0.65,box.y+box.height*0.73);
+   await p.mouse.down();await p.mouse.move(box.x+box.width*0.65-40,box.y+box.height*0.73,{steps:4});await p.mouse.up();
+   await f.locator('#prerender-image[data-ready="true"]').waitFor();
+   assert.ok((await f.locator('#prerender-image').getAttribute('src')).includes('Orbita-01'),'drag orbit verified');
+
    }
    assert.equal(a.assets.some(v=>v.endsWith('/vendor/three.min.js')),false);
    await f.locator('#prerender-angle').selectOption('0');await f.locator('#prerender-image[data-ready="true"]').waitFor();
