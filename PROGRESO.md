@@ -103,3 +103,7 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 ## 27/12/2026 — Visor continuo independiente
 - Chrome local, WebGL2, Intel UHD 630. El perfil compacto elige el maíz simplificado a distancia, limita píxeles y dibuja a demanda. Antialias, variación foliar, ajustes de metal, cubierta y copas.
 - Dos pasadas de prueba.cjs, 1200 × 720 y emulación 360 × 800 con ratón, giro, zoom e interior. 339 y 184 llamadas en la vista inicial, 784 + 4632 instancias. Sin prueba física en el G24 ni medición sostenida de FPS. La calidad sigue siendo una aproximación WebGL.
+
+## 27/12/2026 — Reanudación de cine en Windows
+- Secuencia Earth completa, 176 JPEG UHD. Se conservaron los 78 originales, el proceso de Node comienza en el índice 78. NASA Blue Marble y EOxCloudless 2016 (Copernicus, CC BY 4.0). Control visual de 76–78 y 18 muestras 270 × 480 con render-cine.py en Chrome local.
+- PCHIP trasladado a Node en ground.cjs con la ruta original y antialias. Se probó en 12 vistas pequeñas antes de iniciar 1008 cuadros a 24 fps nativos. montaje.py admite mezclar tasas con solapamiento de cuatro segundos. Validación final pendiente.
