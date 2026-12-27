@@ -107,3 +107,7 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 ## 27/12/2026 — Reanudación de cine en Windows
 - Secuencia Earth completa, 176 JPEG UHD. Se conservaron los 78 originales, el proceso de Node comienza en el índice 78. NASA Blue Marble y EOxCloudless 2016 (Copernicus, CC BY 4.0). Control visual de 76–78 y 18 muestras 270 × 480 con render-cine.py en Chrome local.
 - PCHIP trasladado a Node en ground.cjs con la ruta original y antialias. Se probó en 12 vistas pequeñas antes de iniciar 1008 cuadros a 24 fps nativos. montaje.py admite mezclar tasas con solapamiento de cuatro segundos. Validación final pendiente.
+
+## 27/12/2026 — Acceso local opcional
+- En localhost o 127.0.0.1 con recorrido=1, se puede abrir un diálogo servido por servidor.py en loopback. Al cerrar se destruye el iframe. Sin cambios en permisos o datos.
+- integracion.cjs pasó con controles aislados en servidor HTTP local, carga completa del modelo, entrada a la cámara interior y retorno conservando el índice seleccionado. También comprobó ausencia del botón sin parámetro. No se conectó con Supabase.
