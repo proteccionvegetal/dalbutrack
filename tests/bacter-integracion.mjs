@@ -92,6 +92,12 @@ try{
  console.log('Hub: un ingreso, seis resoluciones tactiles, ficha, escritura PostgreSQL, foto y CSV OK');
  await ctx.close();
  const read=await login('lector',false);await read.f.locator('#planilla').click();assert.equal(await read.f.locator('#bacter-nuevo').isHidden(),true);await read.ctx.close();
+ const legacyWebGL=await login('operador',true,true,false);
+ await legacyWebGL.f.locator('#view-area').tap();
+ await legacyWebGL.f.locator('#planilla').tap();
+ assert.equal(await legacyWebGL.f.locator('#bacter-extra').isHidden(),true);
+ assert.ok(legacyWebGL.calls.includes('dalbu_bacter_plantas'));
+ await legacyWebGL.ctx.close();
  const legacy=await login('lector',true,true,true);await legacy.f.locator('#planilla').tap();assert.equal(await legacy.f.locator('#bacter-extra').isHidden(),true);await legacy.ctx.close();
  const blocked=await login('sin',true);assert.equal(await blocked.p.locator('iframe:visible').count(),0);await blocked.p.goto(origin+'croquis-3d.html');await blocked.p.getByText(/Entr. desde DalbuTrack/).waitFor();assert.equal(await blocked.p.locator('#scene').isVisible(),false);await blocked.ctx.close();
  assert.deepEqual(errors,[]);
