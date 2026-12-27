@@ -11,13 +11,15 @@ parser.add_argument('--height', type=int, default=3840)
 parser.add_argument('--fps', type=int, default=8)
 parser.add_argument('--ground-fps',type=int,choices=[8,24])
 args = parser.parse_args()
-dest = root / f'DalbuBacter-{args.width}x{args.height}-24fps.mp4'
+dest = root / f'DalbuBacter-Continuo-{args.width}x{args.height}-24fps.mp4'
 tmp = dest.with_suffix('.partial.mp4')
 cmd = [shutil.which('ffmpeg') or video.get_ffmpeg_exe(), '-loglevel','error','-stats','-y']
 filters = []
 for i,(part,duration) in enumerate([('earth',22),('ground',42)]):
     rate = args.ground_fps if part=='ground' and args.ground_fps else args.fps
     folder = root / f'cine-{args.width}x{args.height}-{rate}fps'
+    if part=='ground' and rate==24:
+        folder=folder.with_name(folder.name+'-puertas')
     for n in range(duration * rate):
         path = folder / part / f'{n:05d}.jpg'
         with Image.open(path) as frame:

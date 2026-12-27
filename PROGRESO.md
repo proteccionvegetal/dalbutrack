@@ -111,3 +111,7 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 ## 27/12/2026 — Acceso local opcional
 - En localhost o 127.0.0.1 con recorrido=1, se puede abrir un diálogo servido por servidor.py en loopback. Al cerrar se destruye el iframe. Sin cambios en permisos o datos.
 - integracion.cjs pasó con controles aislados en servidor HTTP local, carga completa del modelo, entrada a la cámara interior y retorno conservando el índice seleccionado. También comprobó ausencia del botón sin parámetro. No se conectó con Supabase.
+
+## 27/12/2026 — Corrección de la apertura de malla
+- GLTFLoader reemplaza espacios por guiones bajos. El primer montaje tenía la malla estática y queda descartado. Se corrigió la búsqueda del nodo, con aserción de presencia y verificación visual en prueba-puertas a 25 y 38 s del tramo.
+- Se conservan 00000–00540 del vuelo anterior, previos al movimiento, y se recalculan los siguientes en cine-2160x3840-24fps-puertas. El montaje actualizado lleva Continuo en el nombre.

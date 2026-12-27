@@ -55,8 +55,8 @@ model.traverse(o=>{ if(!o.isMesh)return;const m=o.material,ground=groundName(m),
  }
  if(trans){
   m.depthWrite=false;m.side=THREE.DoubleSide;
-  if(film&&o.name.includes('ambas puertas')){
-   const door=m.clone();o.material=door;
+  if(film&&/ambas[ _]puertas/i.test(o.name)){
+   window.doorMesh=o.name;const door=m.clone();o.material=door;
    door.onBeforeCompile=shader=>{shader.uniforms.frontDoor=frontDoor;shader.uniforms.rearDoor=rearDoor;shader.vertexShader='uniform float frontDoor;uniform float rearDoor;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nif(transformed.x < -8.30 && transformed.x > -9.34){float hz=0.0;float a=0.0;if(abs(transformed.z+5.492)<0.025){hz=-5.492;a=frontDoor;}else if(abs(transformed.z+13.508)<0.025){hz=-13.508;a=rearDoor;}if(abs(a)>0.001){float dx=transformed.x+9.31;float dz=transformed.z-hz;transformed.x=-9.31+dx*cos(a)-dz*sin(a);transformed.z=hz+dx*sin(a)+dz*cos(a);}}');};door.customProgramCacheKey=()=> 'cinematic-door-mesh';door.needsUpdate=true;
   }
   return;

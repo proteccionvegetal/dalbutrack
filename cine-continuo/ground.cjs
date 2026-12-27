@@ -19,6 +19,7 @@ server.listen(0,'127.0.0.1',async()=>{
  await page.goto('http://127.0.0.1:'+server.address().port+'/viewer.html?film=1&aa=1');
  await page.waitForFunction(()=>window.ready3D,null,{timeout:180000});
  console.log(await page.evaluate(()=>stats()));
+ assert(await page.evaluate(()=>!!window.doorMesh),'No se encontró la malla móvil');
  const earthalt=t=>2e7*Math.exp(Math.log(250/2e7)*(t/22)**2*(3-2*t/22));
  const ts=[0,4,8,12,17,21,25,28,33,37,39,42];
 const eye=[[-18,earthalt(18),21.10],[-18,250,21.10],[-18,108,30],[-18,52,30],[-18,24,21],[-9.8,5.5,1.2],[-8.85,1.85,-4.2],[-8.85,1.68,-6.15],[-8.80,1.62,-9.2],[-8.85,1.66,-12.1],[-8.85,1.90,-14.5],[-15,20,-22]];
@@ -48,11 +49,14 @@ const lens=[50,50,48,46,47,53,55,52,52,54,54,48];
  const vec=a=>[0,1,2].map(i=>spline(a.map(p=>p[i])));
  const e=vec(eye),f=vec(focus),l=spline(lens);
  const times=preview?[0,4,8,12,17,21,25,27,30,34,38,41.9]:Array.from({length:42*fps},(_,i)=>i/fps);
- const folder=path.join(__dirname,preview?'prueba-ruta':'cine-2160x3840-24fps','ground');
+ const folder=path.join(__dirname,preview?'prueba-puertas':'cine-2160x3840-24fps-puertas','ground');
  fs.mkdirSync(folder,{recursive:true});
  for(const [i,t] of times.entries()){
   const file=path.join(folder,String(i).padStart(5,'0')+'.jpg');
   if(fs.existsSync(file))continue;
+  if(!preview&&i<=540&&fs.existsSync(path.join(__dirname,'cine-2160x3840-24fps','ground',path.basename(file)))){
+   fs.copyFileSync(path.join(__dirname,'cine-2160x3840-24fps','ground',path.basename(file)),file);continue;
+  }
   const jpg=Buffer.from(await page.evaluate(a=>{setCamera(...a);return document.querySelector('canvas').toDataURL('image/jpeg',.96).split(',')[1]},[e.map(g=>g(t)),f.map(g=>g(t)),l(t),t]),'base64');
   assert(!errors.length&&jpg.length>3000&&jpg.readUInt16BE(jpg.length-2)===0xffd9);
   fs.writeFileSync(file+'.part',jpg);fs.renameSync(file+'.part',file);
