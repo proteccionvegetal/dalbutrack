@@ -43,7 +43,7 @@ window.bacterRenderer = (g,refresh)=>{
   shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',[
    'float grazing = pow(1.0 - abs(dot(normalize(vViewPosition),normal)), 3.0);',
    'outgoingLight += vec3(0.21,0.26,0.29)*grazing;',
-   'diffuseColor.a = mix(diffuseColor.a,0.84,grazing);',
+   'diffuseColor.a = mix(diffuseColor.a,0.66,grazing);',
    '#include <opaque_fragment>'
   ].join('\n'));
  };
@@ -72,13 +72,21 @@ window.bacterRenderer = (g,refresh)=>{
  for(let i=0;i<66;i++){const p=arch[i%33];skin.attributes.position.setXYZ(i,p.x,p.y,i<33?-L/2:L/2)}
  skin.computeVertexNormals();
  const outline=new T.Shape();
- outline.moveTo(-W/2,0);
+ outline.moveTo(-W/2,S);
  for(const point of arch)outline.lineTo(point.x,point.y);
- outline.lineTo(W/2,0);outline.closePath();
+ outline.lineTo(W/2,S);outline.closePath();
  const endFilm=new T.ShapeGeometry(outline);
  const trim=mat(0x9e9782,{roughness:.65,metalness:.21});
  const translucent=mat(0xf1e2ca,{transparent:true,opacity:.24,depthWrite:false,side:T.DoubleSide});
- const sideMesh=mat(0xcad4ca,{transparent:true,opacity:.115,depthWrite:false,side:T.DoubleSide});
+ // Illustrative anti-aphid screen: two distinct perpendicular threads, mipmapped for distant views.
+ const netPixels=new Uint8Array(32*32*4);
+ for(let y=0;y<32;y++)for(let x=0;x<32;x++){
+  const i=(y*32+x)*4,thread=x<4||y<4;netPixels[i]=205;netPixels[i+1]=211;netPixels[i+2]=204;netPixels[i+3]=thread?210:25;
+ }
+ const netMap=new T.DataTexture(netPixels,32,32);netMap.colorSpace=T.SRGBColorSpace;netMap.wrapS=netMap.wrapT=T.RepeatWrapping;netMap.repeat.set(220,52);netMap.generateMipmaps=true;netMap.minFilter=T.LinearMipMapLinearFilter;netMap.magFilter=T.LinearFilter;netMap.needsUpdate=true;
+ const sideMesh=mat(0xe5e8df,{map:netMap,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide});
+ const doorMap=netMap.clone();doorMap.repeat.set(38,96);doorMap.needsUpdate=true;
+ const doorMesh=mat(0xe5e8df,{map:doorMap,transparent:true,opacity:.57,depthWrite:false,side:T.DoubleSide});
  const sidePlane=new T.PlaneGeometry(1,1);
  const measured=mat(0x90c6bd);
 
@@ -129,7 +137,8 @@ window.bacterRenderer = (g,refresh)=>{
    add(unit,metal,x,1.94,z+end*L/2,.95,.045,.04);
    if(cover){
     add(endFilm,translucent,x,0,z+end*L/2);
-    add(unit,film,x,.97,z+end*(L/2+.01),.9,1.94,.01);
+    add(sidePlane,doorMesh,x,1.20,z+end*(L/2+.01),.92,2.40,1);
+    for(const side of [-1,1])add(sidePlane,sideMesh,x+side*(W/2+.46)/2,S/2,z+end*(L/2+.008),W/2-.46,S,1);
     add(unit,trim,x+.32,.96,z+end*(L/2+.04),.12,.025,.04);
    }
   }
@@ -150,7 +159,7 @@ window.bacterRenderer = (g,refresh)=>{
   const rebuild=layout!==lastLayout||records!==lastRecords;
   if(rebuild){
   terrain(fullSite,state.block,scale,area);
-  film.opacity=fullSite ? .67 : .29;
+  film.opacity=fullSite ? .40 : .35;
   for(const mesh of batches.values())mesh.count=0;
   if(fullSite)for(const b of g.OTHER_TUNNELS)tunnel(b.x,b.z,b.covered,false,false);
   for(const b of bs)tunnel(b.x,b.z,cover&&!aerial,!!state.block,aerial);

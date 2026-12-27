@@ -43,7 +43,7 @@ try{
  async function isolated(role,mobile=false,legacy=false,canvas=false){
   const ctx=await browser.newContext({serviceWorkers:'block',viewport:mobile?{width:390,height:844}:{width:1366,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
   const p=await ctx.newPage();p.setDefaultTimeout(25000);
-  p.on('pageerror',e=>errors.push(e.message));p.on('dialog',d=>d.accept());
+  p.on('pageerror',e=>errors.push(e.stack||e.message));p.on('dialog',d=>d.accept());
   if(canvas)await ctx.addInitScript(()=>{const f=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(type,...args){return type.includes('webgl')?null:f.call(this,type,...args)}});
   const calls=[],assets=[];p.on('request',req=>assets.push(new URL(req.url()).pathname));
   await ctx.exposeFunction('queryTest',async(name,args)=>{calls.push(name);if(legacy&&name==='dalbu_bacter_visor')return {error:{code:'PGRST202'}};return rpc(role,name,args)});
@@ -99,7 +99,38 @@ try{
    }
   }
   await f.locator('#prerender-angle').selectOption('0');
+  await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  if(mobile&&role==='operador'){
+   // Zoom out into the wide GPS-derived view, then orbit without loading WebGL.
+   await f.locator('#zoom-out').click();await f.locator('#zoom-out').click();
+   await f.locator('#prerender-image[data-ready="true"]').waitFor();
+   assert.equal(await f.locator('#prerender-angle').inputValue(),'6');
+   await f.locator('#prerender-4k').click();await f.locator('#prerender-image[data-quality="4k"]').waitFor();
+   assert.equal(await f.locator('#prerender-image').evaluate(async i=>{await i.decode();return i.naturalWidth}),3840);
+   if(process.env.OUT)await p.screenshot({path:path.join(process.env.OUT,'Orbital-Predio-Lejano.png')});
+   if(process.env.ORBIT_CORE_ONLY!=='1'){
+   await f.locator('#nav-rotate').click();
+   await f.locator('#prerender-image[data-ready="true"]').waitFor();
+   assert.equal(await f.locator('#prerender-angle').inputValue(),'orbit');
+   for(let i=0;i<12;i++){
+    await f.locator('#prerender-image[data-ready="true"]').waitFor();
+    const src=await f.locator('#prerender-image').getAttribute('src');
+    assert.ok(src.includes('Orbita-'+String(i).padStart(2,'0')));
+    await f.locator('#prerender-next').click();
+   }
+   await f.locator('#prerender-image[data-ready="true"]').waitFor();
+   assert.ok((await f.locator('#prerender-image').getAttribute('src')).includes('Orbita-00'));
+   }
+   assert.equal(a.assets.some(v=>v.endsWith('/vendor/three.min.js')),false);
+   await f.locator('#prerender-angle').selectOption('0');await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  }
   await f.locator('#prerender-blocks:not([hidden]) [data-render-block="2"]').click();
+  await f.locator('#prerender-image[data-ready="true"]').waitFor();
+  assert.equal(await f.locator('#prerender-angle').inputValue(),'8');
+  assert.ok((await f.locator('#prerender-image').getAttribute('src')).includes('B2-Detalle'));
+  if(process.env.OUT&&mobile&&role==='operador')await p.screenshot({path:path.join(process.env.OUT,'Orbital-Bloque-B2.png')});
+  assert.equal(await f.locator('#scene').isHidden(),true);
+  await f.locator('#view-render').click();
   await f.locator('#scene[data-motor="'+(canvas?'Canvas':'WebGL')+'"]').waitFor();
   await f.locator('#bacter-corte').waitFor({state:'attached'});
   if(!canvas)await f.locator('#scene[data-pbr-materials="5"]').waitFor();

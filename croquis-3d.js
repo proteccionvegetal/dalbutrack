@@ -204,7 +204,7 @@ if(guide)loadGuide();
 
 const state={block:0,row:0,group:0,plant:0,yaw:INITIAL_YAW,pitch:INITIAL_PITCH,zoom:1,pan:{x:0,y:0},interaction:'auto',scope:'site',perspective:true,angle:'perspective',pointers:new Map(),paused:false,moved:false,frame:0};
 let cover=true,webgl,attempted=false,flight=null,previousView=null;
-const photo=globalThis.BacterPrerender?.($('prerender-panel'));
+const photo=globalThis.BacterPrerender?.($('prerender-panel'),(b,i)=>{if(!photoMode)return;state.scope=i===5?'area':'site';select(b);});
 let photoMode=!!photo;
 function setPhotoMode(enabled){
  photoMode=!!enabled&&!!photo;
@@ -214,13 +214,13 @@ function setPhotoMode(enabled){
  if(photoMode)photo.show();else photo?.hide();
  requestDraw();
 }
-$('view-render').onclick=()=>{if(!photoMode){state.scope='site';select(0);}setPhotoMode(!photoMode);};
+$('view-render').onclick=()=>{if(photoMode){setPhotoMode(false);return;}const b=state.block;if(b){select(b);photo.block(b);}else{state.scope='site';select(0);}setPhotoMode(true);};
 function initGL(){
  if(attempted)return;
  attempted=true;canvas.dataset.motor='Canvas';
  const launch=()=>{try{webgl=globalThis.bacterRenderer(geometry,requestDraw)}catch{webgl=null}canvas.dataset.motor=webgl?'WebGL':'Canvas';requestDraw();};
  if(globalThis.bacterRenderer){launch();return;}
- const scripts=['vendor/three.min.js','bacter-texturas.js?v=1','bacter-pbr-assets.js?v=1','bacter-terreno.js?v=8','bacter-webgl.js?v=9'];
+ const scripts=['vendor/three.min.js','bacter-texturas.js?v=1','bacter-pbr-assets.js?v=1','bacter-terreno.js?v=8','bacter-webgl.js?v=10'];
  Promise.all(scripts.map(src=>new Promise((resolve,reject)=>{const el=document.createElement('script');el.src=src;el.onload=resolve;el.onerror=reject;document.head.append(el)}))).then(launch).catch(()=>{canvas.dataset.motor='Canvas';requestDraw()});
 }
 
@@ -346,7 +346,7 @@ function sync(){
   requestDraw();
 }
 function select(b,r=0,g=0,p=0){
-  if(b&&photoMode)setPhotoMode(false);
+  if(b&&(r||p)&&photoMode)setPhotoMode(false);
   hideTouch();const old=state.block;hoverPoint=null;tooltipSelection=false;hideTooltip();
   state.block=b;state.row=b?r:0;state.group=b&&r?g:0;state.plant=b&&r?p:0;
   if(old!==b){
@@ -406,9 +406,10 @@ function resetCamera(){orient('perspective');sync();}
 $('site-camera').addEventListener('change',e=>{const angle=e.target.value;if(angle!=='custom')orient(angle);});
 $('site-legend').addEventListener('click',e=>{
  const button=e.target.closest('button[data-site-block]');if(!button)return;
- select(Number(button.dataset.siteBlock));resetCamera();
+ const b=Number(button.dataset.siteBlock);select(b);if(photoMode)photo.block(b);else resetCamera();
 });
 for(const [id,mode] of [['nav-pan','pan'],['nav-rotate','rotate']])$(id).addEventListener('click',()=>{
+  if(photoMode){photo.setNav(mode);return;}
  state.interaction=mode;updateInteraction();canvas.focus({preventScroll:true});
 });
 const fullButton=$('view-fullscreen');
@@ -458,7 +459,7 @@ function showReference(which,orientView=true){
  if(!orientView)return;
  if(air)$('view-area').click();
  else{
-  $('view-four').click();cover=true;coverButton.setAttribute('aria-pressed','true');
+  if(photoMode)setPhotoMode(false);$('view-four').click();cover=true;coverButton.setAttribute('aria-pressed','true');
   state.pitch=.19;state.yaw=-.92;markFreeAngle();refreshCamera();
  }
 }
@@ -490,7 +491,7 @@ file.onchange=async()=>{
  images[which]=url;
  if(currentPhoto===which)showReference(which,false);
 };
-$('view-four').addEventListener('click',()=>{setPhotoMode(false);state.scope='four';select(0);resetCamera();});
+$('view-four').addEventListener('click',()=>{state.scope='four';select(0);if(photoMode)photo.group();else resetCamera();});
 $('view-top').addEventListener('click',()=>orient(state.pitch>=Math.PI/2-.0001?'perspective':'top'));
 $('reset').addEventListener('click',()=>photoMode?photo.reset():resetCamera());
 if(!ctx){

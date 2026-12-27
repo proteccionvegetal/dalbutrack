@@ -1,4 +1,4 @@
-#programa .stage-card[data-photo-mode=true] :is(.camera-choice,#view-cover,#view-solar,#solar-badge,.nav-modes){display:none!important}
+#programa .stage-card[data-photo-mode=true] :is(.camera-choice,#view-cover,#view-solar,#solar-badge){display:none!important}
 #programa .stage-card[data-photo-mode=true] #plant-dock{display:none!important}
 #programa #scene[hidden],#programa #prerender-panel[hidden]{display:none!important}
 #programa #prerender-panel{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:#202c25}
@@ -17,3 +17,5 @@
 #programa #prerender-blocks{position:absolute;inset:0;pointer-events:none}
 #programa #prerender-blocks[hidden],#programa #prerender-blocks button[hidden]{display:none!important}
 #programa #prerender-blocks button{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;background:#172e27ed;color:#fff0d1;border:1px solid #e2c488;border-radius:50%;min-width:24px;min-height:24px;padding:3px;font-size:10px}
+
+#programa #prerender-viewport.rotating{cursor:ew-resize}
