@@ -120,3 +120,7 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 - DalbuBacter-Continuo-2160x3840-24fps.mp4 (339.670.331 bytes). FFmpeg confirmó 1440 cuadros, 60,0 segundos, 2160 × 3840 a 24 fps, exportación sin audio ni texto. Tierra 176 cuadros UHD a 8 fps con mezcla temporal a 24, predio 1008 a 24 nativos. Solapamiento 18–22 s.
 - DalbuBacter-Continuo-previa.mp4 (540 × 960, 23.580.807 bytes). control-final.py decodificó los 1440 cuadros, comparó en 180 × 320 y no detectó pares consecutivos idénticos. Revisión de 18 muestras y zonas de mayor cambio (997–999, arco cercano, y 1381–1385, giro de ascenso). La cartografía pierde nitidez antes de la mezcla, la calidad WebGL sigue por debajo de Cycles.
 - El borrador con la puerta estática se apartó en work/montaje-malla-estatica. Sin publicar. No se tocó main, Supabase ni los identificadores. Motorola G24 físico pendiente.
+
+## 27/12/2026 — Publicación autorizada del recorrido
+- Se incorpora el botón Recorrido al visor prerenderizado, con video liviano, enlace UHD en GitHub Releases y activación del 3D a demanda. Se eliminó la dependencia de localhost para el visor integrado.
+- Prueba local en Chrome con controles aislados, reproducción, carga del modelo, cámara interior, cierre y selección preservada. SHA-256 de la descarga UHD coincidente con el original. Sin cambios de permisos, mediciones o Supabase.

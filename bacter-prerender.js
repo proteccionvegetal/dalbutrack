@@ -2,20 +2,19 @@
 // Contextual Cycles frames: selectable experimental blocks still use the original measurements and permissions.
 window.BacterPrerender=function(panel,onSelection=()=>{}){
  const $=id=>document.getElementById(id),img=$('prerender-image'),choice=$('prerender-angle'),status=$('prerender-status'),hq=$('prerender-4k'),viewport=$('prerender-viewport');
- // Prototipo local aislado. No se transmite el estado de la selección científica.
- if(['localhost','127.0.0.1'].includes(location.hostname) && new URLSearchParams(location.search).get('recorrido')==='1' && !$('recorrido-local')){
+ if(!$('recorrido-cine')){
   const open=document.createElement('button');
-  open.id='recorrido-local';open.type='button';open.textContent='Recorrido 3D';
+  open.id='recorrido-cine';open.type='button';open.textContent='Recorrido';
   hq.after(open);
   open.onclick=()=>{
    const dialog=document.createElement('dialog'),close=document.createElement('button'),frame=document.createElement('iframe');
    dialog.setAttribute('aria-label','Recorrido ilustrativo del predio');
    dialog.style.cssText='width:94vw;height:90dvh;padding:8px;background:#142922;color:white;border:0;border-radius:10px';
    close.type='button';close.textContent='Volver al visor';
-   frame.title='DalbuBacter · recreación 3D local';
+   frame.title='DalbuBacter · video y recreación 3D';
    frame.style.cssText='display:block;width:100%;height:calc(100% - 44px);border:0;margin-top:6px';
-   frame.referrerPolicy='no-referrer';
-   frame.src='http://127.0.0.1:18766/viewer.html';
+   frame.allowFullscreen=true;frame.referrerPolicy='no-referrer';
+   frame.src='cine-continuo/index.html';
    close.onclick=()=>dialog.close();
    dialog.onclose=()=>{dialog.remove();open.focus()};
    dialog.append(close,frame);document.body.append(dialog);dialog.showModal();

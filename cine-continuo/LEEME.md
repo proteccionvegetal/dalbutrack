@@ -4,7 +4,7 @@ Los archivos de trabajo y medios están juntos en outputs/GPS/Cine-Continuo-Pend
 
 ## Ver el recorrido
 
-Con Python 3, ejecutar `python servidor.py` en la carpeta de medios y abrir http://127.0.0.1:18766/viewer.html en Chrome. Los parámetros ?lite y ?full fuerzan el perfil. Para usar la integración, abrir la aplicación local con el parámetro recorrido=1. Desde el visor prerenderizado, elegir Recorrido 3D y luego Volver al visor. El servidor del recorrido acepta solo recursos visuales de loopback. Detenerlo con Ctrl+C.
+Con Python 3, ejecutar `python servidor.py` en la carpeta de medios y abrir http://127.0.0.1:18766/viewer.html en Chrome. Los parámetros ?lite y ?full fuerzan el perfil. En la aplicación, desde el visor prerenderizado, elegir Recorrido para ver el video o explorar en 3D. Usar Volver al visor para cerrar. También se puede abrir https://proteccionvegetal.github.io/dalbutrack/cine-continuo/ directamente. El servidor del recorrido acepta solo recursos visuales de loopback. Detenerlo con Ctrl+C.
 
 ## Reconstruir el video
 
