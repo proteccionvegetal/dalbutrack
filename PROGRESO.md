@@ -115,3 +115,8 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 ## 27/12/2026 — Corrección de la apertura de malla
 - GLTFLoader reemplaza espacios por guiones bajos. El primer montaje tenía la malla estática y queda descartado. Se corrigió la búsqueda del nodo, con aserción de presencia y verificación visual en prueba-puertas a 25 y 38 s del tramo.
 - Se conservan 00000–00540 del vuelo anterior, previos al movimiento, y se recalculan los siguientes en cine-2160x3840-24fps-puertas. El montaje actualizado lleva Continuo en el nombre.
+
+## 27/12/2026 — Montaje local verificado
+- DalbuBacter-Continuo-2160x3840-24fps.mp4 (339.670.331 bytes). FFmpeg confirmó 1440 cuadros, 60,0 segundos, 2160 × 3840 a 24 fps, exportación sin audio ni texto. Tierra 176 cuadros UHD a 8 fps con mezcla temporal a 24, predio 1008 a 24 nativos. Solapamiento 18–22 s.
+- DalbuBacter-Continuo-previa.mp4 (540 × 960, 23.580.807 bytes). control-final.py decodificó los 1440 cuadros, comparó en 180 × 320 y no detectó pares consecutivos idénticos. Revisión de 18 muestras y zonas de mayor cambio (997–999, arco cercano, y 1381–1385, giro de ascenso). La cartografía pierde nitidez antes de la mezcla, la calidad WebGL sigue por debajo de Cycles.
+- El borrador con la puerta estática se apartó en work/montaje-malla-estatica. Sin publicar. No se tocó main, Supabase ni los identificadores. Motorola G24 físico pendiente.
