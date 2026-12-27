@@ -99,3 +99,7 @@ Commit `9116f60` sobre db9f55a. Vista nueva privada: `../../outputs/DalbuBacter-
 - Base a5f7f8c en dalbubacter/visor. Modelo Orbital Claro Malla y 78 JPEG UHD consecutivos 00000–00077 verificados por decodificación.
 - cine-continuo/optimizar.py genera junto al original un GLB liviano (21.188.808 → 11.561.236 bytes) y dos atlas de 2048 px. Conserva accesores geométricos y no escribe los buffers de instancias. Los recursos siguen en ../../outputs/GPS/Cine-Continuo-Pendiente.
 - Chrome local detectó ANGLE Intel UHD 630 Direct3D 11. Sin publicación ni cambios de datos.
+
+## 27/12/2026 — Visor continuo independiente
+- Chrome local, WebGL2, Intel UHD 630. El perfil compacto elige el maíz simplificado a distancia, limita píxeles y dibuja a demanda. Antialias, variación foliar, ajustes de metal, cubierta y copas.
+- Dos pasadas de prueba.cjs, 1200 × 720 y emulación 360 × 800 con ratón, giro, zoom e interior. 339 y 184 llamadas en la vista inicial, 784 + 4632 instancias. Sin prueba física en el G24 ni medición sostenida de FPS. La calidad sigue siendo una aproximación WebGL.
