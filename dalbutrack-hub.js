@@ -1,7 +1,7 @@
 (() => {
  'use strict';
  const $=id=>document.getElementById(id);
- const mod=Object.freeze({administracion:{url:'./administrar.html?v=18',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=18&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=marcoMovil1',name:'DalbuSeed'},dalbucidex:{url:'./cidex/index.html?v=survival1',name:'DalbuCidex'},'dalbucidex-mambrin':{url:'./cidex/mambrin.html?v=survival1',name:'MambrinCidex · Tesis'},infectivas:{url:'./croquis-3d.html?v=orbita1',name:'Dalbubacter'}});
+ const mod=Object.freeze({administracion:{url:'./administrar.html?v=18',name:'Administración'},'gestion-ensayos':{url:'./administrar.html?v=18&pantalla=ensayos',name:'Gestión de ensayos'},dalbuseed:{url:'./dalbuseed/?v=eventos3',name:'DalbuSeed'},dalbucidex:{url:'./cidex/index.html?v=survival1',name:'DalbuCidex'},'dalbucidex-mambrin':{url:'./cidex/mambrin.html?v=survival1',name:'MambrinCidex · Tesis'},infectivas:{url:'./croquis-3d.html?v=orbita1',name:'Dalbubacter'}});
  const frames=new Map(),home=$('hub-home'),section=$('hub-module'),back=$('hub-back'),login=$('hub-login'),logout=$('hub-logout'),form=$('hub-login-form');
  const correo=$('hub-email'),pass=$('hub-password'),remember=$('hub-remember'),submit=$('hub-login-submit'),notice=$('hub-auth-status');
  const remembered='dalbutrack-correo-v1',dispositivo=window.dalbuSesionDispositivo;
@@ -81,7 +81,7 @@
   if(document.fullscreenElement&&document.fullscreenElement!==document.documentElement)void document.exitFullscreen().catch(()=>{});
   const origen=ensayoActivo;ensayoActivo=null;
   // No conservar una tesis real y sus cálculos en un iframe oculto.
-  if(origen==='dalbucidex-mambrin'||origen==='dalbuseed'&&frames.get(origen)?.contentWindow?.DalbuSeedCaptura?.esHistorico?.()){limpiarVolver.get(origen)?.();limpiarVolver.delete(origen);frames.get(origen)?.remove();frames.delete(origen);}
+  if(origen==='dalbucidex-mambrin'||origen==='dalbuseed'&&(frames.get(origen)?.contentWindow?.DalbuSeedCaptura?.esHistorico?.()||frames.get(origen)?.contentWindow?.DalbuSeedResultadosActivo?.())){limpiarVolver.get(origen)?.();limpiarVolver.delete(origen);frames.get(origen)?.remove();frames.delete(origen);}
   if(location.hash!==destinoSalida)location.hash=destinoSalida;
   route();
   if(!home.hidden)(home.querySelector('a[href="#'+origen+'"]')||(origen==='dalbucidex-mambrin'?cardCidex:null))?.focus({preventScroll:true});
@@ -112,7 +112,8 @@
  }
  const limpiarVolver=new Map();
  const adminRoutes=new Set(['administracion','gestion-ensayos']);
- let preseleccionEnsayo=null,preferirHistoricoSeed=false;
+ let preseleccionEnsayo=null,preferirHistoricoSeed=false,preferirResultadosSeed=null;
+ const hashResultados=hash=>/^#dalbuseed-resultados(?::(thiodicarb|clothianidin|tiametoxam|imidacloprid))?$/.exec(hash);
  function mensaje(t){notice.textContent=t;}
  try{const email=localStorage.getItem(remembered);if(email){correo.value=email;remember.checked=true;}}catch{}
  remember.onchange=()=>{if(!remember.checked)try{localStorage.removeItem(remembered);}catch{}};
@@ -125,7 +126,7 @@
   if(ensayoActivo&&location.hash!=='#'+ensayoActivo){
    const destino=location.hash;
    history.replaceState(history.state,'','#'+ensayoActivo);
-   if(destino===''||destino==='#dalbuseed-historico'||ensayos.has(destino.slice(1))||adminRoutes.has(destino.slice(1)))solicitarVolver(destino);
+   if(destino===''||destino==='#dalbuseed-historico'||hashResultados(destino)||ensayos.has(destino.slice(1))||adminRoutes.has(destino.slice(1)))solicitarVolver(destino);
    else solicitarVolver();
    return;
   }
@@ -138,12 +139,22 @@
   cargando.hidden=true;
   let id=location.hash.slice(1);
   if(id==='dalbuseed-historico'&&administrador){preferirHistoricoSeed=true;id='dalbuseed';history.replaceState(history.state,'','#dalbuseed');}
+  const resultados=hashResultados(location.hash);
+  if(resultados&&administrador){
+   preferirResultadosSeed=resultados[1]||'';id='dalbuseed';history.replaceState(history.state,'','#dalbuseed');
+   const anterior=frames.get(id);
+   if(anterior){
+    let puede=false;try{puede=anterior.contentWindow?.DalbuSeedCaptura?.puedeCambiar?.()===true;}catch{}
+    if(puede){limpiarVolver.get(id)?.();limpiarVolver.delete(id);anterior.remove();frames.delete(id);}
+    else preferirResultadosSeed=null;
+   }
+  }
   // Un integrante con acceso exclusivo a la tesis sigue entrando por DalbuCidex.
   if(id==='dalbucidex'&&!puedeLegado()&&puedeTesis()){id='dalbucidex-mambrin';history.replaceState(history.state,'','#'+id);}
   const exigeReal=Object.hasOwn(ensayoIdReal,id);
   const autorizado=!exigeReal||habilitadosReales.has(ensayoIdReal[id]);
   const actual=Object.hasOwn(mod,id)&&autorizado&&(!adminRoutes.has(id)||administrador)?mod[id]:null;
-  $('hub-acceso-real').textContent=(exigeReal&&!autorizado||id==='dalbuseed-historico'&&!administrador)?'Tu cuenta no tiene acceso a este ensayo. Pedile al administrador que revise tus permisos.':'';
+  $('hub-acceso-real').textContent=(exigeReal&&!autorizado||(id==='dalbuseed-historico'||!!resultados)&&!administrador)?'Tu cuenta no tiene acceso a este ensayo. Pedile al administrador que revise tus permisos.':'';
   cardCidex.hidden=!puedeLegado()&&!puedeTesis();
   cardCidex.href=puedeLegado()?'#dalbucidex':'#dalbucidex-mambrin';
   for(const [ruta,llave] of Object.entries(ensayoIdReal)){
@@ -168,7 +179,7 @@
   document.title=actual?actual.name+' · DalbuTrack':'DalbuTrack';
  }
  function cerrar(){
-  privado=false;administrador=false;preseleccionEnsayo=null;preferirHistoricoSeed=false;usuarioActivo=null;habilitadosReales.clear();window.removeEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.borrar();
+  privado=false;administrador=false;preseleccionEnsayo=null;preferirHistoricoSeed=false;preferirResultadosSeed=null;usuarioActivo=null;habilitadosReales.clear();window.removeEventListener('beforeunload',avisoSalida);window.dalbuMiPerfil?.borrar();
   ensayoActivo=null;if(confirmar.open)confirmar.close();for(const limpiar of limpiarVolver.values())limpiar();limpiarVolver.clear();
   for(const f of frames.values())f.remove();frames.clear();
   pass.value='';document.title='DalbuTrack';route();
@@ -180,6 +191,10 @@
  Object.defineProperty(window,'dalbuTomarHistoricoSeed',{value:w=>{
   if(!privado||!administrador||ensayoActivo!=='dalbuseed'||w!==frames.get('dalbuseed')?.contentWindow)return false;
   const x=preferirHistoricoSeed;preferirHistoricoSeed=false;return x;
+ }});
+ Object.defineProperty(window,'dalbuTomarResultadosSeed',{value:w=>{
+  if(!privado||!administrador||ensayoActivo!=='dalbuseed'||w!==frames.get('dalbuseed')?.contentWindow)return null;
+  const p=preferirResultadosSeed;preferirResultadosSeed=null;return p;
  }});
  Object.defineProperty(window,'dalbuPuedeAbrirTesis',{value:solicitante=>
    privado&&ensayoActivo==='dalbucidex'&&solicitante===frames.get('dalbucidex')?.contentWindow&&puedeTesis()});

@@ -73,11 +73,9 @@ export function prepararResultadosEventos(client,{puedeAbrir,estado}){
   b.append(name,badge,arrow);b.onclick=()=>abrir(meta,b);return b;
  }
  async function listar(producto){
-  try{
    const {data,error}=await client.rpc('dalbu_seed_eventos_listar');
-   if(error||!Array.isArray(data))return [];
+   if(error||!Array.isArray(data))throw Error('No se pudieron consultar resultados históricos.');
    return data.filter(x=>/^[a-z0-9-]{1,100}$/.test(x.clave||'')&&typeof x.nombre==='string'&&x.cantidad===180&&(!producto||x.producto===producto)).map(card);
-  }catch{return [];}
  }
  async function verificar(){
   if(!active||!d.open)return false;
@@ -154,5 +152,5 @@ export function prepararResultadosEventos(client,{puedeAbrir,estado}){
   }catch{estado('No se pudo consultar el registro de resultados con esta cuenta.');}
   finally{b.disabled=false;}
  }
- return {listar,cerrar};
+ return {listar,cerrar,activo:()=>d.open&&!!active};
 }

@@ -1,4 +1,4 @@
-import {prepararResultadosEventos} from './historico-eventos.mjs?v=2';
+import {prepararResultadosEventos} from './historico-eventos.mjs?v=3';
 import {prepararPermisos} from './admin.mjs?v=sub1';
 import {conectarEnsayo} from './comun.mjs?v=reconexion1';
 let clienteDelPortal;
@@ -56,6 +56,7 @@ function preparar({url,key}){
  const text=(s)=>{aviso.textContent=s;};
  const estado=(s)=>{$('tagoseed-estado').textContent=s;};
  const visorEventos=prepararResultadosEventos(client,{puedeAbrir:()=>admin&&!!cuenta&&!cambio&&window.DalbuSeedCaptura?.puedeCambiar()===true,estado:text});
+ Object.defineProperty(window,'DalbuSeedResultadosActivo',{value:()=>visorEventos.activo()});
  function failClosed(){
    visorEventos.cerrar();
    borrarInforme();++secuencia;
@@ -96,12 +97,14 @@ function preparar({url,key}){
    nuevoPanel.hidden=!admin;actualizarAcciones();
    let {data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol,puede_cargar,puede_editar,puede_borrar,puede_calendario').eq('usuario_id',user.id);
    if(sinRol?.code==='42703')({data:miembros,error:sinRol}=await client.from('dalbuseed_integrantes').select('ensayo_id,rol').eq('usuario_id',user.id));
-   const {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').not('producto','is',null).order('nombre');
+   let {data,error:sinLista}=await client.from('dalbuseed_ensayos').select('id,nombre,producto').not('producto','is',null).order('nombre');
    if(turno!==secuencia)return;
-   if(sinRol||sinLista){text('No se pudo consultar la lista.');return;}
-   const preferido=leerElegido();let elegido=null;
+   if(sinRol||sinLista){if(!admin){text('No se pudo consultar la lista.');return;}data=[];miembros=[];mensaje+='No se pudieron consultar ensayos en vivo. ';}
+   const resultadoPreferido=admin?(window.parent.dalbuTomarResultadosSeed?.(window)??null):null;
+   const oteroPreferido=admin&&window.parent.dalbuTomarHistoricoSeed?.(window)===true;
+   const preferido=resultadoPreferido===null&&!oteroPreferido?leerElegido():null;let elegido=null;
    const preferidoProducto=(data||[]).find(x=>x.id===preferido)?.producto;
-   if(preferidoProducto){productoEntrada.value=preferidoProducto;productoEntrada.dispatchEvent(new Event("input",{bubbles:true}));actualizarAcciones();}
+   if(resultadoPreferido!==null||oteroPreferido||preferidoProducto){productoEntrada.value=resultadoPreferido!==null?resultadoPreferido:oteroPreferido?'thiodicarb':preferidoProducto;productoEntrada.dispatchEvent(new Event("input",{bubbles:true}));actualizarAcciones();}
    for(const item of data||[]){
      if(!item.producto||productoEntrada.value&&item.producto!==productoEntrada.value)continue;
      const integrante=miembros?.find(x=>x.ensayo_id===item.id);
@@ -128,18 +131,20 @@ function preparar({url,key}){
      const name=document.createElement('span'),badge=document.createElement('span'),arrow=document.createElement('span');
      name.className='seed-trial-name';name.textContent=item.nombre;badge.className='seed-trial-role';badge.textContent='Histórico · Solo lectura';arrow.className='seed-trial-arrow';arrow.textContent='›';arrow.setAttribute('aria-hidden','true');
      if(activo===id){badge.textContent+=' · Actual';b.disabled=true;}else b.onclick=()=>entrarHistorico(item,b);
-     b.dataset.historico=String(item.repeticion);b.append(name,badge,arrow);lista.append(b);
+     b.dataset.historico=String(item.repeticion);b.append(name,badge,arrow);lista.prepend(b);
     }
    }
+   let tarjetas=[];
    if(admin){
-    const tarjetas=await visorEventos.listar(productoEntrada.value);
+    try{tarjetas=await visorEventos.listar(productoEntrada.value);}
+    catch{mensaje+='No se pudieron consultar resultados históricos. Volvé a intentar. ';}
     if(turno!==secuencia)return;
-    lista.append(...tarjetas);
+    lista.prepend(...tarjetas);
    }
    total.textContent=lista.childElementCount+' '+(lista.childElementCount===1?'ensayo':'ensayos');
    if(preferido)borrarElegido();
-   if(admin&&window.parent.dalbuTomarHistoricoSeed?.(window)){
-    productoEntrada.value='thiodicarb';
+   if(resultadoPreferido!==null&&tarjetas.length===1){tarjetas[0].click();return;}
+   if(oteroPreferido){
     const b=lista.querySelector('[data-historico]');
     if(b&&!b.disabled){b.click();return;}
    }
