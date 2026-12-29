@@ -1,3 +1,4 @@
+import {prepararResultadosEventos} from './historico-eventos.mjs?v=1';
 import {prepararPermisos} from './admin.mjs?v=sub1';
 import {conectarEnsayo} from './comun.mjs?v=reconexion1';
 let clienteDelPortal;
@@ -54,7 +55,9 @@ function preparar({url,key}){
  const permisos=prepararPermisos(client);
  const text=(s)=>{aviso.textContent=s;};
  const estado=(s)=>{$('tagoseed-estado').textContent=s;};
+ const visorEventos=prepararResultadosEventos(client,{puedeAbrir:()=>admin&&!!cuenta&&!cambio&&window.DalbuSeedCaptura?.puedeCambiar()===true,estado:text});
  function failClosed(){
+   visorEventos.cerrar();
    borrarInforme();++secuencia;
    document.body.dataset.enVivo='no';tituloActual.hidden=true;launch.hidden=false;
    conectado?.cerrar();
@@ -127,6 +130,11 @@ function preparar({url,key}){
      if(activo===id){badge.textContent+=' · Actual';b.disabled=true;}else b.onclick=()=>entrarHistorico(item,b);
      b.dataset.historico=String(item.repeticion);b.append(name,badge,arrow);lista.append(b);
     }
+   }
+   if(admin){
+    const tarjetas=await visorEventos.listar(productoEntrada.value);
+    if(turno!==secuencia)return;
+    lista.append(...tarjetas);
    }
    total.textContent=lista.childElementCount+' '+(lista.childElementCount===1?'ensayo':'ensayos');
    if(preferido)borrarElegido();
