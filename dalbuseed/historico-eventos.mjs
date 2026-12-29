@@ -91,6 +91,38 @@ export function prepararResultadosEventos(client,{puedeAbrir,estado}){
  }
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&active)void verificar();});
  window.addEventListener('online',()=>{if(active)void verificar();});
+
+ async function prepararArchivos(meta,container){
+  const nombres={informe:'Descargar informe PDF',presentacion:'Descargar presentación HTML',integrado:'Descargar informe integrado PDF'};
+  let res;
+  try{res=await client.rpc('dalbu_seed_eventos_artefactos_listar',{p_clave:meta.clave});}catch{return;}
+  if(active!==meta||!d.open||res.error||!Array.isArray(res.data))return;
+  const seen=new Set(),status=E('p');status.setAttribute('role','status');container.append(status);
+  for(const tipo of ['informe','presentacion','integrado']){
+   const ar=res.data.find(a=>a.tipo===tipo);
+   if(!ar||seen.has(tipo)||ar.clave!==meta.clave||!(/^[a-f0-9]{64}$/).test(ar.sha256))continue;
+   const ext=tipo==='presentacion'?'html':'pdf',mime=ext==='html'?'text/html':'application/pdf',bytes=Number(ar.bytes),path=meta.clave+'/'+tipo+'-'+ar.sha256+'.'+ext;
+   if(ar.archivo!==path||!Number.isSafeInteger(bytes)||bytes<1||bytes>52428800||typeof ar.nombre!=='string'||ar.nombre.length>240||ar.nombre.includes('/')||ar.nombre.includes(String.fromCharCode(92))||!ar.nombre.endsWith('.'+ext))continue;
+   seen.add(tipo);
+   const b=E('button',nombres[tipo]);b.type='button';b.dataset.artefacto=tipo;
+   b.onclick=async()=>{
+    if(b.disabled||active!==meta)return;b.disabled=true;status.textContent='Preparando archivo privado…';
+    try{
+     if(!await verificar()||active!==meta)return;
+     const {data,error}=await client.storage.from('dalbuseed-resultados-artefactos').download(path);
+     if(error||!data||typeof data.arrayBuffer!=='function'||data.size!==bytes)throw Error('No disponible o tamaño incorrecto.');
+     const buffer=await data.arrayBuffer(),inicio=new TextDecoder().decode(buffer.slice(0,512));
+     if(ext==='pdf'?!inicio.startsWith('%PDF-'):!/^\s*(?:<!doctype\s+html|<html\b)/i.test(inicio))throw Error('Formato de archivo inválido.');
+     const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buffer))].map(v=>v.toString(16).padStart(2,'0')).join('');
+     if(hash!==ar.sha256)throw Error('El archivo no coincide con su SHA-256 registrado.');
+     if(!await verificar()||active!==meta)return;
+     const uri=URL.createObjectURL(new Blob([buffer],{type:mime})),a=E('a');a.href=uri;a.download=ar.nombre;d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),30000);status.textContent='Archivo descargado.';
+    }catch(e){if(active===meta)status.textContent=e?.message||'No se pudo descargar el archivo.';}
+    finally{if(active===meta)b.disabled=false;}
+   };
+   container.insertBefore(b,status);
+  }
+ }
  async function abrir(meta,b){
   if(!puedeAbrir()){estado('Guardá primero las lecturas locales que tenés abiertas.');return;}
   const turn=++generation;b.disabled=true;
@@ -99,7 +131,7 @@ export function prepararResultadosEventos(client,{puedeAbrir,estado}){
    if(error||turn!==generation||!puedeAbrir())return;
    const r=validarRegistro(data,meta);active=meta;d.replaceChildren();
    const head=E('header'),h=E('h2',r.nombre);h.id='seed-eventos-titulo';const c=E('button','Cerrar ×');c.type='button';c.onclick=cerrar;head.append(h,c);d.append(head);
-   const intro=E('p',r.titulo),alcance=E('p',r.alcance),metodo=E('p','El tiempo es la primera detección de muerte registrada, no la hora biológica exacta. Las 180 filas de supervivencia son desenlaces individuales. Las matrices originales conservan los estados y rótulos registrados, incluidas casillas vacías posteriores a una muerte. No se imputaron observaciones.');alcance.className='seed-eventos-aviso';d.append(intro,alcance,metodo);
+   const intro=E('p',r.titulo),alcance=E('p',r.alcance),metodo=E('p','El tiempo es la primera detección de muerte registrada, no la hora biológica exacta. Las 180 filas de supervivencia son desenlaces individuales. Las matrices originales conservan los estados y rótulos registrados, incluidas casillas vacías posteriores a una muerte. No se imputaron observaciones.');alcance.className='seed-eventos-aviso';d.append(intro,alcance,metodo);const archivos=E('div');archivos.className='seed-eventos-archivos';d.append(archivos);
    const filtros=E('div'),s=E('select'),sl=E('label','Estadio: ');s.dataset.noPicker='';etapas.forEach(e=>{const o=E('option',e);o.value=e;s.append(o);});sl.append(s);
    const dl=E('button','Descargar eventos CSV');dl.type='button';dl.onclick=async()=>{if(!await verificar()||active!==meta)return;const csv='Estadio;Tratamiento;ID;Tiempo (h);Evento\r\n'+r.eventos.map(e=>[e.estadio,labels[e.grupo],e.id,e.hora,e.evento].join(';')).join('\r\n');const u=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=E('a');a.href=u;a.download='dalbuseed-eventos-'+r.clave+'.csv';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);};
    const rawdl=E('button','Descargar matrices CSV');rawdl.type='button';rawdl.onclick=async()=>{if(!await verificar()||active!==meta)return;const lines=['Estadio;Tratamiento;Fuente;Hoja;Fila;Columna;Rotulo original;Hora;Maceta;Valor literal;Incluida en análisis'];const quote=x=>'"'+String(x??'').replaceAll('"','""')+'"';for(const m of r.matrices)for(const rr of m.rondas)rr.valores.forEach((v,i)=>lines.push([m.estadio,labels[m.grupo],m.fuente,m.hoja,rr.fila,m.col_primera+i,rr.rotulo,rr.hora,i+1,v,i<15?'Sí':'No'].map(quote).join(';')));const uri=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=E('a');a.href=uri;a.download='dalbuseed-matrices-'+r.clave+'.csv';d.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),1000);};
@@ -118,7 +150,7 @@ export function prepararResultadosEventos(client,{puedeAbrir,estado}){
     const legend=E('div');legend.className='seed-eventos-leyenda';grupos.forEach(g=>{let l=E('span',labels[g]);l.style.color=colores[g];legend.append(l);});
     const info=E('p','Abbott compara cada dosis con su testigo de igual estadio y tiempo. Los negativos se conservan; 100 % de mortalidad del testigo implica no calculable.');
     body.replaceChildren(E('h3','Resultados a 168 h'),tab(['Tratamiento','N','Muertes','Censura','Mortalidad','Abbott'],rows),legend,E('h3','Supervivencia por detección'),grafico(r.eventos,stage),E('h3','Mortalidad corregida acumulada'),grafico(r.eventos,stage,true),info,matrixView(stage),E('h3','Eventos individuales'),tab(['Tratamiento','Maceta','Tiempo (h)','Evento'],r.eventos.filter(e=>e.estadio===stage).map(e=>[labels[e.grupo],e.id,e.hora,e.evento?'Muerte detectada':'Censurado'])));
-   };s.onchange=render;render();d.append(E('small','Fuente: '+r.fuente+' · SHA256 '+r.sha256));d.showModal();timer=setInterval(verificar,15000);c.focus();
+   };s.onchange=render;render();d.append(E('small','Fuente: '+r.fuente+' · SHA256 '+r.sha256));d.showModal();timer=setInterval(verificar,15000);c.focus();void prepararArchivos(meta,archivos);
   }catch{estado('No se pudo consultar el registro de resultados con esta cuenta.');}
   finally{b.disabled=false;}
  }

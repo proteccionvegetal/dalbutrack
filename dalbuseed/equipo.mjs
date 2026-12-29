@@ -1,4 +1,4 @@
-import {prepararResultadosEventos} from './historico-eventos.mjs?v=1';
+import {prepararResultadosEventos} from './historico-eventos.mjs?v=2';
 import {prepararPermisos} from './admin.mjs?v=sub1';
 import {conectarEnsayo} from './comun.mjs?v=reconexion1';
 let clienteDelPortal;
