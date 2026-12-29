@@ -132,6 +132,7 @@
 
   const potStyle=(state,status,p)=>{
     const s=str(state).toLowerCase(),k=str(status).toLowerCase();
+    if(k==="missing")return ["#35343c","#9994a3","#dedbe3",true];
     if(k==="retired"||k==="retirada")return [p.panel,p.retired,p.retired,true];
     if(s==="muerta"||k==="dead")return ["#9e211d","#ff6255","#fff4ed",false];
     if(s==="debil"||s.startsWith("debil_")||k==="weak")return ["#273643","#57a39f","#cdfffb",false];
@@ -145,7 +146,7 @@
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();
     ctx.lineWidth=3;ctx.strokeStyle=border;ctx.setLineDash(dashed?[8,6]:[]);ctx.stroke();ctx.setLineDash([]);
     text(ctx,pot.n,x,y-17,ink,33,true,"center");
-    if(dashed){ctx.beginPath();ctx.moveTo(x-r*.45,y+1);ctx.lineTo(x+r*.45,y+1);ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();}
+    if(dashed&&pot.status!=="missing"){ctx.beginPath();ctx.moveTo(x-r*.45,y+1);ctx.lineTo(x+r*.45,y+1);ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.stroke();}
     if(pot.saved)text(ctx,"✓",x+r*.58,y-r*.75,ink,22,true,"center");
   }
   async function pots(spec,theme){
@@ -175,11 +176,11 @@
       y+=o.rows*step+8;drawLines(ctx,o.d,x+24,y,p.muted,21,false,29);
     });
     let y=info.h+cardH+45,x=48;
-    const legend=[["viva_planta","alive","Viva"],["viva_fuera","alive","Viva fuera"],["debil","weak","Débil"],["muerta","dead","Muerta"],["","pending","Pendiente"],["","retired","Retirada"]];
+    const legend=spec.historicoLiteral?[["viva","alive","Viva registrada"],["muerta","dead","Muerta registrada"],["","missing","Sin medición"]]:[["viva_planta","alive","Viva"],["viva_fuera","alive","Viva fuera"],["debil","weak","Débil"],["muerta","dead","Muerta"],["","pending","Pendiente"],["","retired","Retirada"]];
     for(const [state,status,label] of legend){
       const [bg,border]=potStyle(state,status,p);ctx.beginPath();ctx.arc(x+13,y+16,11,0,Math.PI*2);ctx.fillStyle=bg;ctx.fill();ctx.strokeStyle=border;ctx.lineWidth=2;ctx.setLineDash(status==="retired"?[4,3]:[]);ctx.stroke();ctx.setLineDash([]);text(ctx,label,x+31,y+3,p.ink,22);font(ctx,22);x+=ctx.measureText(label).width+58;
     }
-    text(ctx,"✓ Guardada",x,y+3,p.ink,22,true);
+    text(ctx,spec.historicoLiteral?"✓ Observación literal":"✓ Guardada",x,y+3,p.ink,22,true);
     return {blob:await png(c),filename:stem(spec.filename||"DalbuSeed-macetas")+".png"};
   }
   async function calendar(spec,theme,progress){
